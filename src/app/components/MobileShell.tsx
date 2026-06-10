@@ -1,10 +1,10 @@
 import { Outlet, useLocation, useNavigate } from 'react-router';
-import { Home, Search, ShoppingCart, User } from 'lucide-react';
+import { Home, Search, ShoppingCart, User, Nut } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { useCart } from '../contexts/CartContext';
 
-const BOTTOM_NAV_ROUTES = ['/home', '/search', '/cart', '/profile'];
+const BOTTOM_NAV_ROUTES = ['/home', '/search', '/cart', '/profile', '/dry-fruits'];
 
 export function MobileShell() {
   const location = useLocation();
@@ -16,6 +16,7 @@ export function MobileShell() {
   const navItems = [
     { icon: Home, label: 'Home', path: '/home' },
     { icon: Search, label: 'Search', path: '/search' },
+    { icon: Nut, label: 'Catalog', path: '/dry-fruits' },
     { icon: ShoppingCart, label: 'Cart', path: '/cart', badge: itemCount },
     { icon: User, label: 'Profile', path: '/profile' },
   ];

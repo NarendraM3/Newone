@@ -25,7 +25,7 @@ export default function OrderTrackingScreen() {
       <div className="p-5 flex-1 overflow-y-auto">
         {/* Map Mockup */}
         <div className="w-full h-48 bg-gray-200 rounded-3xl mb-6 overflow-hidden relative border border-gray-100">
-          <img src="https://images.unsplash.com/photo-1524661135-423995f22d0b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtYXB8ZW58MXx8fHwxNzgwNDc2MjkyfDA&ixlib=rb-4.1.0&q=80&w=1080" alt="Map" className="w-full h-full object-cover opacity-50" />
+          <img src="https://images.unsplash.com/photo-1599599810769-bcde5a160d32?auto=format&fit=crop&w=1080&q=80" alt="Map" className="w-full h-full object-cover opacity-50" />
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="bg-white px-4 py-2 rounded-full shadow-lg text-sm font-bold text-blue-600 flex items-center">
               <MapPin size={16} className="mr-2" /> 15 mins away
@@ -35,10 +35,10 @@ export default function OrderTrackingScreen() {
 
         {/* Delivery Partner */}
         <div className="bg-white rounded-3xl p-4 shadow-sm mb-6 flex items-center gap-4">
-          <img src="https://images.unsplash.com/photo-1590131222139-91ba5992e4ed?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxmYXNoaW9uJTIwbW9kZWwlMjB3b21hbnxlbnwxfHx8fDE3ODAzOTExNjd8MA&ixlib=rb-4.1.0&q=80&w=1080" alt="Driver" className="w-12 h-12 rounded-full object-cover" />
+          <img src="https://images.unsplash.com/photo-1563412885-139e4045eb22?auto=format&fit=crop&w=200&q=80" alt="Driver" className="w-12 h-12 rounded-full object-cover" />
           <div className="flex-1">
-            <p className="text-xs text-gray-500">Delivery Partner</p>
-            <h4 className="font-bold text-gray-900">Sarah Jenkins</h4>
+              <p className="text-xs text-gray-500">Delivery Partner</p>
+              <h4 className="font-bold text-gray-900">Rahul Verma</h4>
           </div>
           <button className="w-10 h-10 bg-green-50 rounded-full flex items-center justify-center text-green-600">
             <Phone size={20} />

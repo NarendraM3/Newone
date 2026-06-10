@@ -1,290 +1,142 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router';
-import { ChevronLeft, Search as SearchIcon, X, SlidersHorizontal, ChevronDown, Star } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
-import { productService } from '../services/productService';
-import { categoryService } from '../services/categoryService';
+import { useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
+import { ArrowLeft, Search as SearchIcon, SlidersHorizontal, Star, X } from 'lucide-react';
+import { categories, products } from '../data/mock';
 import { ProductCard } from '../components/ProductCard';
 import { cn } from '../lib/utils';
 
-const SORT_OPTIONS = [
-  { value: '', label: 'Relevance' },
-  { value: 'price_asc', label: 'Price: Low to High' },
-  { value: 'price_desc', label: 'Price: High to Low' },
-  { value: 'rating', label: 'Highest Rated' },
-  { value: 'newest', label: 'Newest First' },
-];
+const suggestions = ['Premium California Almonds', 'Premium Cashews', 'Afghan Raisins', 'Pistachios Premium', 'Gift Boxes'];
+const weights = ['250g', '500g', '1kg', '2kg'];
 
 export function Search() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [category, setCategory] = useState(params.get('category') || 'all');
+  const [maxPrice, setMaxPrice] = useState(2000);
+  const [weight, setWeight] = useState('');
+  const [rating, setRating] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
-  const [categories, setCategories] = useState<any[]>([]);
 
-  const [sort, setSort] = useState('');
-  const [minPrice, setMinPrice] = useState('');
-  const [maxPrice, setMaxPrice] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('');
-
-  const recentSearches = ['Milk', 'Bread', 'Amul Butter', 'Lays', 'Coke'];
-
-  useEffect(() => {
-    categoryService.getCategories().then((res) => {
-      setCategories(res.data || []);
-    }).catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    if (!query.trim()) {
-      setResults([]);
-      return;
-    }
-
-    const timer = setTimeout(async () => {
-      setLoading(true);
-      try {
-        const params: any = { search: query, limit: 20 };
-        if (sort) params.sort = sort;
-        if (minPrice) params.minPrice = Number(minPrice);
-        if (maxPrice) params.maxPrice = Number(maxPrice);
-        if (categoryFilter) params.category = categoryFilter;
-
-        const res = await productService.getProducts(params);
-        setResults(res.data.products);
-      } catch {
-        setResults([]);
-      } finally {
-        setLoading(false);
-      }
-    }, 300);
-
-    return () => clearTimeout(timer);
-  }, [query, sort, minPrice, maxPrice, categoryFilter]);
-
-  const activeFilterCount = [sort, minPrice, maxPrice, categoryFilter].filter(Boolean).length;
+  const results = useMemo(() => {
+    return products.filter((product) => {
+      const matchesQuery = !query.trim() || product.name.toLowerCase().includes(query.toLowerCase()) || product.category.toLowerCase().includes(query.toLowerCase());
+      const matchesCategory = category === 'all' || product.categoryId === category;
+      const matchesPrice = product.price <= maxPrice;
+      const matchesWeight = !weight || product.weights?.includes(weight);
+      const matchesRating = !rating || product.rating >= rating;
+      return matchesQuery && matchesCategory && matchesPrice && matchesWeight && matchesRating;
+    });
+  }, [query, category, maxPrice, weight, rating]);
 
   const clearFilters = () => {
-    setSort('');
-    setMinPrice('');
-    setMaxPrice('');
-    setCategoryFilter('');
+    setCategory('all');
+    setMaxPrice(2000);
+    setWeight('');
+    setRating(0);
   };
 
   return (
-    <div className="min-h-full flex flex-col bg-white">
-      <div className="pt-12 pb-4 px-6 sticky top-0 z-30 bg-white lg:pt-0 border-b border-gray-100 flex items-center gap-3">
-        <button
-          onClick={() => navigate(-1)}
-          className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-gray-900 flex-shrink-0"
-        >
-          <ChevronLeft size={24} />
-        </button>
-        <div className="flex-1 relative">
-          <SearchIcon size={20} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input
-            type="text"
-            autoFocus
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search products..."
-            className="w-full bg-gray-100 border-transparent text-gray-900 rounded-xl py-2.5 pl-10 pr-10 focus:ring-2 focus:ring-blue-600 focus:bg-white outline-none transition-all"
-          />
-          {query && (
-            <button
-              onClick={() => setQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-            >
-              <X size={16} />
-            </button>
-          )}
-        </div>
-        <button
-          onClick={() => setShowFilters(true)}
-          className={cn(
-            "w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 relative transition-colors",
-            activeFilterCount > 0 ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700"
-          )}
-        >
-          <SlidersHorizontal size={20} />
-          {activeFilterCount > 0 && (
-            <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center ring-2 ring-white">
-              {activeFilterCount}
-            </span>
-          )}
-        </button>
-      </div>
-
-      <div className="flex-1 px-6 py-4 overflow-y-auto bg-gray-50">
-        {!query ? (
-          <div className="space-y-8">
-            <div>
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="font-bold text-gray-900">Recent Searches</h3>
-                <button className="text-gray-400 text-sm">Clear All</button>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {recentSearches.map((search, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setQuery(search)}
-                    className="bg-white border border-gray-200 text-gray-600 text-sm px-4 py-2 rounded-full hover:border-blue-600 hover:text-blue-600 transition-colors"
-                  >
-                    {search}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <h3 className="font-bold text-gray-900 mb-4">Browse Categories</h3>
-              <div className="flex flex-wrap gap-2">
-                {categories.map((cat: any) => (
-                  <button
-                    key={cat._id}
-                    onClick={() => { setCategoryFilter(cat._id); setQuery(cat.name); }}
-                    className="bg-white border border-gray-200 text-gray-600 text-sm px-4 py-2 rounded-full hover:border-blue-600 hover:text-blue-600 transition-colors"
-                  >
-                    {cat.name}
-                  </button>
-                ))}
-              </div>
-            </div>
+    <div className="bg-[#FFFDF7] min-h-full">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="flex items-center gap-3 mb-6">
+          <button onClick={() => navigate(-1)} className="w-11 h-11 rounded-full bg-white border border-[#8B4513]/10 flex items-center justify-center text-[#8B4513]" aria-label="Back">
+            <ArrowLeft size={20} />
+          </button>
+          <div className="relative flex-1">
+            <SearchIcon size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8B4513]" />
+            <input
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search dry fruits, nuts, gift boxes..."
+              className="w-full rounded-full border border-[#8B4513]/15 bg-white py-3.5 pl-12 pr-12 outline-none focus:ring-2 focus:ring-[#D4A017]/40"
+            />
+            {query && <button onClick={() => setQuery('')} className="absolute right-4 top-1/2 -translate-y-1/2 text-[#7b6a58]"><X size={18} /></button>}
           </div>
-        ) : (
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-bold text-gray-900">
-                {loading ? 'Searching...' : `${results.length} Result${results.length !== 1 ? 's' : ''} for "${query}"`}
-              </h3>
-              {activeFilterCount > 0 && (
-                <button onClick={clearFilters} className="text-xs text-blue-600 font-medium">Clear filters</button>
-              )}
+          <button onClick={() => setShowFilters(!showFilters)} className="w-11 h-11 rounded-full bg-[#8B4513] text-white flex items-center justify-center" aria-label="Filters">
+            <SlidersHorizontal size={20} />
+          </button>
+        </div>
+
+        <div className="flex flex-wrap gap-2 mb-6">
+          {suggestions.map((item) => (
+            <button key={item} onClick={() => setQuery(item)} className="rounded-full bg-white border border-[#8B4513]/10 px-4 py-2 text-sm font-bold text-[#5c3a22] hover:border-[#8B4513]">
+              {item}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid lg:grid-cols-[280px_1fr] gap-6">
+          <aside className={cn('bg-white rounded-[28px] border border-[#8B4513]/10 p-5 shadow-sm h-fit lg:block', showFilters ? 'block' : 'hidden')}>
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="font-black text-xl">Filters</h2>
+              <button onClick={clearFilters} className="text-sm font-black text-[#8B4513]">Clear</button>
             </div>
-            {loading ? (
-              <div className="flex justify-center py-12">
-                <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
+            <div className="space-y-6">
+              <div>
+                <h3 className="font-black text-sm mb-3">Product Categories</h3>
+                <div className="space-y-2">
+                  {categories.map((cat) => (
+                    <button key={cat.id} onClick={() => setCategory(cat.id)} className={cn('w-full text-left rounded-2xl px-4 py-3 text-sm font-bold border', category === cat.id ? 'bg-[#8B4513] text-white border-[#8B4513]' : 'bg-[#FFFDF7] border-[#8B4513]/10 text-[#5c3a22]')}>
+                      {cat.name}
+                    </button>
+                  ))}
+                </div>
               </div>
-            ) : results.length > 0 ? (
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                {results.map((product: any) => (
-                  <ProductCard key={product._id} product={product} />
-                ))}
+
+              <div>
+                <h3 className="font-black text-sm mb-3">Price Filter</h3>
+                <input type="range" min="300" max="2000" step="50" value={maxPrice} onChange={(e) => setMaxPrice(Number(e.target.value))} className="w-full accent-[#8B4513]" />
+                <p className="text-sm text-[#6f5a48] mt-2">Up to ₹{maxPrice.toLocaleString('en-IN')}</p>
+              </div>
+
+              <div>
+                <h3 className="font-black text-sm mb-3">Weight Filter</h3>
+                <div className="grid grid-cols-2 gap-2">
+                  {weights.map((item) => (
+                    <button key={item} onClick={() => setWeight(weight === item ? '' : item)} className={cn('rounded-2xl px-3 py-2 text-sm font-bold border', weight === item ? 'bg-[#D4A017] text-[#24160c] border-[#D4A017]' : 'bg-[#FFFDF7] border-[#8B4513]/10')}>
+                      {item}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <h3 className="font-black text-sm mb-3">Ratings Filter</h3>
+                <div className="space-y-2">
+                  {[4.5, 4, 3.5].map((value) => (
+                    <button key={value} onClick={() => setRating(rating === value ? 0 : value)} className={cn('w-full rounded-2xl px-4 py-3 text-sm font-bold border flex items-center gap-2', rating === value ? 'bg-[#4CAF50] text-white border-[#4CAF50]' : 'bg-[#FFFDF7] border-[#8B4513]/10')}>
+                      <Star size={15} className="fill-current" /> {value}+ rating
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          <main>
+            <div className="flex items-end justify-between gap-4 mb-5">
+              <div>
+                <p className="text-sm font-black uppercase tracking-[0.18em] text-[#D4A017]">Shop collection</p>
+                <h1 className="text-2xl sm:text-3xl font-black">{results.length} Products Found</h1>
+              </div>
+            </div>
+
+            {results.length > 0 ? (
+              <div className="grid grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
+                {results.map((product) => <ProductCard key={product.id} product={product} />)}
               </div>
             ) : (
-              <div className="text-center py-12">
-                <SearchIcon size={48} className="mx-auto text-gray-300 mb-4" />
-                <h3 className="text-lg font-bold text-gray-900 mb-2">No results found</h3>
-                <p className="text-gray-500">Try adjusting your search or filters</p>
+              <div className="bg-white rounded-[32px] border border-[#8B4513]/10 p-10 text-center">
+                <SearchIcon size={44} className="mx-auto text-[#D4A017] mb-4" />
+                <h2 className="text-2xl font-black">No products found</h2>
+                <p className="text-[#6f5a48] mt-2">Try a different category, price, weight, or rating filter.</p>
               </div>
             )}
-          </div>
-        )}
+          </main>
+        </div>
       </div>
-
-      <AnimatePresence>
-        {showFilters && (
-          <div className="fixed inset-0 z-50 flex items-end sm:items-center sm:justify-center">
-            <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowFilters(false)} />
-            <motion.div
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              className="relative bg-white w-full sm:max-w-md rounded-t-[32px] sm:rounded-3xl p-6 pb-10 shadow-2xl overflow-hidden"
-            >
-              <div className="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-6" />
-              <div className="flex justify-between items-center mb-6">
-                <h3 className="text-xl font-bold text-gray-900">Filters</h3>
-                <button onClick={clearFilters} className="text-blue-600 text-sm font-bold">Clear All</button>
-              </div>
-
-              <div className="space-y-6 max-h-[60vh] overflow-y-auto pr-2">
-                <div>
-                  <label className="text-sm font-bold text-gray-900 block mb-3">Sort By</label>
-                  <div className="flex flex-wrap gap-2">
-                    {SORT_OPTIONS.map((opt) => (
-                      <button
-                        key={opt.value}
-                        onClick={() => setSort(opt.value)}
-                        className={cn(
-                          "px-4 py-2 rounded-xl border text-sm font-medium transition-colors",
-                          sort === opt.value
-                            ? "bg-blue-600 text-white border-blue-600"
-                            : "border-gray-200 text-gray-600 hover:border-blue-300"
-                        )}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-sm font-bold text-gray-900 block mb-3">Price Range</label>
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="number"
-                      placeholder="Min"
-                      value={minPrice}
-                      onChange={(e) => setMinPrice(e.target.value)}
-                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-200"
-                    />
-                    <span className="text-gray-400">—</span>
-                    <input
-                      type="number"
-                      placeholder="Max"
-                      value={maxPrice}
-                      onChange={(e) => setMaxPrice(e.target.value)}
-                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-200"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-sm font-bold text-gray-900 block mb-3">Category</label>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      onClick={() => setCategoryFilter('')}
-                      className={cn(
-                        "px-4 py-2 rounded-xl border text-sm font-medium transition-colors",
-                        !categoryFilter
-                          ? "bg-blue-600 text-white border-blue-600"
-                          : "border-gray-200 text-gray-600 hover:border-blue-300"
-                      )}
-                    >
-                      All
-                    </button>
-                    {categories.map((cat: any) => (
-                      <button
-                        key={cat._id}
-                        onClick={() => setCategoryFilter(cat._id)}
-                        className={cn(
-                          "px-4 py-2 rounded-xl border text-sm font-medium transition-colors",
-                          categoryFilter === cat._id
-                            ? "bg-blue-600 text-white border-blue-600"
-                            : "border-gray-200 text-gray-600 hover:border-blue-300"
-                        )}
-                      >
-                        {cat.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex gap-3 mt-6">
-                <button
-                  onClick={() => setShowFilters(false)}
-                  className="flex-1 bg-gray-900 text-white font-semibold rounded-xl py-3.5"
-                >
-                  Apply Filters
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

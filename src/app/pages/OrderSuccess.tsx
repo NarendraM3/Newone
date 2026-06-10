@@ -1,114 +1,95 @@
-import { useMemo, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
+import { ArrowRight, CheckCircle2, Package, Truck } from 'lucide-react';
 import { motion } from 'motion/react';
-import { CheckCircle2, ArrowRight, Package, Truck } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { hapticService } from '../services/hapticService';
+import { orderService } from '../services/orderService';
+
+const formatINR = (value: number) => `₹${Math.round(value).toLocaleString('en-IN')}`;
 
 export function OrderSuccess() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const orderId = searchParams.get('orderId') || '';
+  const [order, setOrder] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Success haptic and confetti
-    hapticService.notificationSuccess();
-
-    const duration = 3 * 1000;
-    const animationEnd = Date.now() + duration;
-    const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
-
-    function randomInRange(min: number, max: number) {
-      return Math.random() * (max - min) + min;
+    if (orderId) {
+      orderService.getOrderById(orderId)
+        .then(res => setOrder(res.data))
+        .catch(() => {})
+        .finally(() => setLoading(false));
+    } else {
+      setLoading(false);
     }
-
-    const interval: any = setInterval(function() {
-      const timeLeft = animationEnd - Date.now();
-
-      if (timeLeft <= 0) {
-        return clearInterval(interval);
-      }
-
-      const particleCount = 50 * (timeLeft / duration);
-      // since particles fall down, start a bit higher than random
-      confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } });
-      confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } });
-    }, 250);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  const displayId = useMemo(() => {
-    if (!orderId) return 'ORD-12345';
-    return `ORD-${orderId.slice(-6).toUpperCase()}`;
+    confetti({ particleCount: 120, spread: 80, origin: { y: 0.25 }, colors: ['#8B4513', '#D4A017', '#4CAF50'] });
   }, [orderId]);
 
+  const estimatedDelivery = order?.courierDetails?.estimatedDelivery
+    ? new Date(order.courierDetails.estimatedDelivery).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+    : (() => { const d = new Date(); d.setDate(d.getDate() + 4); return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); })();
+
+  const displayId = order ? `ORD-${order._id.slice(-6).toUpperCase()}` : orderId;
+
   return (
-    <div className="flex flex-col items-center justify-center h-full min-h-screen bg-white px-6">
+    <div className="bg-[#FFFDF7] min-h-[calc(100vh-160px)] flex items-center justify-center px-4 py-12">
       <motion.div
-        initial={{ scale: 0.5, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: "spring", stiffness: 260, damping: 20 }}
-        className="w-24 h-24 bg-emerald-100 text-emerald-500 rounded-full flex items-center justify-center mb-8"
+        initial={{ opacity: 0, y: 24 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="w-full max-w-xl bg-white rounded-[36px] border border-[#8B4513]/10 shadow-xl p-6 sm:p-10 text-center"
       >
-        <CheckCircle2 size={48} />
-      </motion.div>
+        {loading ? (
+          <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-[#8B4513] border-t-transparent rounded-full animate-spin" /></div>
+        ) : (
+          <>
+            <div className="w-24 h-24 rounded-full bg-[#4CAF50]/10 text-[#4CAF50] flex items-center justify-center mx-auto mb-6">
+              <CheckCircle2 size={52} />
+            </div>
+            <p className="text-sm font-black uppercase tracking-[0.18em] text-[#D4A017]">Order Confirmed</p>
+            <h1 className="text-3xl sm:text-4xl font-black mt-2">Your NutriDry order is confirmed</h1>
+            <p className="text-[#6f5a48] mt-3">Fresh dry fruits are being packed with care. You will receive tracking updates shortly.</p>
 
-      <motion.h1
-        initial={{ y: 20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ delay: 0.2 }}
-        className="text-2xl font-bold text-gray-900 mb-2 text-center"
-      >
-        Order Placed Successfully!
-      </motion.h1>
+            <div className="grid sm:grid-cols-2 gap-3 mt-8 text-left">
+              <div className="rounded-3xl bg-[#FFFDF7] border border-[#8B4513]/10 p-5">
+                <Package size={23} className="text-[#8B4513] mb-3" />
+                <p className="text-xs text-[#6f5a48] font-bold">Order Number</p>
+                <p className="font-black text-lg">{displayId}</p>
+              </div>
+              <div className="rounded-3xl bg-[#FFFDF7] border border-[#8B4513]/10 p-5">
+                <Truck size={23} className="text-[#4CAF50] mb-3" />
+                <p className="text-xs text-[#6f5a48] font-bold">Estimated Delivery</p>
+                <p className="font-black text-lg">{estimatedDelivery}</p>
+              </div>
+            </div>
 
-      <motion.p
-        initial={{ y: 20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ delay: 0.3 }}
-        className="text-gray-500 text-center mb-6 max-w-[280px]"
-      >
-        Thank you for your purchase. Your order {displayId} is being processed.
-      </motion.p>
+            {order && (
+              <div className="mt-4 text-left rounded-3xl bg-[#FFFDF7] border border-[#8B4513]/10 p-5">
+                <div className="flex justify-between text-sm">
+                  <span className="text-[#6f5a48]">Items</span>
+                  <span className="font-bold">{order.items?.length || 0}</span>
+                </div>
+                <div className="flex justify-between text-sm mt-2">
+                  <span className="text-[#6f5a48]">Total</span>
+                  <span className="font-bold">{formatINR(order.total || 0)}</span>
+                </div>
+                <div className="flex justify-between text-sm mt-2">
+                  <span className="text-[#6f5a48]">Payment</span>
+                  <span className="font-bold capitalize">{order.paymentMethod === 'cod' ? 'Cash on Delivery' : order.paymentMethod}</span>
+                </div>
+              </div>
+            )}
 
-      <motion.div
-        initial={{ y: 20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ delay: 0.35 }}
-        className="bg-gray-50 rounded-2xl p-4 mb-10 w-full max-w-sm"
-      >
-        <div className="flex items-center gap-3">
-          <Package size={20} className="text-blue-600" />
-          <div className="text-sm">
-            <p className="font-semibold text-gray-900">Order #{displayId}</p>
-            <p className="text-gray-500">Estimated delivery in 3-5 business days</p>
-          </div>
-        </div>
-      </motion.div>
-
-      <motion.div
-        initial={{ y: 20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ delay: 0.4 }}
-        className="w-full max-w-sm space-y-3"
-      >
-        {orderId && (
-          <button
-            onClick={() => navigate(`/tracking?orderId=${orderId}`)}
-            className="w-full bg-white border-2 border-blue-600 text-blue-600 font-semibold rounded-xl py-4 flex items-center justify-center gap-2 hover:bg-blue-50 active:scale-[0.98] transition-all"
-          >
-            <Truck size={20} />
-            <span>Track Order</span>
-          </button>
+            <div className="flex gap-3 mt-6">
+              <button onClick={() => navigate('/orders')} className="flex-1 bg-white border-2 border-[#8B4513] text-[#8B4513] rounded-full py-4 font-black hover:bg-[#8B4513]/5 transition-colors">
+                Track Order
+              </button>
+              <button onClick={() => navigate('/home')} className="flex-1 bg-[#8B4513] text-white rounded-full py-4 font-black flex items-center justify-center gap-2 shadow-lg hover:bg-[#6f3610] transition-colors">
+                Continue Shopping <ArrowRight size={18} />
+              </button>
+            </div>
+          </>
         )}
-        <button
-          onClick={() => navigate('/home')}
-          className="w-full bg-blue-600 text-white font-semibold rounded-xl py-4 flex items-center justify-center gap-2 shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-[0.98] transition-all"
-        >
-          <span>Continue Shopping</span>
-          <ArrowRight size={20} />
-        </button>
       </motion.div>
     </div>
   );

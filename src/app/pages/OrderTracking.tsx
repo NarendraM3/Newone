@@ -100,7 +100,7 @@ export function OrderTracking() {
             </div>
             <div className="text-right">
               <p className="text-gray-500 text-xs font-medium">Total</p>
-              <p className="font-bold text-gray-900">${order.total?.toFixed(2)}</p>
+              <p className="font-bold text-gray-900">₹{Math.round(order.total || 0).toLocaleString('en-IN')}</p>
             </div>
           </div>
           {order.courierDetails?.trackingId && (

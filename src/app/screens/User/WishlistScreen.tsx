@@ -3,8 +3,8 @@ import { ArrowLeft, Trash2, ShoppingBag } from "lucide-react";
 import { ProductCard } from "../../components/ProductCard";
 
 const PRODUCTS = [
-  { id: "1", name: "Nike Air Max", price: 150, rating: 4.8, reviews: 124, image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxydW5uaW5nJTIwc2hvZXMlMjBzbmVha2Vyc3xlbnwxfHx8fDE3ODAzOTc4NTV8MA&ixlib=rb-4.1.0&q=80&w=1080" },
-  { id: "2", name: "Sony Headphones", price: 299, rating: 4.9, reviews: 840, image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxoZWFkcGhvbmVzJTIwd2lyZWxlc3N8ZW58MXx8fHwxNzgwNDczMDM4fDA&ixlib=rb-4.1.0&q=80&w=1080" }
+  { id: "1", name: "Premium California Almonds", price: 699, rating: 4.8, reviews: 1842, image: "https://images.unsplash.com/photo-1508061253366-f7da158b6d46?auto=format&fit=crop&w=600&q=80" },
+  { id: "2", name: "Premium Cashews", price: 899, rating: 4.9, reviews: 1320, image: "https://images.unsplash.com/photo-1563412885-139e4045eb22?auto=format&fit=crop&w=600&q=80" }
 ];
 
 export default function WishlistScreen() {
@@ -27,7 +27,7 @@ export default function WishlistScreen() {
               <button className="absolute top-2 right-2 w-8 h-8 bg-red-50 text-red-500 rounded-full flex items-center justify-center z-10">
                 <Trash2 size={16} />
               </button>
-              <button className="absolute bottom-16 right-2 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center z-10 shadow-md">
+              <button className="absolute bottom-16 right-2 w-8 h-8 bg-amber-600 text-white rounded-full flex items-center justify-center z-10 shadow-md">
                 <ShoppingBag size={14} />
               </button>
             </div>

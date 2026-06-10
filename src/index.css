@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary-500: #2563EB;
-  --color-secondary-500: #10B981;
-  --color-accent-500: #F59E0B;
+  --color-primary-500: #8B4513;
+  --color-secondary-500: #D4A017;
+  --color-accent-500: #4CAF50;
 }
 
 @layer utilities {

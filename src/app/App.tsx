@@ -24,6 +24,7 @@ import { Support } from './pages/Support';
 import { AdminDashboard } from './pages/AdminDashboard';
 import { AdminProducts } from './pages/AdminProducts';
 import { AdminOrders } from './pages/AdminOrders';
+import { DryFruitsCatalog } from './pages/DryFruitsCatalog';
 
 export default function App() {
   return (
@@ -32,16 +33,17 @@ export default function App() {
         <CartProvider>
           <Routes>
             <Route element={<PlatformShell />}>
-              <Route index element={<Splash />} />
+              <Route index element={<Navigate to="/home" replace />} />
               <Route path="onboarding" element={<Onboarding />} />
               <Route path="login" element={<Login />} />
-              <Route path="home" element={<ProtectedRoute><Home /></ProtectedRoute>} />
-              <Route path="search" element={<ProtectedRoute><Search /></ProtectedRoute>} />
-              <Route path="cart" element={<ProtectedRoute><Cart /></ProtectedRoute>} />
+              <Route path="home" element={<Home />} />
+              <Route path="search" element={<Search />} />
+              <Route path="dry-fruits" element={<DryFruitsCatalog />} />
+              <Route path="cart" element={<Cart />} />
               <Route path="profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-              <Route path="product/:id" element={<ProtectedRoute><ProductDetails /></ProtectedRoute>} />
+              <Route path="product/:id" element={<ProductDetails />} />
               <Route path="checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
-              <Route path="success" element={<ProtectedRoute><OrderSuccess /></ProtectedRoute>} />
+              <Route path="success" element={<OrderSuccess />} />
               <Route path="tracking" element={<ProtectedRoute><OrderTracking /></ProtectedRoute>} />
               <Route path="orders" element={<ProtectedRoute><Orders /></ProtectedRoute>} />
               <Route path="wishlist" element={<ProtectedRoute><Wishlist /></ProtectedRoute>} />

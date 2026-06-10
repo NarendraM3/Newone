@@ -43,13 +43,13 @@ export default function CheckoutScreen() {
           <div className="bg-white rounded-2xl p-4 shadow-sm space-y-4">
             <div className="flex gap-4 items-center">
               <div className="w-16 h-16 bg-gray-100 rounded-xl overflow-hidden flex-shrink-0">
-                <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxydW5uaW5nJTIwc2hvZXMlMjBzbmVha2Vyc3xlbnwxfHx8fDE3ODAzOTc4NTV8MA&ixlib=rb-4.1.0&q=80&w=1080" alt="Nike" className="w-full h-full object-cover mix-blend-multiply" />
+                <img src="https://images.unsplash.com/photo-1508061253366-f7da158b6d46?auto=format&fit=crop&w=600&q=80" alt="Almonds" className="w-full h-full object-cover" />
               </div>
               <div className="flex-1">
-                <h4 className="font-semibold text-gray-900 text-sm line-clamp-1">Nike Air Max 270</h4>
-                <p className="text-xs text-gray-500 mt-1">Size: US 9 • Qty: 1</p>
+                <h4 className="font-semibold text-gray-900 text-sm line-clamp-1">Premium California Almonds</h4>
+                <p className="text-xs text-gray-500 mt-1">500g • Qty: 1</p>
               </div>
-              <span className="font-bold text-gray-900">$150</span>
+              <span className="font-bold text-gray-900">₹699</span>
             </div>
           </div>
         </div>
@@ -78,7 +78,7 @@ export default function CheckoutScreen() {
         <div className="bg-white rounded-2xl p-5 shadow-sm space-y-3">
           <div className="flex justify-between text-sm">
             <span className="text-gray-500">Subtotal</span>
-            <span className="font-medium text-gray-900">$150.00</span>
+            <span className="font-medium text-gray-900">₹699.00</span>
           </div>
           <div className="flex justify-between text-sm">
             <span className="text-gray-500">Shipping</span>
@@ -86,7 +86,7 @@ export default function CheckoutScreen() {
           </div>
           <div className="flex justify-between text-sm">
             <span className="text-gray-500">Tax</span>
-            <span className="font-medium text-gray-900">$12.00</span>
+            <span className="font-medium text-gray-900">₹55.92</span>
           </div>
         </div>
       </div>
@@ -94,7 +94,7 @@ export default function CheckoutScreen() {
       <div className="absolute bottom-0 w-full bg-white p-5 pb-safe border-t border-gray-100 flex items-center justify-between">
         <div>
           <p className="text-xs text-gray-500">Total Price</p>
-          <p className="text-2xl font-bold text-gray-900">$162.00</p>
+          <p className="text-2xl font-bold text-gray-900">₹754.92</p>
         </div>
         <Button onClick={() => navigate("/payment")} className="px-8 shadow-xl shadow-blue-600/30">
           Continue

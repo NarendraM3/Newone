@@ -16,15 +16,15 @@ export default function ProfileScreen() {
 
   return (
     <div className="flex flex-col bg-gray-50 min-h-full pb-20">
-      <div className="bg-blue-600 pt-16 pb-20 px-5 relative">
+      <div className="bg-amber-700 pt-16 pb-20 px-5 relative">
         <h1 className="text-xl font-bold text-white text-center mb-6">Profile</h1>
         <div className="flex items-center gap-4">
           <div className="w-16 h-16 rounded-full bg-white p-1">
-            <img src="https://images.unsplash.com/photo-1590131222139-91ba5992e4ed?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxmYXNoaW9uJTIwbW9kZWwlMjB3b21hbnxlbnwxfHx8fDE3ODAzOTExNjd8MA&ixlib=rb-4.1.0&q=80&w=1080" alt="Profile" className="w-full h-full rounded-full object-cover" />
+            <img src="https://images.unsplash.com/photo-1508061253366-f7da158b6d46?auto=format&fit=crop&w=200&q=80" alt="Profile" className="w-full h-full rounded-full object-cover" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-white">Alex Johnson</h2>
-            <p className="text-blue-100 text-sm">alex.johnson@example.com</p>
+                <h2 className="text-xl font-bold text-white">Ravi Sharma</h2>
+            <p className="text-amber-100 text-sm">ravi.sharma@example.com</p>
           </div>
         </div>
       </div>

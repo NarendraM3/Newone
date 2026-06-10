@@ -5,19 +5,19 @@ import { ChevronRight } from "lucide-react";
 
 const onboardingData = [
   {
-    title: "Discover Premium Products",
-    description: "Explore a vast collection of premium brands and exclusive items curated just for you.",
-    image: "https://images.unsplash.com/photo-1590131222139-91ba5992e4ed?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxmYXNoaW9uJTIwbW9kZWwlMjB3b21hbnxlbnwxfHx8fDE3ODAzOTExNjd8MA&ixlib=rb-4.1.0&q=80&w=1080"
+    title: "Premium Dry Fruits",
+    description: "Explore our curated collection of premium quality dry fruits sourced from the finest farms worldwide.",
+    image: "https://images.unsplash.com/photo-1599599810769-bcde5a160d32?auto=format&fit=crop&w=1080&q=80"
   },
   {
-    title: "Fast & Secure Delivery",
-    description: "Get your favorite items delivered right to your doorstep with our lightning-fast shipping.",
-    image: "https://images.unsplash.com/photo-1656543802898-41c8c46683a7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxlY29tbWVyY2UlMjBkZWxpdmVyeSUyMGJveHxlbnwxfHx8fDE3ODA0NzMwNDJ8MA&ixlib=rb-4.1.0&q=80&w=1080"
+    title: "Fresh & Fast Delivery",
+    description: "Get fresh, hygienically packed dry fruits delivered right to your doorstep with care.",
+    image: "https://images.unsplash.com/photo-1601493700631-2b16ec4b4716?auto=format&fit=crop&w=1080&q=80"
   },
   {
-    title: "Secure Payments",
-    description: "Experience hassle-free and 100% secure payments with multiple convenient options.",
-    image: "https://images.unsplash.com/photo-1539278383962-a7774385fa02?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxlY29tbWVyY2UlMjBiYW5uZXIlMjBmYXNoaW9ufGVufDF8fHx8MTc4MDQ3MzAzOHww&ixlib=rb-4.1.0&q=80&w=1080"
+    title: "100% Quality Assured",
+    description: "Every pack is quality-checked and sealed for freshness. Experience the finest dry fruits, every time.",
+    image: "https://images.unsplash.com/photo-1563412885-139e4045eb22?auto=format&fit=crop&w=1080&q=80"
   }
 ];
 

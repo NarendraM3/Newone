@@ -136,7 +136,7 @@ export function Orders() {
                   </div>
                   <div>
                     <p className="text-sm font-medium text-gray-900">{order.items?.length || 0} Item{(order.items?.length || 0) !== 1 ? 's' : ''}</p>
-                    <p className="text-xs font-bold text-gray-900 mt-0.5">${order.total?.toFixed(2)}</p>
+                    <p className="text-xs font-bold text-gray-900 mt-0.5">₹{Math.round(order.total || 0).toLocaleString('en-IN')}</p>
                   </div>
                 </div>
                 <button className="flex items-center gap-1 text-sm font-semibold text-blue-600">

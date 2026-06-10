@@ -1,448 +1,197 @@
-import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router';
-import { ChevronLeft, Heart, Share2, Star, Minus, Plus, ShoppingBag, Check } from 'lucide-react';
-import useEmblaCarousel from 'embla-carousel-react';
-import { productService } from '../services/productService';
-import { reviewService } from '../services/reviewService';
-import { recentlyViewedService } from '../services/recentlyViewedService';
-import { useCart } from '../contexts/CartContext';
-import { useAuth } from '../contexts/AuthContext';
+import { useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router';
+import { ArrowLeft, CheckCircle2, Heart, Minus, Plus, ShieldCheck, ShoppingBag, Star, Truck } from 'lucide-react';
 import { toast } from 'sonner';
-import { cn, normalizeProduct } from '../lib/utils';
-import { motion } from 'motion/react';
-import { hapticService } from '../services/hapticService';
-import { Share } from '@capacitor/share';
-import { Capacitor } from '@capacitor/core';
-import { Skeleton } from '../components/ui/skeleton';
+import { cn } from '../lib/utils';
+import { products } from '../data/mock';
 import { ProductCard } from '../components/ProductCard';
-import { wishlistService } from '../services/wishlistService';
+import { useCart } from '../contexts/CartContext';
+import { recentlyViewedService } from '../services/recentlyViewedService';
+
+const formatINR = (value: number) => `₹${Math.round(value).toLocaleString('en-IN')}`;
 
 export function ProductDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { addToCart } = useCart();
-  const { user } = useAuth();
-  const [emblaRef] = useEmblaCarousel();
+  const product = products.find((item) => item.id === id) || products[0];
+  const [activeImage, setActiveImage] = useState(product.images?.[0] || product.image);
+  const [selectedWeight, setSelectedWeight] = useState(product.weight || '500g');
   const [quantity, setQuantity] = useState(1);
-  const [isWishlist, setIsWishlist] = useState(false);
-  const [product, setProduct] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [relatedProducts, setRelatedProducts] = useState<any[]>([]);
-
-  const [reviews, setReviews] = useState<any[]>([]);
-  const [reviewStats, setReviewStats] = useState<any>(null);
-  const [reviewsLoading, setReviewsLoading] = useState(true);
-  const [showReviewForm, setShowReviewForm] = useState(false);
-  const [reviewRating, setReviewRating] = useState(5);
-  const [reviewComment, setReviewComment] = useState('');
-  const [reviewTitle, setReviewTitle] = useState('');
-  const [reviewSubmitting, setReviewSubmitting] = useState(false);
-  const [hasReviewed, setHasReviewed] = useState(false);
-
-  const [copied, setCopied] = useState(false);
-
-  function checkWishlistStatus(prod: any) {
+  const [isWishlist, setIsWishlist] = useState(() => {
     const saved = localStorage.getItem('user_wishlist');
-    if (saved) {
-      const wl = JSON.parse(saved);
-      setIsWishlist(wl.some((p: any) => (p.id || p._id) === (prod.id || prod._id)));
-    }
-    if (user) {
-      wishlistService.getWishlist().then((res) => {
-        const serverIds = (res.data || []).map((p: any) => p._id || p.id);
-        setIsWishlist(serverIds.includes(prod.id || prod._id));
-      }).catch(() => {});
-    }
-  }
+    const wishlist = saved ? JSON.parse(saved) : [];
+    return wishlist.some((p: any) => (p.id || p._id) === product.id);
+  });
 
-  useEffect(() => {
-    if (!id) return;
-    productService.getProductById(id)
-      .then(res => {
-        const prod = normalizeProduct(res.data);
-        setProduct(prod);
-        checkWishlistStatus(prod);
-        recentlyViewedService.add(res.data);
+  const related = useMemo(() => products.filter((item) => item.categoryId === product.categoryId && item.id !== product.id).slice(0, 4), [product]);
+  const boughtTogether = useMemo(() => products.filter((item) => item.id !== product.id).slice(0, 3), [product]);
 
-        if (res.data.category) {
-          const catId = typeof res.data.category === 'object' ? res.data.category._id : res.data.category;
-          productService.getProducts({ category: catId, limit: 5 }).then(r => {
-            setRelatedProducts((r.data.products || []).filter((p: any) => (p._id || p.id) !== id).slice(0, 4));
-          }).catch(() => {});
-        }
-      })
-      .catch(() => navigate(-1))
-      .finally(() => setLoading(false));
-  }, [id, navigate]);
-
-  useEffect(() => {
-    if (!id) return;
-    setReviewsLoading(true);
-    reviewService.getProductReviews(id).then(res => {
-      setReviews(res.data.reviews || []);
-      setReviewStats(res.data);
-    }).catch(() => {}).finally(() => setReviewsLoading(false));
-
-    if (user) {
-      reviewService.checkUserReview(id).then(res => {
-        setHasReviewed(res.data.hasReviewed);
-      }).catch(() => {});
-    }
-  }, [id, user]);
-
-  if (loading) {
-    return (
-      <div className="min-h-full bg-white flex flex-col pb-24 relative">
-        <div className="h-[400px] bg-gray-100">
-          <Skeleton className="w-full h-full rounded-none" />
-        </div>
-        <div className="px-6 pt-6 flex-1 bg-white -mt-4 rounded-t-3xl relative z-20 space-y-6">
-          <div className="flex justify-between items-start">
-            <div className="space-y-2">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-8 w-64" />
-            </div>
-            <Skeleton className="h-8 w-8 rounded-full" />
-          </div>
-          <Skeleton className="h-6 w-32" />
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-3/4" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!product) return null;
-
-  const handleAddToCart = async () => {
-    try {
-      await hapticService.impact();
-      await addToCart(product.id, product, quantity);
-      toast.success(`Added ${quantity} to cart`);
-    } catch {
-      toast.error('Failed to add to cart');
-    }
-  };
-
-  const handleShare = async () => {
-    const url = window.location.href;
-    if (Capacitor.isNativePlatform()) {
-      await Share.share({
-        title: product.name,
-        text: `Check out this ${product.name} on Luminar!`,
-        url,
-        dialogTitle: 'Share with friends',
-      });
-    } else {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      toast.success('Link copied to clipboard!');
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
-
-  const handleToggleWishlist = async () => {
-    hapticService.impact();
+  const toggleWishlist = () => {
     const saved = localStorage.getItem('user_wishlist');
     let wishlist = saved ? JSON.parse(saved) : [];
-
-    if (isWishlist) {
-      wishlist = wishlist.filter((p: any) => (p.id || p._id) !== (product.id || product._id));
-      toast.success('Removed from wishlist');
-      if (user) {
-        wishlistService.removeFromWishlist(product.id || product._id).catch(() => {});
-      }
-    } else {
-      wishlist.push(product);
-      toast.success('Added to wishlist');
-      if (user) {
-        wishlistService.addToWishlist(product.id || product._id).catch(() => {});
-      }
-    }
-
+    wishlist = isWishlist ? wishlist.filter((p: any) => (p.id || p._id) !== product.id) : [...wishlist, product];
     localStorage.setItem('user_wishlist', JSON.stringify(wishlist));
     setIsWishlist(!isWishlist);
     window.dispatchEvent(new Event('wishlist-updated'));
+    toast.success(isWishlist ? 'Removed from wishlist' : 'Added to wishlist');
   };
 
-  const handleSubmitReview = async () => {
-    if (!reviewComment.trim()) {
-      toast.error('Please write a review');
-      return;
-    }
-    if (!user) {
-      toast.error('Please login to review');
-      return;
-    }
-    setReviewSubmitting(true);
-    try {
-      const res = await reviewService.createReview(product.id || product._id, {
-        rating: reviewRating,
-        title: reviewTitle,
-        comment: reviewComment,
-      });
-      setReviews(prev => [res.data, ...prev]);
-      setHasReviewed(true);
-      setShowReviewForm(false);
-      setReviewComment('');
-      setReviewTitle('');
-      setReviewRating(5);
-      toast.success('Review submitted!');
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to submit review');
-    } finally {
-      setReviewSubmitting(false);
-    }
+  const addProductToCart = async () => {
+    await addToCart(product.id, { ...product, weight: selectedWeight }, quantity);
+    recentlyViewedService.add(product);
+    toast.success(`${quantity} item${quantity > 1 ? 's' : ''} added to cart`);
   };
+
+  const totalBoughtTogether = boughtTogether.reduce((sum, item) => sum + item.price, product.price);
 
   return (
-    <div className="min-h-full bg-white flex flex-col pb-24 lg:pb-0 relative">
-      <div className="absolute top-0 w-full z-10 flex justify-between items-center px-6 pt-12 lg:pt-4">
-        <button
-          onClick={() => navigate(-1)}
-          className="w-10 h-10 bg-white/80 backdrop-blur-md rounded-full flex items-center justify-center text-gray-900 shadow-sm"
-        >
-          <ChevronLeft size={24} />
+    <div className="bg-[#FFFDF7]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <button onClick={() => navigate(-1)} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#8B4513] mb-5">
+          <ArrowLeft size={16} /> Back
         </button>
-        <div className="flex gap-3">
-          <button
-            onClick={handleShare}
-            className="w-10 h-10 bg-white/80 backdrop-blur-md rounded-full flex items-center justify-center text-gray-900 shadow-sm"
-          >
-            {copied ? <Check size={20} className="text-green-500" /> : <Share2 size={20} />}
-          </button>
-        </div>
-      </div>
 
-      <div className="h-[400px] bg-gray-100 relative overflow-hidden" ref={emblaRef}>
-        <div className="flex h-full">
-          {product.images.length > 0 ? (
-            product.images.map((img: string, idx: number) => (
-              <div key={idx} className="flex-[0_0_100%] h-full relative">
-                <img
-                  src={img}
-                  alt={`${product.name} - View ${idx + 1}`}
-                  loading="lazy"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            ))
-          ) : (
-            <div className="flex-[0_0_100%] h-full flex items-center justify-center text-gray-400">
-              No image available
+        <section className="grid lg:grid-cols-2 gap-8 lg:gap-10">
+          <div className="grid sm:grid-cols-[72px_1fr] gap-3">
+            <div className="flex sm:flex-col gap-2 order-2 sm:order-1 overflow-x-auto sm:overflow-visible">
+              {(product.images || [product.image]).map((image) => (
+                <button
+                  key={image}
+                  onClick={() => setActiveImage(image)}
+                  className={cn('w-16 h-16 shrink-0 rounded-xl overflow-hidden border-2 bg-white', activeImage === image ? 'border-[#D4A017]' : 'border-transparent')}
+                >
+                  <img src={image} alt={product.name} loading="lazy" className="w-full h-full object-cover" />
+                </button>
+              ))}
             </div>
-          )}
-        </div>
-        <div className="absolute bottom-6 w-full flex justify-center gap-2">
-          {product.images.map((_: any, idx: number) => (
-            <div key={idx} className={cn("w-1.5 h-1.5 rounded-full", idx === 0 ? "w-6 bg-blue-600" : "bg-white/60")} />
-          ))}
-        </div>
-      </div>
+            <div className="group order-1 sm:order-2 aspect-square rounded-2xl bg-white border border-[#8B4513]/8 overflow-hidden shadow-sm">
+              <img src={activeImage} alt={product.name} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+            </div>
+          </div>
 
-      <div className="px-6 pt-6 pb-4 flex-1 flex flex-col bg-white -mt-4 rounded-t-3xl relative z-20 overflow-y-auto">
-        <div className="flex justify-between items-start mb-2">
           <div>
-            <p className="text-blue-600 font-medium text-sm mb-1">{product.category}</p>
-            <h1 className="text-2xl font-bold text-gray-900 leading-tight">{product.name}</h1>
-          </div>
-          <button
-            onClick={handleToggleWishlist}
-            className="mt-1 flex-shrink-0"
-          >
-            <Heart size={24} className={cn("transition-colors", isWishlist ? "text-red-500 fill-red-500" : "text-gray-400")} />
-          </button>
-        </div>
-
-        <div className="flex items-center gap-4 mb-6">
-          <div className="flex items-center gap-1 bg-amber-50 px-2 py-1 rounded-lg">
-            <Star size={16} className="text-amber-500 fill-amber-500" />
-            <span className="font-bold text-amber-700">{product.rating}</span>
-          </div>
-          <span className="text-gray-500 text-sm underline cursor-pointer" onClick={() => document.getElementById('reviews-section')?.scrollIntoView({ behavior: 'smooth' })}>
-            {product.reviews} review{product.reviews !== 1 ? 's' : ''}
-          </span>
-        </div>
-
-        <div className="mb-6">
-          <h3 className="font-bold text-gray-900 mb-2">Description</h3>
-          <p className="text-gray-600 text-sm leading-relaxed">{product.description}</p>
-        </div>
-
-        {product.colors && product.colors.length > 0 && (
-          <div className="mb-8">
-            <h3 className="font-bold text-gray-900 mb-3">Color</h3>
-            <div className="flex gap-3">
-              {product.colors.map((c: any, idx: number) => (
-                <button key={idx} className={cn("w-10 h-10 rounded-full border-2", idx === 0 ? "border-blue-600 p-0.5" : "border-transparent")}>
-                  <div className="w-full h-full rounded-full" style={{ backgroundColor: c.hex || c.name }} />
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {product.sizes && product.sizes.length > 0 && (
-          <div className="mb-8">
-            <h3 className="font-bold text-gray-900 mb-3">Size</h3>
-            <div className="flex gap-3">
-              {product.sizes.map((s: string, idx: number) => (
-                <button key={idx} className={cn("px-4 py-2 rounded-xl border text-sm font-medium transition-colors", idx === 1 ? "bg-blue-600 text-white border-blue-600" : "border-gray-200 text-gray-600")}>
-                  {s}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Reviews Section */}
-        <div id="reviews-section" className="mb-8">
-          <div className="flex justify-between items-center mb-4">
-            <h3 className="font-bold text-gray-900 text-lg">Reviews</h3>
-            {user && !hasReviewed && (
-              <button
-                onClick={() => setShowReviewForm(!showReviewForm)}
-                className="text-blue-600 text-sm font-semibold"
-              >
-                {showReviewForm ? 'Cancel' : 'Write a Review'}
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#D4A017]">{product.category}</p>
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-[#24160c] mt-1 leading-tight">{product.name}</h1>
+              </div>
+              <button onClick={toggleWishlist} className="w-9 h-9 rounded-full bg-white border border-[#8B4513]/8 flex items-center justify-center text-[#8B4513] shadow-sm shrink-0" aria-label="Wishlist">
+                <Heart size={17} className={isWishlist ? 'fill-red-500 text-red-500' : ''} />
               </button>
-            )}
-          </div>
+            </div>
 
-          {showReviewForm && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-gray-50 rounded-2xl p-4 mb-4 space-y-3"
-            >
-              <div>
-                <label className="text-xs font-medium text-gray-500 block mb-1">Rating</label>
-                <div className="flex gap-1">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button key={star} onClick={() => setReviewRating(star)}>
-                      <Star
-                        size={22}
-                        className={cn("transition-colors", star <= reviewRating ? "text-amber-400 fill-amber-400" : "text-gray-300")}
-                      />
-                    </button>
-                  ))}
-                </div>
+            <div className="flex flex-wrap items-center gap-2.5 mt-3">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#D4A017]/12 text-[#8B4513] px-2.5 py-1 text-xs font-black">
+                <Star size={12} className="fill-[#D4A017] text-[#D4A017]" /> {product.rating}
+              </span>
+              <span className="text-xs text-[#6f5a48]">{product.reviews} verified reviews</span>
+              <span className="rounded-full bg-[#4CAF50]/10 text-[#2e7d32] px-2.5 py-1 text-xs font-black">{product.discount} OFF</span>
+            </div>
+
+            <div className="flex items-end gap-2.5 mt-4">
+              <span className="text-2xl font-extrabold text-[#8B4513]">{formatINR(product.price)}</span>
+              <span className="text-sm text-[#9a8c7f] line-through mb-0.5">{formatINR(product.originalPrice)}</span>
+            </div>
+            <p className="text-xs text-[#6f5a48] mt-0.5">Inclusive of all taxes. Freshly packed in India.</p>
+
+            <p className="text-[#5c3a22] text-sm leading-6 mt-4">{product.description}</p>
+
+            <div className="mt-5">
+              <h3 className="font-bold text-xs mb-2">Select Weight</h3>
+              <div className="grid grid-cols-4 gap-2">
+                {(product.weights || ['250g', '500g', '1kg', '2kg']).map((weight) => (
+                  <button
+                    key={weight}
+                    onClick={() => setSelectedWeight(weight)}
+                    className={cn('rounded-xl border px-3 py-2 text-xs font-bold transition-colors', selectedWeight === weight ? 'bg-[#8B4513] border-[#8B4513] text-white' : 'bg-white border-[#8B4513]/12 text-[#5c3a22]')}
+                  >
+                    {weight}
+                  </button>
+                ))}
               </div>
-              <div>
-                <label className="text-xs font-medium text-gray-500 block mb-1">Title (optional)</label>
-                <input
-                  value={reviewTitle}
-                  onChange={(e) => setReviewTitle(e.target.value)}
-                  placeholder="Summarize your experience"
-                  className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-200"
-                />
+            </div>
+
+            <div className="mt-5 flex flex-col sm:flex-row gap-2.5">
+              <div className="flex items-center justify-between sm:justify-start bg-white border border-[#8B4513]/8 rounded-full px-1.5 py-1.5 sm:w-32">
+                <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-8 h-8 rounded-full flex items-center justify-center"><Minus size={14} /></button>
+                <span className="font-bold text-sm">{quantity}</span>
+                <button onClick={() => setQuantity(quantity + 1)} className="w-8 h-8 rounded-full bg-[#f8f0df] flex items-center justify-center"><Plus size={14} /></button>
               </div>
-              <div>
-                <label className="text-xs font-medium text-gray-500 block mb-1">Review</label>
-                <textarea
-                  value={reviewComment}
-                  onChange={(e) => setReviewComment(e.target.value)}
-                  placeholder="Tell others about your experience..."
-                  rows={3}
-                  className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-200 resize-none"
-                />
-              </div>
-              <button
-                onClick={handleSubmitReview}
-                disabled={reviewSubmitting}
-                className="w-full bg-blue-600 text-white font-semibold rounded-xl py-2.5 text-sm disabled:opacity-60"
-              >
-                {reviewSubmitting ? 'Submitting...' : 'Submit Review'}
+              <button onClick={addProductToCart} className="flex-1 bg-[#8B4513] text-white rounded-full py-3 px-5 font-bold text-sm flex items-center justify-center gap-2 shadow-md hover:bg-[#6f3610] transition-colors">
+                <ShoppingBag size={17} /> Add To Cart
               </button>
-            </motion.div>
-          )}
+            </div>
 
-          {reviewsLoading ? (
-            <div className="space-y-3">
-              {[1, 2].map(i => (
-                <div key={i} className="bg-white rounded-2xl p-4 border border-gray-100">
-                  <Skeleton className="h-4 w-32 mb-2" />
-                  <Skeleton className="h-3 w-full mb-1" />
-                  <Skeleton className="h-3 w-3/4" />
+            <div className="grid sm:grid-cols-2 gap-2 mt-5">
+              {[[Truck, 'Estimated delivery 3-5 days'], [ShieldCheck, 'Secure checkout'], [CheckCircle2, 'Food-grade packaging'], [Star, 'Premium graded quality']].map(([Icon, text]: any) => (
+                <div key={text} className="flex items-center gap-2 bg-white rounded-xl border border-[#8B4513]/8 p-3">
+                  <Icon size={16} className="text-[#4CAF50] shrink-0" />
+                  <span className="text-xs font-semibold text-[#5c3a22]">{text}</span>
                 </div>
               ))}
             </div>
-          ) : reviews.length > 0 ? (
-            <div className="space-y-3">
-              {reviews.map((review: any) => (
-                <div key={review._id} className="bg-white rounded-2xl p-4 border border-gray-100">
-                  <div className="flex justify-between items-start mb-2">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 text-xs font-bold">
-                        {review.user?.name?.charAt(0)?.toUpperCase() || 'U'}
-                      </div>
-                      <div>
-                        <p className="text-sm font-semibold text-gray-900">{review.user?.name || 'Anonymous'}</p>
-                        <div className="flex items-center gap-1">
-                          {[1, 2, 3, 4, 5].map((star) => (
-                            <Star key={star} size={12} className={star <= review.rating ? "text-amber-400 fill-amber-400" : "text-gray-200"} />
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                    <span className="text-[10px] text-gray-400">{new Date(review.createdAt).toLocaleDateString()}</span>
+          </div>
+        </section>
+
+        <section className="grid lg:grid-cols-3 gap-4 py-10">
+          {[
+            ['Nutritional Information', product.nutrition],
+            ['Benefits', product.benefits],
+            ['Storage Instructions', [product.storage]],
+          ].map(([title, list]: any) => (
+            <div key={title} className="bg-white rounded-2xl border border-[#8B4513]/8 p-5 shadow-sm">
+              <h2 className="text-base font-extrabold mb-3">{title}</h2>
+              <div className="space-y-2">
+                {list.map((item: string) => (
+                  <div key={item} className="flex items-start gap-2 text-xs text-[#5c3a22]">
+                    <CheckCircle2 size={14} className="text-[#4CAF50] mt-0.5 shrink-0" />
+                    <span>{item}</span>
                   </div>
-                  {review.title && <p className="text-sm font-bold text-gray-900 mb-1">{review.title}</p>}
-                  <p className="text-sm text-gray-600">{review.comment}</p>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          ) : (
-            <div className="text-center py-8 bg-white rounded-2xl border border-gray-100">
-              <Star size={32} className="mx-auto text-gray-300 mb-2" />
-              <p className="text-gray-500 text-sm">No reviews yet</p>
-              {user && (
-                <button onClick={() => setShowReviewForm(true)} className="text-blue-600 text-sm font-semibold mt-2">
-                  Be the first to review
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+          ))}
+        </section>
 
-        {/* Related Products */}
-        {relatedProducts.length > 0 && (
-          <div className="mb-8">
-            <h3 className="font-bold text-gray-900 text-lg mb-4">Related Products</h3>
+        <section className="bg-white rounded-2xl border border-[#8B4513]/8 p-5 shadow-sm">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#D4A017]">Frequently bought together</p>
+              <h2 className="text-xl font-extrabold mt-1">Build a healthy snack box</h2>
+            </div>
+            <div className="text-left lg:text-right">
+              <p className="text-xs text-[#6f5a48]">Bundle total</p>
+              <p className="text-xl font-extrabold text-[#8B4513]">{formatINR(totalBoughtTogether)}</p>
+            </div>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-5">
+            {[product, ...boughtTogether].map((item) => <ProductCard key={item.id} product={item} />)}
+          </div>
+        </section>
+
+        <section className="py-10">
+          <h2 className="text-xl font-extrabold mb-4">Customer Reviews</h2>
+          <div className="grid md:grid-cols-3 gap-3">
+            {['Fresh and crunchy', 'Premium packaging', 'Worth the price'].map((title, index) => (
+              <div key={title} className="bg-white rounded-2xl border border-[#8B4513]/8 p-4 shadow-sm">
+                <div className="flex gap-1 mb-2">{Array.from({ length: 5 }).map((_, i) => <Star key={i} size={12} className="fill-[#D4A017] text-[#D4A017]" />)}</div>
+                <h3 className="font-bold text-sm">{title}</h3>
+                <p className="text-xs text-[#6f5a48] mt-1.5">Verified buyer review for freshness, flavour, and delivery experience.</p>
+                <p className="text-[10px] font-bold text-[#8B4513] mt-3">Verified Buyer {index + 1}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {related.length > 0 && (
+          <section className="pb-8">
+            <h2 className="text-xl font-extrabold mb-4">Related Products</h2>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              {relatedProducts.map((p: any) => (
-                <ProductCard key={p._id} product={p} />
-              ))}
+              {related.map((item) => <ProductCard key={item.id} product={item} />)}
             </div>
-          </div>
+          </section>
         )}
-      </div>
-
-      <div className="sticky bottom-0 w-full bg-white border-t border-gray-100 p-4 pb-8 flex items-center gap-4 shadow-[0_-8px_30px_rgba(0,0,0,0.04)] z-50">
-        <div className="flex flex-col">
-          <p className="text-xs text-gray-500 font-medium">Total Price</p>
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-gray-900">${(product.price * quantity).toFixed(2)}</span>
-          </div>
-        </div>
-
-        <div className="flex items-center bg-gray-100 rounded-full px-1 ml-auto">
-          <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-8 h-8 rounded-full flex items-center justify-center text-gray-600">
-            <Minus size={16} />
-          </button>
-          <span className="w-8 text-center font-semibold text-gray-900">{quantity}</span>
-          <button onClick={() => setQuantity(quantity + 1)} className="w-8 h-8 bg-white rounded-full shadow-sm flex items-center justify-center text-gray-900 my-1 mr-1">
-            <Plus size={16} />
-          </button>
-        </div>
-
-        <motion.button whileTap={{ scale: 0.95 }} onClick={handleAddToCart} className="flex-1 bg-blue-600 text-white font-semibold rounded-full py-4 flex items-center justify-center gap-2 shadow-lg shadow-blue-200">
-          <ShoppingBag size={20} />
-          <span>Add</span>
-        </motion.button>
       </div>
     </div>
   );

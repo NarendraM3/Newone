@@ -5,25 +5,25 @@ import { Button } from "../../components/Button";
 
 const PRODUCT = {
   id: "1",
-  name: "Nike Air Max 270",
-  price: 150,
-  originalPrice: 180,
+  name: "Premium California Almonds",
+  price: 699,
+  originalPrice: 899,
   rating: 4.8,
-  reviews: 124,
-  description: "The Nike Air Max 270 delivers visible Air under every step. Updated for modern comfort, it nods to the original 1991 Air Max 180 with its exaggerated tongue top and heritage tongue logo.",
+  reviews: 1842,
+  description: "Crisp, naturally sweet California almonds hand-selected for daily nutrition, gifting, and premium snacking. Rich in vitamin E, magnesium, and healthy fats.",
   images: [
-    "https://images.unsplash.com/photo-1542291026-7eec264c27ff?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxydW5uaW5nJTIwc2hvZXMlMjBzbmVha2Vyc3xlbnwxfHx8fDE3ODAzOTc4NTV8MA&ixlib=rb-4.1.0&q=80&w=1080",
-    "https://images.unsplash.com/photo-1608231387042-66d1773070a5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxzaG9lc3xlbnwxfHx8fDE3ODA0NzUzMTJ8MA&ixlib=rb-4.1.0&q=80&w=1080"
+    "https://images.unsplash.com/photo-1508061253366-f7da158b6d46?auto=format&fit=crop&w=900&q=80",
+    "https://images.unsplash.com/photo-1600181958266-5820923c72a5?auto=format&fit=crop&w=900&q=80"
   ],
-  sizes: ["US 7", "US 8", "US 9", "US 10", "US 11"],
-  colors: ["bg-black", "bg-red-500", "bg-blue-500"]
+  weights: ["250g", "500g", "1kg", "2kg"],
+  benefits: ["bg-amber-100", "bg-green-100", "bg-yellow-100"]
 };
 
 export default function ProductDetailsScreen() {
   const navigate = useNavigate();
   const [activeImage, setActiveImage] = useState(0);
-  const [selectedSize, setSelectedSize] = useState(PRODUCT.sizes[2]);
-  const [selectedColor, setSelectedColor] = useState(PRODUCT.colors[0]);
+  const [selectedWeight, setSelectedWeight] = useState(PRODUCT.weights[1]);
+  const [selectedBenefit, setSelectedBenefit] = useState(PRODUCT.benefits[0]);
 
   return (
     <div className="flex flex-col bg-white h-full relative">
@@ -52,7 +52,7 @@ export default function ProductDetailsScreen() {
               <button 
                 key={i} 
                 onClick={() => setActiveImage(i)}
-                className={`w-2 h-2 rounded-full transition-all ${activeImage === i ? "w-6 bg-blue-600" : "bg-gray-300"}`} 
+                className={`w-2 h-2 rounded-full transition-all ${activeImage === i ? "w-6 bg-amber-600" : "bg-gray-300"}`} 
               />
             ))}
           </div>
@@ -76,33 +76,26 @@ export default function ProductDetailsScreen() {
           </div>
 
           <div className="mb-6">
-            <h3 className="font-semibold text-gray-900 mb-3">Color</h3>
-            <div className="flex space-x-3">
-              {PRODUCT.colors.map((color, i) => (
-                <button 
-                  key={i} 
-                  onClick={() => setSelectedColor(color)}
-                  className={`w-10 h-10 rounded-full flex items-center justify-center border-2 ${selectedColor === color ? "border-blue-600" : "border-transparent"}`}
-                >
-                  <div className={`w-8 h-8 rounded-full ${color}`} />
-                </button>
+            <h3 className="font-semibold text-gray-900 mb-3">Benefits</h3>
+            <div className="flex flex-wrap gap-2">
+              {["Heart Health", "Brain Boost", "Skin Glow"].map((benefit, i) => (
+                <span key={i} className={`px-4 py-2 rounded-xl text-sm font-semibold ${PRODUCT.benefits[i]} text-gray-800`}>
+                  {benefit}
+                </span>
               ))}
             </div>
           </div>
 
           <div className="mb-6">
-            <div className="flex justify-between items-center mb-3">
-              <h3 className="font-semibold text-gray-900">Size</h3>
-              <button className="text-sm text-blue-600 font-medium">Size Guide</button>
-            </div>
+            <h3 className="font-semibold text-gray-900 mb-3">Weight</h3>
             <div className="flex flex-wrap gap-3">
-              {PRODUCT.sizes.map((size, i) => (
+              {PRODUCT.weights.map((weight, i) => (
                 <button 
                   key={i} 
-                  onClick={() => setSelectedSize(size)}
-                  className={`px-4 py-2 rounded-xl border text-sm font-semibold transition-all ${selectedSize === size ? "bg-blue-600 border-blue-600 text-white" : "border-gray-200 text-gray-700 hover:border-gray-300"}`}
+                  onClick={() => setSelectedWeight(weight)}
+                  className={`px-4 py-2 rounded-xl border text-sm font-semibold transition-all ${selectedWeight === weight ? "bg-amber-600 border-amber-600 text-white" : "border-gray-200 text-gray-700 hover:border-gray-300"}`}
                 >
-                  {size}
+                  {weight}
                 </button>
               ))}
             </div>
@@ -115,10 +108,10 @@ export default function ProductDetailsScreen() {
 
           <div className="bg-gray-50 rounded-2xl p-4 space-y-3 mb-6">
             <div className="flex items-center text-sm font-medium text-gray-700">
-              <Truck size={18} className="text-blue-600 mr-3" /> Free Delivery & Returns
+              <Truck size={18} className="text-amber-600 mr-3" /> Free Delivery Across India
             </div>
             <div className="flex items-center text-sm font-medium text-gray-700">
-              <ShieldCheck size={18} className="text-blue-600 mr-3" /> 100% Authentic Guaranteed
+              <ShieldCheck size={18} className="text-amber-600 mr-3" /> 100% Freshness Guaranteed
             </div>
           </div>
         </div>

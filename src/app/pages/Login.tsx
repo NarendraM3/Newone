@@ -1,249 +1,287 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router';
-import { Mail, Lock, Eye, EyeOff, Apple, Fingerprint } from 'lucide-react';
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useAuth } from '../contexts/AuthContext';
-import { biometricService } from '../services/biometricService';
-import { Capacitor } from '@capacitor/core';
+import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
+
+function FormatPhone({ value }: { value: string }) {
+  const digits = value.replace(/\D/g, '').slice(0, 10);
+  if (digits.length <= 5) return <>{digits}</>;
+  return <>{`${digits.slice(0, 5)} ${digits.slice(5)}`}</>;
+}
+
+const tabs = ['login', 'signup'] as const;
+type Tab = (typeof tabs)[number];
 
 export function Login() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const { login, register, user } = useAuth();
-  const [showPassword, setShowPassword] = useState(false);
-  const [isLogin, setIsLogin] = useState(true);
+  const { login, register } = useAuth();
+  const [tab, setTab] = useState<Tab>('login');
   const [loading, setLoading] = useState(false);
-  const [biometricAvailable, setBiometricAvailable] = useState(false);
-  const [biometricLoading, setBiometricLoading] = useState(false);
 
-  useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
-    biometricService.checkAvailability().then(res => {
-      setBiometricAvailable(res.available);
-    });
-  }, []);
+  const [loginPhone, setLoginPhone] = useState('6306662023');
+  const [loginAgreed, setLoginAgreed] = useState(false);
 
-  const handleBiometricLogin = async () => {
-    setBiometricLoading(true);
-    try {
-      let email = localStorage.getItem('bio_email');
-      let password = localStorage.getItem('bio_password');
+  const [signupName, setSignupName] = useState('');
+  const [signupPhone, setSignupPhone] = useState('');
+  const [signupEmail, setSignupEmail] = useState('');
+  const [signupAgreed, setSignupAgreed] = useState(false);
 
-      // Demo fallback: If no credentials saved, use demo ones
-      if (!email || !password) {
-        email = 'demo@example.com';
-        password = 'password123';
-      }
+  const loginPhoneDigits = loginPhone.replace(/\D/g, '');
+  const loginValid = loginPhoneDigits.length === 10;
 
-      const auth = await biometricService.authenticate('Log in to Luminar');
-      if (auth.success) {
-        await login(email, password);
-        toast.success('Welcome back!');
-        navigate('/home', { replace: true });
-      }
-    } catch {
-      toast.error('Biometric login failed');
-    } finally {
-      setBiometricLoading(false);
-    }
-  };
+  const signupValid = signupName.trim().length > 0 && signupPhone.replace(/\D/g, '').length === 10;
 
-  const handleGoogleLogin = async () => {
+  const handleLogin = async () => {
+    if (!loginValid || !loginAgreed) return;
     setLoading(true);
     try {
-      // Mock Google Login
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      await login('demo@example.com', 'password123');
-      toast.success('Signed in with Google');
-      navigate('/home', { replace: true });
+      await new Promise(r => setTimeout(r, 1200));
+      const email = `user_${loginPhoneDigits}@nutdelight.app`;
+      const password = 'nd_' + loginPhoneDigits;
+      await login(email, password);
+      toast.success('Welcome back to Nut Delight!');
+      navigate('/home');
     } catch {
-      toast.error('Google sign in failed');
+      await new Promise(r => setTimeout(r, 400));
+      const email = `user_${loginPhoneDigits}@nutdelight.app`;
+      const password = 'nd_' + loginPhoneDigits;
+      await register('User', email, password, loginPhoneDigits);
+      toast.success('Welcome to Nut Delight!');
+      navigate('/home');
     } finally {
       setLoading(false);
     }
   };
 
-  const from = (location.state as any)?.from?.pathname || '/home';
-
-  if (user) {
-    navigate(from, { replace: true });
-    return null;
-  }
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSignup = async () => {
+    if (!signupValid || !signupAgreed) return;
     setLoading(true);
-
-    const form = e.target as HTMLFormElement;
-    const email = (form.elements.namedItem('email') as HTMLInputElement).value;
-    const password = (form.elements.namedItem('password') as HTMLInputElement).value;
-
     try {
-      if (isLogin) {
-        await login(email, password);
-        if (biometricAvailable) {
-          localStorage.setItem('bio_email', email);
-          localStorage.setItem('bio_password', password);
-        }
-        toast.success('Welcome back!');
-      } else {
-        const name = (form.elements.namedItem('name') as HTMLInputElement).value;
-        await register(name, email, password);
-        toast.success('Account created successfully!');
-      }
-      navigate(from, { replace: true });
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Something went wrong');
+      const email = signupEmail.trim() || `user_${signupPhone.replace(/\D/g, '')}@nutdelight.app`;
+      const password = 'nd_' + signupPhone.replace(/\D/g, '');
+      await register(signupName.trim(), email, password, signupPhone.replace(/\D/g, ''));
+      toast.success('Account created! Welcome to Nut Delight!');
+      navigate('/home');
+    } catch {
+      toast.error('Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }
   };
+
+  const Checkbox = ({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: React.ReactNode }) => (
+    <div className="flex items-start gap-2 mt-4">
+      <button
+        onClick={() => onChange(!checked)}
+        className={`mt-0.5 w-4 h-4 rounded-[3px] border-2 flex items-center justify-center shrink-0 transition-all ${checked ? 'bg-[#8B4513] border-[#8B4513]' : 'border-[#b5a89a] bg-white'}`}
+        aria-label="Accept terms"
+      >
+        {checked && (
+          <svg viewBox="0 0 12 12" className="w-2.5 h-2.5 fill-white">
+            <path d="M10.28 2.22a.75.75 0 0 1 0 1.06l-6 6a.75.75 0 0 1-1.06 0l-3-3a.75.75 0 0 1 1.06-1.06L3.75 7.69l5.47-5.47a.75.75 0 0 1 1.06 0Z" />
+          </svg>
+        )}
+      </button>
+      <p className="text-[11px] leading-relaxed text-[#7b6a58] select-none">{label}</p>
+    </div>
+  );
+
+  const InputField = ({ label, value, onChange, placeholder, type = 'text', prefix }: {
+    label: string; value: string; onChange: (v: string) => void; placeholder: string; type?: string; prefix?: string;
+  }) => (
+    <div>
+      <label className="block text-[11px] font-semibold text-[#5a4a3a] uppercase tracking-wider mb-1.5">{label}</label>
+      <div className="flex items-stretch border border-[#8B4513]/12 rounded-xl overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[#D4A017]/30 focus-within:border-[#D4A017]/50 transition-all">
+        {prefix && (
+          <div className="flex items-center gap-1 bg-[#8B4513]/5 px-3 border-r border-[#8B4513]/10 shrink-0">
+            <span className="text-[11px] font-semibold text-[#5a4a3a]">🇮🇳</span>
+            <span className="text-sm font-semibold text-[#24160c]">{prefix}</span>
+          </div>
+        )}
+        <input
+          type={type}
+          value={value}
+          onChange={e => onChange(e.target.value)}
+          placeholder={placeholder}
+          className="flex-1 text-sm text-[#24160c] px-3 py-3 outline-none bg-transparent placeholder:text-[#b5a89a] font-medium tracking-wide"
+        />
+      </div>
+    </div>
+  );
 
   return (
-    <div className="flex flex-col h-full min-h-screen bg-white px-6 pt-16 lg:pt-8 pb-8">
-      <div className="mb-10">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">
-          {isLogin ? 'Welcome Back!' : 'Create Account'}
-        </h1>
-        <p className="text-gray-500">
-          {isLogin ? 'Sign in to continue shopping.' : 'Sign up to get started.'}
-        </p>
-      </div>
-
-      <form onSubmit={handleSubmit} className="flex-1 flex flex-col gap-5">
-        {!isLogin && (
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Full Name</label>
-            <div className="relative">
-              <input
-                name="name"
-                type="text"
-                placeholder="John Doe"
-                className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl py-3.5 px-4 focus:ring-2 focus:ring-blue-600 focus:border-transparent outline-none transition-all"
-                required
-              />
+    <div className="flex items-start justify-center min-h-[calc(100vh-9.5rem)] px-4 py-8 sm:py-12 lg:py-16">
+      <div className="w-full max-w-[380px]">
+        <div className="bg-white rounded-2xl shadow-[0_2px_20px_rgba(139,69,19,0.08),0_8px_32px_rgba(139,69,19,0.04)] border border-[#8B4513]/5 overflow-hidden">
+          <div className="p-6 sm:p-7">
+            <div className="flex items-center justify-center mb-6">
+              <svg viewBox="0 0 40 40" fill="none" className="w-9 h-9">
+                <ellipse cx="20" cy="22" rx="13" ry="10" fill="#D4A017" opacity={0.3} />
+                <ellipse cx="20" cy="21" rx="10" ry="7.5" fill="#8B4513" opacity={0.15} />
+                <path d="M20 12c0-2 1-4 3-5 3 1 5 4 5 7 0 0-2-1-4-1-2 0-4 1-4-1Z" fill="#D4A017" opacity={0.5} />
+                <path d="M20 14c0-1.5.8-3 2-3.5 1.5.5 2.5 2 2.5 3.5 0 0-1-.5-2-.5s-2.5.5-2.5.5Z" fill="#8B4513" opacity={0.3} />
+              </svg>
             </div>
-          </div>
-        )}
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">Email Address</label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400">
-              <Mail size={20} />
+            <div className="flex bg-[#8B4513]/5 rounded-lg p-0.5 mb-6">
+              {tabs.map(t => (
+                <button
+                  key={t}
+                  onClick={() => setTab(t)}
+                  className={`flex-1 text-sm font-bold py-2 rounded-md transition-all ${
+                    tab === t
+                      ? 'bg-white text-[#24160c] shadow-sm'
+                      : 'text-[#7b6a58] hover:text-[#24160c]'
+                  }`}
+                >
+                  {t === 'login' ? 'Login' : 'Sign Up'}
+                </button>
+              ))}
             </div>
-            <input
-              name="email"
-              type="email"
-              placeholder="you@example.com"
-              className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl py-3.5 pl-11 pr-4 focus:ring-2 focus:ring-blue-600 focus:border-transparent outline-none transition-all"
-              required
-            />
+
+            <AnimatePresence mode="wait">
+              {tab === 'login' ? (
+                <motion.div
+                  key="login"
+                  initial={{ opacity: 0, x: -12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 12 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <h1 className="text-center text-xl font-bold text-[#24160c] tracking-tight">Login</h1>
+                  <p className="text-center text-xs text-[#7b6a58] mt-1 mb-5">Enter your mobile number to continue</p>
+
+                  <InputField
+                    label="Mobile Number"
+                    value={loginPhone}
+                    onChange={v => setLoginPhone(v.replace(/\D/g, ''))}
+                    placeholder="98765 43210"
+                    prefix="+91"
+                  />
+
+                  <Checkbox
+                    checked={loginAgreed}
+                    onChange={setLoginAgreed}
+                    label={
+                      <>By continuing, I agree to the{' '}
+                        <button className="text-[#8B4513] font-medium hover:underline">Terms of Use</button>
+                        {' & '}
+                        <button className="text-[#8B4513] font-medium hover:underline">Privacy Policy</button>
+                      </>
+                    }
+                  />
+
+                  <button
+                    onClick={handleLogin}
+                    disabled={!loginValid || !loginAgreed || loading}
+                    className="w-full bg-[#8B4513] text-white font-bold text-sm py-3 rounded-xl mt-5 shadow-lg shadow-[#8B4513]/20 hover:bg-[#6f3610] active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
+                  >
+                    {loading ? (
+                      <span className="flex items-center justify-center gap-2">
+                        <div className="w-4 h-4 border-[2px] border-white/30 border-t-white rounded-full animate-spin" />
+                        Please wait...
+                      </span>
+                    ) : (
+                      'CONTINUE'
+                    )}
+                  </button>
+
+                  <div className="flex items-center gap-3 mt-5">
+                    <div className="flex-1 h-px bg-[#8B4513]/8" />
+                    <span className="text-[10px] text-[#b5a89a] font-medium uppercase tracking-wider">OR</span>
+                    <div className="flex-1 h-px bg-[#8B4513]/8" />
+                  </div>
+
+                  <button className="w-full flex items-center justify-center gap-2.5 text-sm font-medium py-2.5 mt-3 rounded-xl border border-[#8B4513]/10 hover:border-[#8B4513]/20 hover:text-[#8B4513] text-[#7b6a58] transition-all">
+                    <svg viewBox="0 0 24 24" className="w-4 h-4">
+                      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/>
+                      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                      <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                    </svg>
+                    Continue with Google
+                  </button>
+
+                  <button onClick={() => setTab('signup')} className="w-full text-center text-xs text-[#7b6a58] mt-4 hover:text-[#24160c] transition-colors">
+                    Don't have an account?{' '}
+                    <span className="text-[#8B4513] font-bold hover:underline">Sign up</span>
+                  </button>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="signup"
+                  initial={{ opacity: 0, x: 12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -12 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <h1 className="text-center text-xl font-bold text-[#24160c] tracking-tight">Create Account</h1>
+                  <p className="text-center text-xs text-[#7b6a58] mt-1 mb-5">Join Nut Delight for exclusive offers and easy ordering</p>
+
+                  <InputField
+                    label="Full Name"
+                    value={signupName}
+                    onChange={setSignupName}
+                    placeholder="John Doe"
+                  />
+
+                  <div className="mt-3">
+                    <InputField
+                      label="Mobile Number"
+                      value={signupPhone}
+                      onChange={v => setSignupPhone(v.replace(/\D/g, ''))}
+                      placeholder="98765 43210"
+                      prefix="+91"
+                    />
+                  </div>
+
+                  <div className="mt-3">
+                    <InputField
+                      label="Email (optional)"
+                      value={signupEmail}
+                      onChange={setSignupEmail}
+                      placeholder="john@example.com"
+                      type="email"
+                    />
+                  </div>
+
+                  <Checkbox
+                    checked={signupAgreed}
+                    onChange={setSignupAgreed}
+                    label={
+                      <>By continuing, I agree to the{' '}
+                        <button className="text-[#8B4513] font-medium hover:underline">Terms of Use</button>
+                        {' & '}
+                        <button className="text-[#8B4513] font-medium hover:underline">Privacy Policy</button>
+                      </>
+                    }
+                  />
+
+                  <button
+                    onClick={handleSignup}
+                    disabled={!signupValid || !signupAgreed || loading}
+                    className="w-full bg-[#8B4513] text-white font-bold text-sm py-3 rounded-xl mt-5 shadow-lg shadow-[#8B4513]/20 hover:bg-[#6f3610] active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
+                  >
+                    {loading ? (
+                      <span className="flex items-center justify-center gap-2">
+                        <div className="w-4 h-4 border-[2px] border-white/30 border-t-white rounded-full animate-spin" />
+                        Creating account...
+                      </span>
+                    ) : (
+                      'CREATE ACCOUNT'
+                    )}
+                  </button>
+
+                  <button onClick={() => setTab('login')} className="w-full text-center text-xs text-[#7b6a58] mt-4 hover:text-[#24160c] transition-colors">
+                    Already have an account?{' '}
+                    <span className="text-[#8B4513] font-bold hover:underline">Login</span>
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">Password</label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400">
-              <Lock size={20} />
-            </div>
-            <input
-              name="password"
-              type={showPassword ? 'text' : 'password'}
-              placeholder="••••••••"
-              className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl py-3.5 pl-11 pr-12 focus:ring-2 focus:ring-blue-600 focus:border-transparent outline-none transition-all"
-              required
-              minLength={6}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-gray-600"
-            >
-              {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-            </button>
-          </div>
-        </div>
-
-        {isLogin && (
-          <div className="flex justify-end">
-            <button type="button" className="text-sm font-medium text-blue-600 hover:text-blue-700">
-              Forgot Password?
-            </button>
-          </div>
-        )}
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-blue-600 text-white font-semibold rounded-xl py-4 mt-4 shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-[0.98] transition-all disabled:opacity-60 disabled:cursor-not-allowed"
-        >
-          {loading ? (
-            <span className="flex items-center justify-center gap-2">
-              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              {isLogin ? 'Signing in...' : 'Creating account...'}
-            </span>
-          ) : (
-            isLogin ? 'Sign In' : 'Sign Up'
-          )}
-        </button>
-
-        <div className="relative my-6">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-gray-200"></div>
-          </div>
-          <div className="relative flex justify-center text-sm">
-            <span className="px-4 bg-white text-gray-500">Or continue with</span>
-          </div>
-        </div>
-
-        <div className="flex gap-4">
-          <button
-            type="button"
-            onClick={handleGoogleLogin}
-            className="flex-1 flex items-center justify-center gap-2 bg-white border border-gray-200 rounded-xl py-3.5 hover:bg-gray-50 active:scale-95 transition-all"
-          >
-            <svg className="w-5 h-5" viewBox="0 0 24 24">
-              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
-              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-            </svg>
-            <span className="font-medium text-gray-700">Google</span>
-          </button>
-          <button
-            type="button"
-            className="flex-1 flex items-center justify-center gap-2 bg-white border border-gray-200 rounded-xl py-3.5 hover:bg-gray-50 active:scale-95 transition-all"
-          >
-            <Apple size={20} className="text-black" />
-            <span className="font-medium text-gray-700">Apple</span>
-          </button>
-        </div>
-
-        {biometricAvailable && isLogin && (
-          <button
-            type="button"
-            disabled={biometricLoading}
-            onClick={handleBiometricLogin}
-            className="w-full flex items-center justify-center gap-2 bg-gray-900 text-white font-semibold rounded-xl py-3.5 mt-2 hover:bg-gray-800 active:scale-[0.98] transition-all disabled:opacity-60"
-          >
-            <Fingerprint size={20} />
-            {biometricLoading ? 'Authenticating...' : 'Login with Fingerprint'}
-          </button>
-        )}
-      </form>
-
-      <div className="text-center mt-6">
-        <p className="text-gray-500 text-sm">
-          {isLogin ? "Don't have an account? " : "Already have an account? "}
-          <button
-            onClick={() => setIsLogin(!isLogin)}
-            className="text-blue-600 font-semibold hover:underline"
-          >
-            {isLogin ? 'Sign Up' : 'Sign In'}
-          </button>
-        </p>
       </div>
     </div>
   );

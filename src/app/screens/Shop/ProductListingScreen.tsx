@@ -3,10 +3,10 @@ import { ArrowLeft, Filter, SlidersHorizontal } from "lucide-react";
 import { ProductCard } from "../../components/ProductCard";
 
 const PRODUCTS = [
-  { id: "1", name: "Nike Air Max", price: 150, rating: 4.8, reviews: 124, image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxydW5uaW5nJTIwc2hvZXMlMjBzbmVha2Vyc3xlbnwxfHx8fDE3ODAzOTc4NTV8MA&ixlib=rb-4.1.0&q=80&w=1080" },
-  { id: "2", name: "Sony Headphones", price: 299, rating: 4.9, reviews: 840, image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxoZWFkcGhvbmVzJTIwd2lyZWxlc3N8ZW58MXx8fHwxNzgwNDczMDM4fDA&ixlib=rb-4.1.0&q=80&w=1080" },
-  { id: "3", name: "Apple Watch", price: 399, rating: 4.7, reviews: 56, image: "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxzbWFydCUyMHdhdGNoJTIwbW9kZXJufGVufDF8fHx8MTc4MDM0ODI1NXww&ixlib=rb-4.1.0&q=80&w=1080" },
-  { id: "4", name: "iPhone 14 Pro", price: 1099, rating: 5.0, reviews: 2310, image: "https://images.unsplash.com/photo-1634403665481-74948d815f03?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxzbWFydHBob25lJTIwbW9kZXJuJTIwaXNvbGF0ZWR8ZW58MXx8fHwxNzgwNDczMDM4fDA&ixlib=rb-4.1.0&q=80&w=1080" }
+  { id: "1", name: "Premium California Almonds", price: 699, rating: 4.8, reviews: 1842, image: "https://images.unsplash.com/photo-1508061253366-f7da158b6d46?auto=format&fit=crop&w=600&q=80" },
+  { id: "2", name: "Premium Cashews", price: 899, rating: 4.9, reviews: 1320, image: "https://images.unsplash.com/photo-1563412885-139e4045eb22?auto=format&fit=crop&w=600&q=80" },
+  { id: "3", name: "Pistachios Premium", price: 1199, rating: 4.7, reviews: 1048, image: "https://images.unsplash.com/photo-1615485290382-441e4d049cb5?auto=format&fit=crop&w=600&q=80" },
+  { id: "4", name: "Kashmiri Walnuts", price: 799, rating: 5.0, reviews: 760, image: "https://images.unsplash.com/photo-1573049004188-5df7bc387da5?auto=format&fit=crop&w=600&q=80" }
 ];
 
 export default function ProductListingScreen() {
@@ -31,8 +31,8 @@ export default function ProductListingScreen() {
 
       <div className="p-5 flex-1 overflow-y-auto">
         <div className="flex gap-2 mb-6 overflow-x-auto no-scrollbar pb-2">
-          {["All", "Shoes", "Electronics", "Fashion", "Watches"].map((cat, i) => (
-            <button key={i} className={`px-5 py-2 rounded-full text-sm font-medium flex-shrink-0 ${i === 0 ? "bg-blue-600 text-white" : "bg-white text-gray-600 border border-gray-200"}`}>
+          {["All", "Almonds", "Cashews", "Pistachios", "Walnuts"].map((cat, i) => (
+            <button key={i} className={`px-5 py-2 rounded-full text-sm font-medium flex-shrink-0 ${i === 0 ? "bg-amber-600 text-white" : "bg-white text-gray-600 border border-gray-200"}`}>
               {cat}
             </button>
           ))}

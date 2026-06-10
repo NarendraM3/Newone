@@ -3,8 +3,8 @@ import { ArrowLeft, Search as SearchIcon, Filter, X } from "lucide-react";
 import { useState } from "react";
 import { ProductCard } from "../../components/ProductCard";
 
-const RECENT_SEARCHES = ["Nike Air Max", "Wireless Headphones", "Smart Watch"];
-const POPULAR_SEARCHES = ["iPhone 14", "Running Shoes", "Gaming Laptop", "Sneakers", "T-Shirts"];
+const RECENT_SEARCHES = ["California Almonds", "Premium Cashews", "Medjool Dates"];
+const POPULAR_SEARCHES = ["Pistachios", "Kashmiri Walnuts", "Dried Figs", "Almonds 500g", "Mixed Nuts"];
 
 export default function SearchScreen() {
   const navigate = useNavigate();
@@ -15,11 +15,11 @@ export default function SearchScreen() {
   const RESULTS = [
     {
       id: "1",
-      name: "Nike Air Max 270",
-      price: 150,
+      name: "Premium California Almonds",
+      price: 699,
       rating: 4.8,
-      reviews: 124,
-      image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxydW5uaW5nJTIwc2hvZXMlMjBzbmVha2Vyc3xlbnwxfHx8fDE3ODAzOTc4NTV8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      reviews: 1842,
+      image: "https://images.unsplash.com/photo-1508061253366-f7da158b6d46?auto=format&fit=crop&w=600&q=80",
     }
   ];
 
@@ -34,13 +34,13 @@ export default function SearchScreen() {
             <SearchIcon size={20} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input 
               type="text" 
-              placeholder="Search products..." 
+               placeholder="Search dry fruits..." 
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
                 setIsSearching(e.target.value.length > 0);
               }}
-              className="w-full h-12 bg-gray-50 rounded-xl pl-10 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full h-12 bg-gray-50 rounded-xl pl-10 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600"
               autoFocus
             />
             {query && (
@@ -60,7 +60,7 @@ export default function SearchScreen() {
           <div>
             <div className="flex justify-between items-center mb-3">
               <h3 className="font-bold text-gray-900 text-sm">Recent Searches</h3>
-              <button className="text-xs text-blue-600 font-medium">Clear All</button>
+              <button className="text-xs text-amber-600 font-medium">Clear All</button>
             </div>
             <div className="flex flex-wrap gap-2">
               {RECENT_SEARCHES.map((item, i) => (
