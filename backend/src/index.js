@@ -1,4 +1,3 @@
-import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import { connectDB } from './config/db.js';
@@ -13,6 +12,7 @@ import adminRoutes from './routes/admin.js';
 import geocodingRoutes from './routes/geocoding.js';
 import wishlistRoutes from './routes/wishlist.js';
 import reviewRoutes from './routes/reviews.js';
+import paymentRoutes from './routes/payment.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
@@ -39,6 +39,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/geocode', geocodingRoutes);
 app.use('/api/wishlist', wishlistRoutes);
 app.use('/api/reviews', reviewRoutes);
+app.use('/api/payment', paymentRoutes);
 
 app.use(errorHandler);
 
@@ -53,9 +54,6 @@ process.on('uncaughtException', (err) => {
 
 async function start() {
   console.log('Starting server...');
-  console.log('MONGODB_URI set:', !!process.env.MONGODB_URI);
-  console.log('JWT_SECRET set:', !!process.env.JWT_SECRET);
-  console.log('PORT:', process.env.PORT || PORT);
   try {
     await connectDB();
     app.listen(PORT, () => {

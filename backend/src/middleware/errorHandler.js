@@ -1,17 +1,17 @@
 export function errorHandler(err, req, res, next) {
   console.error('Error:', err.message);
 
-  if (err.name === 'ValidationError') {
-    const messages = Object.values(err.errors).map(e => e.message);
-    return res.status(400).json({ message: 'Validation error', errors: messages });
-  }
-
-  if (err.code === 11000) {
-    const field = Object.keys(err.keyValue)[0];
+  if (err.code === '23505') {
+    const match = err.detail?.match(/Key \((.*?)\)=/) || [];
+    const field = match[1] || 'field';
     return res.status(409).json({ message: `${field} already exists` });
   }
 
-  if (err.name === 'CastError') {
+  if (err.code === '23503') {
+    return res.status(400).json({ message: 'Referenced record not found' });
+  }
+
+  if (err.code === '22P02') {
     return res.status(400).json({ message: 'Invalid ID format' });
   }
 

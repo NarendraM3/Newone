@@ -122,7 +122,7 @@ export function AdminProducts() {
               <div key={product._id} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 flex gap-4">
                 <div className="w-16 h-16 bg-gray-50 rounded-xl overflow-hidden shrink-0">
                   {product.images?.[0] ? (
-                    <img src={product.images[0]} alt="" className="w-full h-full object-cover" />
+                    <img src={product.images[0]} alt="" className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-gray-300 text-xs">No img</div>
                   )}

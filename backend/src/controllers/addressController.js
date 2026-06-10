@@ -1,8 +1,8 @@
-import Address from '../models/Address.js';
+import * as Address from '../models/Address.js';
 
 export async function getAddresses(req, res, next) {
   try {
-    const addresses = await Address.find({ user: req.user._id }).sort({ isDefault: -1, createdAt: -1 });
+    const addresses = await Address.findByUser(req.user.id, { createdAt: -1 });
     res.json(addresses);
   } catch (error) {
     next(error);
@@ -11,19 +11,15 @@ export async function getAddresses(req, res, next) {
 
 export async function createAddress(req, res, next) {
   try {
-    const data = { ...req.body, user: req.user._id };
+    const data = { ...req.body, user: req.user.id };
 
     if (data.latitude != null && data.longitude != null) {
-      data.location = {
-        type: 'Point',
-        coordinates: [parseFloat(data.longitude), parseFloat(data.latitude)],
-      };
+      data.latitude = parseFloat(data.latitude);
+      data.longitude = parseFloat(data.longitude);
     }
-    delete data.latitude;
-    delete data.longitude;
 
     if (data.isDefault) {
-      await Address.updateMany({ user: req.user._id }, { isDefault: false });
+      await Address.clearDefaultForOthers(req.user.id, null);
     }
 
     const address = await Address.create(data);
@@ -38,24 +34,11 @@ export async function updateAddress(req, res, next) {
     const data = { ...req.body };
 
     if (data.latitude != null && data.longitude != null) {
-      data.location = {
-        type: 'Point',
-        coordinates: [parseFloat(data.longitude), parseFloat(data.latitude)],
-      };
-    }
-    delete data.latitude;
-    delete data.longitude;
-
-    if (data.isDefault) {
-      await Address.updateMany({ user: req.user._id, _id: { $ne: req.params.id } }, { isDefault: false });
+      data.latitude = parseFloat(data.latitude);
+      data.longitude = parseFloat(data.longitude);
     }
 
-    const address = await Address.findOneAndUpdate(
-      { _id: req.params.id, user: req.user._id },
-      data,
-      { new: true, runValidators: true }
-    );
-
+    const address = await Address.updateById(req.params.id, req.user.id, data);
     if (!address) {
       return res.status(404).json({ message: 'Address not found' });
     }
@@ -68,7 +51,7 @@ export async function updateAddress(req, res, next) {
 
 export async function deleteAddress(req, res, next) {
   try {
-    const address = await Address.findOneAndDelete({ _id: req.params.id, user: req.user._id });
+    const address = await Address.deleteById(req.params.id, req.user.id);
     if (!address) {
       return res.status(404).json({ message: 'Address not found' });
     }
@@ -80,12 +63,7 @@ export async function deleteAddress(req, res, next) {
 
 export async function setDefaultAddress(req, res, next) {
   try {
-    await Address.updateMany({ user: req.user._id }, { isDefault: false });
-    const address = await Address.findOneAndUpdate(
-      { _id: req.params.id, user: req.user._id },
-      { isDefault: true },
-      { new: true }
-    );
+    const address = await Address.setDefault(req.params.id, req.user.id);
     if (!address) {
       return res.status(404).json({ message: 'Address not found' });
     }

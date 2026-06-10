@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ArrowLeft, CheckCircle2, Heart, Minus, Plus, ShieldCheck, ShoppingBag, Star, Truck } from 'lucide-react';
 import { toast } from 'sonner';
-import { cn } from '../lib/utils';
+import { cn, normalizeProduct } from '../lib/utils';
+import { getCategoryFallback } from '../data/categoryImages';
 import { products } from '../data/mock';
 import { ProductCard } from '../components/ProductCard';
 import { useCart } from '../contexts/CartContext';
@@ -14,8 +15,11 @@ export function ProductDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { addToCart } = useCart();
-  const product = products.find((item) => item.id === id) || products[0];
-  const [activeImage, setActiveImage] = useState(product.images?.[0] || product.image);
+  const product = normalizeProduct(products.find((item) => item.id === id) || products[0]);
+  const [activeImage, setActiveImage] = useState(product.image);
+  const [mainImgError, setMainImgError] = useState(false);
+  const [thumbErrors, setThumbErrors] = useState<Set<string>>(new Set());
+  const mainImgRef = useRef<HTMLImageElement>(null);
   const [selectedWeight, setSelectedWeight] = useState(product.weight || '500g');
   const [quantity, setQuantity] = useState(1);
   const [isWishlist, setIsWishlist] = useState(() => {
@@ -38,9 +42,21 @@ export function ProductDetails() {
   };
 
   const addProductToCart = async () => {
-    await addToCart(product.id, { ...product, weight: selectedWeight }, quantity);
-    recentlyViewedService.add(product);
-    toast.success(`${quantity} item${quantity > 1 ? 's' : ''} added to cart`);
+    console.log('[Cart Debug] ProductDetails addProductToCart:', { id: product.id, quantity, selectedWeight });
+    try {
+      await addToCart(product.id, { ...product, weight: selectedWeight }, quantity);
+      recentlyViewedService.add(product);
+      toast.success(`${quantity} item${quantity > 1 ? 's' : ''} added to cart`);
+      console.log('[Cart Debug] ProductDetails addProductToCart successful');
+    } catch (err: any) {
+      console.error('[Cart Debug] ProductDetails addProductToCart failed:', err);
+      if (err?.message === 'LOGIN_REQUIRED') {
+        toast.error('Please login to add items to cart');
+        navigate('/login');
+      } else {
+        toast.error('Failed to add to cart. Please try again.');
+      }
+    }
   };
 
   const totalBoughtTogether = boughtTogether.reduce((sum, item) => sum + item.price, product.price);
@@ -58,15 +74,27 @@ export function ProductDetails() {
               {(product.images || [product.image]).map((image) => (
                 <button
                   key={image}
-                  onClick={() => setActiveImage(image)}
+                  onClick={() => { setActiveImage(image); setMainImgError(false); }}
                   className={cn('w-16 h-16 shrink-0 rounded-xl overflow-hidden border-2 bg-white', activeImage === image ? 'border-[#D4A017]' : 'border-transparent')}
                 >
-                  <img src={image} alt={product.name} loading="lazy" className="w-full h-full object-cover" />
+                  <img
+                    src={thumbErrors.has(image) ? getCategoryFallback(product.categoryId) : image}
+                    alt={product.name}
+                    loading="lazy"
+                    onError={() => setThumbErrors(prev => new Set(prev).add(image))}
+                    className="w-full h-full object-cover"
+                  />
                 </button>
               ))}
             </div>
             <div className="group order-1 sm:order-2 aspect-square rounded-2xl bg-white border border-[#8B4513]/8 overflow-hidden shadow-sm">
-              <img src={activeImage} alt={product.name} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+              <img
+                ref={mainImgRef}
+                src={mainImgError ? getCategoryFallback(product.categoryId) : activeImage}
+                alt={product.name}
+                onError={() => setMainImgError(true)}
+                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+              />
             </div>
           </div>
 
@@ -165,7 +193,7 @@ export function ProductDetails() {
               <p className="text-xl font-extrabold text-[#8B4513]">{formatINR(totalBoughtTogether)}</p>
             </div>
           </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-5">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 mt-5">
             {[product, ...boughtTogether].map((item) => <ProductCard key={item.id} product={item} />)}
           </div>
         </section>
@@ -187,7 +215,7 @@ export function ProductDetails() {
         {related.length > 0 && (
           <section className="pb-8">
             <h2 className="text-xl font-extrabold mb-4">Related Products</h2>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
               {related.map((item) => <ProductCard key={item.id} product={item} />)}
             </div>
           </section>

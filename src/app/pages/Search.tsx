@@ -78,8 +78,10 @@ export function Search() {
                 <h3 className="font-black text-sm mb-3">Product Categories</h3>
                 <div className="space-y-2">
                   {categories.map((cat) => (
-                    <button key={cat.id} onClick={() => setCategory(cat.id)} className={cn('w-full text-left rounded-2xl px-4 py-3 text-sm font-bold border', category === cat.id ? 'bg-[#8B4513] text-white border-[#8B4513]' : 'bg-[#FFFDF7] border-[#8B4513]/10 text-[#5c3a22]')}>
-                      {cat.name}
+                    <button key={cat.id} onClick={() => setCategory(cat.id)} className={cn('w-full text-left rounded-2xl px-3 py-2.5 text-sm font-bold border flex items-center gap-2.5', category === cat.id ? 'bg-[#8B4513] text-white border-[#8B4513]' : 'bg-[#FFFDF7] border-[#8B4513]/10 text-[#5c3a22]')}>
+                      <img src={cat.image} alt="" className="w-7 h-7 rounded-lg object-cover shrink-0" />
+                      <span className="flex-1">{cat.name}</span>
+                      <span className={cn('text-xs font-bold px-2 py-0.5 rounded-full', category === cat.id ? 'bg-white/20 text-white' : 'bg-[#f0e8d8] text-[#6f5a48]')}>{cat.count}</span>
                     </button>
                   ))}
                 </div>

@@ -1,56 +1,220 @@
-import mongoose from 'mongoose';
+import pool from '../config/db.js';
 
-const orderItemSchema = new mongoose.Schema({
-  product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
-  name: String,
-  price: Number,
-  quantity: { type: Number, required: true, min: 1 },
-  image: String,
-});
+function rowToOrder(row) {
+  if (!row) return null;
+  return {
+    _id: row.id,
+    id: row.id,
+    user: row.user_id,
+    items: [],
+    shippingAddress: {
+      fullName: row.shipping_name,
+      phone: row.shipping_phone,
+      addressLine1: row.shipping_address_line1,
+      addressLine2: row.shipping_address_line2,
+      city: row.shipping_city,
+      state: row.shipping_state,
+      pincode: row.shipping_pincode,
+      landmark: row.shipping_landmark,
+    },
+    paymentMethod: row.payment_method,
+    paymentDetails: {
+      razorpayOrderId: row.razorpay_order_id,
+      razorpayPaymentId: row.razorpay_payment_id,
+      razorpaySignature: row.razorpay_signature,
+      status: row.payment_status,
+    },
+    subtotal: parseFloat(row.subtotal),
+    shippingCost: parseFloat(row.shipping_cost),
+    tax: parseFloat(row.tax),
+    total: parseFloat(row.total),
+    status: row.status,
+    tracking: [],
+    courierDetails: {
+      name: row.courier_name,
+      trackingId: row.courier_tracking_id,
+      estimatedDelivery: row.courier_estimated_delivery,
+    },
+    notes: row.notes,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
 
-const trackingEventSchema = new mongoose.Schema({
-  status: { type: String, enum: ['placed', 'processing', 'packed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled'] },
-  label: String,
-  description: String,
-  timestamp: { type: Date, default: Date.now },
-});
+export async function findById(id) {
+  const { rows } = await pool.query('SELECT * FROM orders WHERE id = $1', [id]);
+  const order = rowToOrder(rows[0]);
+  if (order) {
+    order.items = await getOrderItems(id);
+    order.tracking = await getTracking(id);
+  }
+  return order;
+}
 
-const orderSchema = new mongoose.Schema({
-  user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  items: [orderItemSchema],
-  shippingAddress: {
-    fullName: String,
-    phone: String,
-    addressLine1: String,
-    addressLine2: String,
-    city: String,
-    state: String,
-    pincode: String,
-    landmark: String,
-  },
-  paymentMethod: { type: String, enum: ['razorpay', 'cod'], required: true },
-  paymentDetails: {
-    razorpayOrderId: String,
-    razorpayPaymentId: String,
-    razorpaySignature: String,
-    status: { type: String, enum: ['pending', 'paid', 'failed', 'refunded'], default: 'pending' },
-  },
-  subtotal: { type: Number, required: true, min: 0 },
-  shippingCost: { type: Number, default: 0 },
-  tax: { type: Number, default: 0 },
-  total: { type: Number, required: true, min: 0 },
-  status: {
-    type: String,
-    enum: ['pending', 'confirmed', 'processing', 'packed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled'],
-    default: 'pending',
-  },
-  tracking: [trackingEventSchema],
-  courierDetails: {
-    name: String,
-    trackingId: String,
-    estimatedDelivery: Date,
-  },
-  notes: String,
-}, { timestamps: true });
+async function getOrderItems(orderId) {
+  const { rows } = await pool.query('SELECT * FROM order_items WHERE order_id = $1', [orderId]);
+  return rows.map(r => ({
+    _id: r.id,
+    product: r.product_id ? { _id: r.product_id } : null,
+    name: r.name,
+    price: parseFloat(r.price),
+    quantity: r.quantity,
+    image: r.image,
+  }));
+}
 
-export default mongoose.model('Order', orderSchema);
+async function getTracking(orderId) {
+  const { rows } = await pool.query('SELECT * FROM order_tracking WHERE order_id = $1 ORDER BY created_at ASC', [orderId]);
+  return rows.map(r => ({
+    status: r.status,
+    label: r.label,
+    description: r.description,
+    timestamp: r.created_at,
+  }));
+}
+
+export async function find(filter = {}, page = 1, limit = 10) {
+  let sql = 'SELECT * FROM orders WHERE 1=1';
+  const values = [];
+  let idx = 1;
+
+  if (filter.user) {
+    sql += ` AND user_id = $${idx++}`;
+    values.push(filter.user);
+  }
+  if (filter.status) {
+    sql += ` AND status = $${idx++}`;
+    values.push(filter.status);
+  }
+
+  const countResult = await pool.query(
+    `SELECT COUNT(*) FROM orders WHERE 1=1${sql.substring(sql.indexOf('AND'))}`,
+    values
+  );
+  const total = parseInt(countResult.rows[0].count, 10);
+
+  const skip = (page - 1) * limit;
+  sql += ' ORDER BY created_at DESC';
+  sql += ` OFFSET $${idx++} LIMIT $${idx++}`;
+  values.push(skip, limit);
+
+  const { rows } = await pool.query(sql, values);
+
+  const orders = [];
+  for (const row of rows) {
+    const order = rowToOrder(row);
+    if (order) {
+      order.items = await getOrderItems(row.id);
+      order.tracking = await getTracking(row.id);
+    }
+    orders.push(order);
+  }
+
+  return { orders, total };
+}
+
+export async function create(data) {
+  const {
+    user, items, shippingAddress, paymentMethod,
+    paymentDetails, subtotal, tax, shippingCost, total,
+    status, notes,
+  } = data;
+
+  const { rows: [orderRow] } = await pool.query(
+    `INSERT INTO orders (user_id, payment_method, payment_status, razorpay_order_id, subtotal, tax, shipping_cost, total, status,
+      shipping_name, shipping_phone, shipping_address_line1, shipping_address_line2, shipping_city, shipping_state, shipping_pincode, shipping_landmark, notes)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+     RETURNING *`,
+    [
+      user, paymentMethod, paymentDetails?.status || 'pending', paymentDetails?.razorpayOrderId || null,
+      subtotal, tax, shippingCost, total, status || 'pending',
+      shippingAddress?.fullName, shippingAddress?.phone,
+      shippingAddress?.addressLine1, shippingAddress?.addressLine2 || '',
+      shippingAddress?.city, shippingAddress?.state, shippingAddress?.pincode, shippingAddress?.landmark || '',
+      notes || null,
+    ]
+  );
+
+  for (const item of items) {
+    await pool.query(
+      'INSERT INTO order_items (order_id, product_id, name, price, quantity, image) VALUES ($1, $2, $3, $4, $5, $6)',
+      [orderRow.id, item.product, item.name, item.price, item.quantity, item.image || '']
+    );
+  }
+
+  if (data.tracking && data.tracking.length > 0) {
+    for (const event of data.tracking) {
+      await pool.query(
+        'INSERT INTO order_tracking (order_id, status, label, description) VALUES ($1, $2, $3, $4)',
+        [orderRow.id, event.status, event.label, event.description]
+      );
+    }
+  }
+
+  return findById(orderRow.id);
+}
+
+export async function updateById(id, data) {
+  const fields = [];
+  const values = [];
+  let idx = 1;
+
+  const map = {
+    status: 'status',
+    paymentStatus: 'payment_status',
+    razorpayPaymentId: 'razorpay_payment_id',
+    razorpaySignature: 'razorpay_signature',
+    courierName: 'courier_name',
+    courierTrackingId: 'courier_tracking_id',
+    courierEstimatedDelivery: 'courier_estimated_delivery',
+  };
+
+  for (const [key, value] of Object.entries(data)) {
+    const col = map[key];
+    if (col && value !== undefined) {
+      fields.push(`${col} = $${idx++}`);
+      values.push(value);
+    }
+  }
+
+  // Handle nested paymentDetails
+  if (data.paymentDetails) {
+    if (data.paymentDetails.status !== undefined) {
+      fields.push(`payment_status = $${idx++}`);
+      values.push(data.paymentDetails.status);
+    }
+    if (data.paymentDetails.razorpayPaymentId !== undefined) {
+      fields.push(`razorpay_payment_id = $${idx++}`);
+      values.push(data.paymentDetails.razorpayPaymentId);
+    }
+    if (data.paymentDetails.razorpaySignature !== undefined) {
+      fields.push(`razorpay_signature = $${idx++}`);
+      values.push(data.paymentDetails.razorpaySignature);
+    }
+  }
+
+  if (fields.length === 0) return findById(id);
+
+  fields.push('updated_at = CURRENT_TIMESTAMP');
+  values.push(id);
+
+  const { rows } = await pool.query(
+    `UPDATE orders SET ${fields.join(', ')} WHERE id = $${idx} RETURNING *`,
+    values
+  );
+  return rowToOrder(rows[0]);
+}
+
+export async function addTrackingEvent(orderId, event) {
+  await pool.query(
+    'INSERT INTO order_tracking (order_id, status, label, description) VALUES ($1, $2, $3, $4)',
+    [orderId, event.status, event.label, event.description || '']
+  );
+}
+
+export async function updateCourier(orderId, courierDetails) {
+  await pool.query(
+    'UPDATE orders SET courier_name = $1, courier_tracking_id = $2, courier_estimated_delivery = $3, updated_at = CURRENT_TIMESTAMP WHERE id = $4',
+    [courierDetails.name, courierDetails.trackingId, courierDetails.estimatedDelivery || null, orderId]
+  );
+}

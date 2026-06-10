@@ -1,29 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
-import { ArrowRight, BadgeCheck, ChevronDown, Gift, Leaf, PackageCheck, Sparkles, Star, Truck } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Gift, Leaf, PackageCheck, Sparkles, Truck } from 'lucide-react';
 import { motion } from 'motion/react';
 import { products } from '../data/mock';
 import { ProductCard } from '../components/ProductCard';
-import { cn } from '../lib/utils';
-
-const reviews = [
-  { name: 'Ananya Sharma', city: 'Delhi', text: 'The almonds were crisp and fresh. The gift box packaging felt premium enough for Diwali gifting.', rating: 5 },
-  { name: 'Rohan Mehta', city: 'Ahmedabad', text: 'Fast delivery, clean packs, and the cashews tasted much better than supermarket brands.', rating: 5 },
-  { name: 'Priya Nair', city: 'Bengaluru', text: 'Loved the organic trail mix. It has become my office snack now.', rating: 4 },
-];
-
-const faqs = [
-  ['Do you deliver across India?', 'Yes, ND ships to serviceable pincodes across India with tracking updates.'],
-  ['Are the products freshly packed?', 'Every order is packed in sealed food-grade pouches to preserve crunch, aroma, and freshness.'],
-  ['Can I order dry fruit gift boxes in bulk?', 'Yes, festive and corporate gift boxes can be customized for bulk orders.'],
-  ['What payment methods are supported?', 'UPI, credit card, debit card, net banking, and cash on delivery are available at checkout.'],
-];
 
 export function Home() {
   const navigate = useNavigate();
   const bestSellers = useMemo(() => products.filter((p) => p.tags?.includes('best-seller')).slice(0, 4), []);
   const festive = useMemo(() => products.filter((p) => p.tags?.includes('festive')).slice(0, 4), []);
-  const [openFaq, setOpenFaq] = useState(0);
 
   const Section = ({ id, title, subtitle, items }: { id?: string; title: string; subtitle: string; items: any[] }) => (
     <section id={id} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -36,7 +21,7 @@ export function Home() {
           View all <ArrowRight size={13} />
         </button>
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
         {items.map((product) => <ProductCard key={product.id} product={product} />)}
       </div>
     </section>
@@ -47,7 +32,7 @@ export function Home() {
       <section className="relative overflow-hidden min-h-[520px]">
         <div className="absolute inset-0">
           <img
-            src="https://images.unsplash.com/photo-1599599810769-bcde5a160d32?auto=format&fit=crop&w=1920&q=80"
+            src="/Dry.jpg"
             alt="Assorted premium dry fruits"
             loading="eager"
             className="w-full h-full object-cover object-center"
@@ -125,27 +110,6 @@ export function Home() {
 
       <Section title="Festive Gift Packs" subtitle="Premium gifting" items={festive} />
 
-      <section className="bg-[#24160c] text-white py-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-end justify-between mb-5">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#D4A017]">Customer reviews</p>
-              <h2 className="text-xl sm:text-2xl font-extrabold mt-1">Loved by healthy snackers</h2>
-            </div>
-          </div>
-          <div className="grid md:grid-cols-3 gap-3">
-            {reviews.map((review) => (
-              <div key={review.name} className="bg-white/8 border border-white/10 rounded-2xl p-4">
-                <div className="flex gap-1 mb-3">{Array.from({ length: review.rating }).map((_, i) => <Star key={i} size={13} className="fill-[#D4A017] text-[#D4A017]" />)}</div>
-                <p className="text-white/78 text-sm leading-5">"{review.text}"</p>
-                <p className="font-bold text-sm mt-4">{review.name}</p>
-                <p className="text-xs text-white/55">{review.city}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="grid lg:grid-cols-3 gap-4">
           {[
@@ -159,22 +123,6 @@ export function Home() {
               <p className="text-[#6f5a48] mt-2 text-sm leading-5">{text}</p>
               <button className="mt-3 text-[#8B4513] font-semibold text-xs">Read article</button>
             </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#D4A017] text-center">FAQ</p>
-        <h2 className="text-2xl font-extrabold text-center mt-1 mb-6 text-[#24160c]">Questions before you snack?</h2>
-        <div className="space-y-2.5">
-          {faqs.map(([question, answer], index) => (
-            <button key={question} onClick={() => setOpenFaq(openFaq === index ? -1 : index)} className="w-full bg-white border border-[#8B4513]/8 rounded-xl p-4 text-left shadow-sm">
-              <div className="flex items-center justify-between gap-4">
-                <span className="font-bold text-[#24160c] text-sm">{question}</span>
-                <ChevronDown size={15} className={cn('transition-transform text-[#8B4513] shrink-0', openFaq === index && 'rotate-180')} />
-              </div>
-              {openFaq === index && <p className="text-xs text-[#6f5a48] mt-2 leading-5">{answer}</p>}
-            </button>
           ))}
         </div>
       </section>

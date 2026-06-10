@@ -1,11 +1,11 @@
-import { Heart, Plus, Star } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Heart, Plus, Star, Eye } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { motion } from 'motion/react';
 import { toast } from 'sonner';
-import { cn, normalizeProduct } from '../lib/utils';
+import { normalizeProduct, getProductImage } from '../lib/utils';
+import { getCategoryFallback } from '../data/categoryImages';
 import { useCart } from '../contexts/CartContext';
-import { useAuth } from '../contexts/AuthContext';
 
 interface ProductCardProps {
   product: any;
@@ -17,11 +17,17 @@ const formatINR = (value: number) => `₹${Math.round(value).toLocaleString('en-
 export function ProductCard({ product: raw, layout = 'grid' }: ProductCardProps) {
   const navigate = useNavigate();
   const { addToCart } = useCart();
-  const { user } = useAuth();
   const product = normalizeProduct(raw);
-  const weights = product.weights || ['250g', '500g', '1kg', '2kg'];
-  const [selectedWeight, setSelectedWeight] = useState(product.weight || weights[1] || weights[0]);
   const [isWishlist, setIsWishlist] = useState(false);
+  const [imgError, setImgError] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
+
+  const displaySrc = imgError ? getCategoryFallback(product.categoryId) : getProductImage(product);
+
+  const handleImgError = useCallback(() => {
+    if (imgError) return;
+    setImgError(true);
+  }, [imgError]);
 
   useEffect(() => {
     const saved = localStorage.getItem('user_wishlist');
@@ -31,13 +37,17 @@ export function ProductCard({ product: raw, layout = 'grid' }: ProductCardProps)
 
   const handleAddToCart = async (event: React.MouseEvent) => {
     event.stopPropagation();
-    if (!user) {
-      toast.error('Please login to add items to cart');
-      navigate('/login');
-      return;
+    try {
+      await addToCart(product.id, { ...product }, 1);
+      toast.success(`${product.name} added to cart`);
+    } catch (err: any) {
+      if (err?.message === 'LOGIN_REQUIRED') {
+        toast.error('Please login to add items to cart');
+        navigate('/login');
+      } else {
+        toast.error('Failed to add to cart. Please try again.');
+      }
     }
-    await addToCart(product.id, { ...product, weight: selectedWeight }, 1);
-    toast.success(`${product.name} added to cart`);
   };
 
   const handleToggleWishlist = (event: React.MouseEvent) => {
@@ -65,11 +75,11 @@ export function ProductCard({ product: raw, layout = 'grid' }: ProductCardProps)
       <motion.div
         whileTap={{ scale: 0.98 }}
         onClick={() => navigate(`/product/${product.id}`)}
-        className="bg-white rounded-2xl p-2.5 flex gap-3 shadow-sm border border-[#8B4513]/10 relative overflow-hidden"
+        className="bg-white rounded-2xl p-2.5 flex gap-3 shadow-sm border border-[#8B4513]/10 relative overflow-hidden hover:shadow-lg transition-all duration-300"
       >
         <div className="w-24 h-24 rounded-xl bg-[#f8f0df] flex-shrink-0 relative overflow-hidden">
-          <img src={product.image} alt={product.name} loading="lazy" className="w-full h-full object-cover" />
-          {off && <span className="absolute top-1.5 left-1.5 bg-[#4CAF50] text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">{off} OFF</span>}
+          <img ref={imgRef} src={displaySrc} alt={product.name} loading="lazy" onError={handleImgError} className="w-full h-full object-cover" />
+          {off && <span className="absolute top-1.5 left-1.5 bg-[#D4A017] text-[#24160c] text-[9px] font-bold px-1.5 py-0.5 rounded-full">{off} OFF</span>}
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex justify-between gap-2">
@@ -83,20 +93,13 @@ export function ProductCard({ product: raw, layout = 'grid' }: ProductCardProps)
             <span className="text-[10px] font-semibold">{product.rating}</span>
             <span className="text-[10px] text-[#7b6a58]">({product.reviews})</span>
           </div>
-          <div className="flex gap-1.5 mt-1.5">
-            {weights.slice(0, 3).map((weight: string) => (
-              <button key={weight} onClick={(e) => { e.stopPropagation(); setSelectedWeight(weight); }} className={cn('px-2 py-0.5 rounded-full text-[9px] font-semibold border', selectedWeight === weight ? 'bg-[#8B4513] text-white border-[#8B4513]' : 'border-[#8B4513]/15 text-[#6f5a48]')}>
-                {weight}
-              </button>
-            ))}
-          </div>
           <div className="flex items-center justify-between mt-2">
             <div className="flex items-baseline gap-1.5">
               <span className="font-extrabold text-[#8B4513] text-sm">{formatINR(price)}</span>
               {originalPrice > price && <span className="text-[10px] text-[#9a8c7f] line-through">{formatINR(originalPrice)}</span>}
             </div>
-            <button onClick={handleAddToCart} className="bg-[#8B4513] text-white rounded-full px-3 py-1 text-[10px] font-bold flex items-center gap-1 hover:bg-[#6f3610] transition-colors">
-              <Plus size={12} /> Add
+            <button onClick={handleAddToCart} className="bg-[#8B4513] text-white rounded-full px-3 py-1 text-[9px] font-bold flex items-center gap-1 hover:bg-[#6f3610] transition-colors">
+              <Plus size={11} /> Add
             </button>
           </div>
         </div>
@@ -106,53 +109,80 @@ export function ProductCard({ product: raw, layout = 'grid' }: ProductCardProps)
 
   return (
     <motion.div
+      whileHover={{ y: -8 }}
       whileTap={{ scale: 0.97 }}
       onClick={() => navigate(`/product/${product.id}`)}
-      className="bg-white rounded-xl overflow-hidden shadow-sm border border-[#8B4513]/8 flex flex-col relative group hover:shadow-lg hover:-translate-y-0.5 transition-all"
+      className="group bg-white rounded-2xl overflow-hidden shadow-sm border border-[#8B4513]/8 flex flex-col relative cursor-pointer transition-shadow duration-300 hover:shadow-xl hover:shadow-[#8B4513]/10"
     >
-      <div className="relative aspect-square bg-[#f8f0df] overflow-hidden">
-        <img src={product.image} alt={product.name} loading="lazy" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-        {off && <span className="absolute top-2 left-2 bg-[#D4A017] text-[#24160c] text-[9px] font-bold px-2 py-0.5 rounded-full shadow-xs">{off} OFF</span>}
+      <div className="relative w-full aspect-[4/5] bg-[#f8f0df] overflow-hidden">
+        <img
+          ref={imgRef}
+          src={displaySrc}
+          alt={product.name}
+          loading="lazy"
+          onError={handleImgError}
+          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+        />
+        {off && (
+          <span className="absolute top-3 left-3 bg-[#D4A017] text-[#24160c] text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm z-10">
+            {off} OFF
+          </span>
+        )}
         <button
           onClick={handleToggleWishlist}
-          className="absolute top-2 right-2 w-7 h-7 bg-white/90 backdrop-blur rounded-full flex items-center justify-center text-[#8B4513] shadow-xs hover:bg-white transition-colors"
+          className="absolute top-3 right-3 w-8 h-8 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center text-[#8B4513] shadow-sm opacity-0 group-hover:opacity-100 transition-all duration-300 z-10 hover:bg-white"
           aria-label="Toggle wishlist"
         >
-          <Heart size={13} className={isWishlist ? 'fill-red-500 text-red-500' : ''} />
+          <Heart size={15} className={isWishlist ? 'fill-red-500 text-red-500' : ''} />
+        </button>
+        <button
+          onClick={(e) => { e.stopPropagation(); navigate(`/product/${product.id}`); }}
+          className="absolute top-12 right-3 w-8 h-8 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center text-[#8B4513] shadow-sm opacity-0 group-hover:opacity-100 transition-all duration-300 delay-75 hover:bg-white z-10"
+          aria-label="Quick view"
+        >
+          <Eye size={15} />
+        </button>
+        <button
+          onClick={handleAddToCart}
+          className="absolute bottom-3 right-3 w-10 h-10 bg-[#8B4513] text-white rounded-full flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-300 hover:bg-[#6f3610] z-10"
+          aria-label="Add to cart"
+        >
+          <Plus size={20} />
         </button>
       </div>
 
-      <div className="p-3 flex-1 flex flex-col">
-        <h3 className="font-bold text-[#24160c] text-xs leading-tight line-clamp-2 min-h-[30px]">{product.name}</h3>
-        <div className="flex items-center gap-1 mt-1">
-          <Star size={10} className="fill-[#D4A017] text-[#D4A017]" />
-          <span className="text-[10px] font-semibold text-[#24160c]">{product.rating}</span>
-          <span className="text-[10px] text-[#7b6a58]">({product.reviews})</span>
-        </div>
+      <div className="p-3.5 flex flex-col gap-1.5 flex-1 bg-white">
+        <h3 className="font-bold text-[#24160c] text-sm leading-tight line-clamp-2">{product.name}</h3>
 
-        <div className="mt-2">
-          <select
-            value={selectedWeight}
-            onClick={(e) => e.stopPropagation()}
-            onChange={(e) => setSelectedWeight(e.target.value)}
-            className="w-full rounded-lg border border-[#8B4513]/12 bg-[#FFFDF7] px-2 py-1 text-[10px] font-semibold text-[#5c3a22] outline-none focus:ring-2 focus:ring-[#D4A017]/30"
-            aria-label="Select weight"
-          >
-            {weights.map((weight: string) => <option key={weight}>{weight}</option>)}
-          </select>
-        </div>
+        {product.rating && (
+          <div className="flex items-center gap-1">
+            <div className="flex">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <Star
+                  key={star}
+                  size={11}
+                  className={star <= Math.round(product.rating) ? 'fill-[#D4A017] text-[#D4A017]' : 'text-[#e0d5c8]'}
+                />
+              ))}
+            </div>
+            <span className="text-[10px] font-semibold text-[#24160c]">{product.rating}</span>
+            <span className="text-[9px] text-[#7b6a58]">({product.reviews || 0})</span>
+          </div>
+        )}
 
-        <div className="mt-2 flex items-center justify-between gap-1.5">
-          <div className="min-w-0">
-            {originalPrice > price && <p className="text-[9px] text-[#9a8c7f] line-through">{formatINR(originalPrice)}</p>}
-            <p className="font-extrabold text-[#8B4513] text-sm leading-none">{formatINR(price)}</p>
+        <div className="flex items-center justify-between mt-auto pt-1.5">
+          <div className="flex flex-col">
+            {originalPrice > price && (
+              <span className="text-[10px] text-[#9a8c7f] line-through">{formatINR(originalPrice)}</span>
+            )}
+            <span className="font-extrabold text-[#8B4513] text-base leading-none">{formatINR(price)}</span>
           </div>
           <button
             onClick={handleAddToCart}
-            className="shrink-0 bg-[#8B4513] text-white rounded-full flex items-center justify-center gap-1 font-semibold text-[10px] px-3 py-1.5 hover:bg-[#6f3610] transition-colors"
+            className="bg-[#8B4513] text-white rounded-full px-3.5 py-2 text-[10px] font-bold flex items-center gap-1.5 hover:bg-[#6f3610] transition-colors shadow-sm hover:shadow-md"
             aria-label="Add to cart"
           >
-            <Plus size={12} />
+            <Plus size={13} />
             <span>Add</span>
           </button>
         </div>

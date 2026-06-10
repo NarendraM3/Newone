@@ -1,9 +1,5 @@
-import 'dotenv/config';
-import mongoose from 'mongoose';
-import { connectDB } from './config/db.js';
-import Category from './models/Category.js';
-import Product from './models/Product.js';
-import User from './models/User.js';
+import bcrypt from 'bcryptjs';
+import pool from './config/db.js';
 
 const categories = [
   { name: 'Grocery', icon: 'ShoppingCart' },
@@ -26,7 +22,7 @@ const products = [
     rating: 4.8,
     reviewsCount: 5400,
     images: ['https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=600'],
-    description: 'Fortune Sunlite Refined Sunflower Oil is a light, healthy and nutritious cooking oil. Being rich in vitamins and consisting mainly of polyunsaturated fatty acids, it makes it edible and good for cooking.',
+    description: 'Fortune Sunlite Refined Sunflower Oil is a light, healthy and nutritious cooking oil.',
     stock: 500,
     discount: '11%',
     tags: ['oil', 'staples', 'grocery'],
@@ -39,7 +35,7 @@ const products = [
     rating: 4.9,
     reviewsCount: 8900,
     images: ['https://images.unsplash.com/photo-1509440159596-0249088772ff?w=600'],
-    description: 'Aashirvaad Select is a premium quality atta made from the King of Wheat – Sharbati wheat grains which are sourced from the select regions of Madhya Pradesh.',
+    description: 'Aashirvaad Select is a premium quality atta made from the King of Wheat.',
     stock: 300,
     discount: '12%',
     tags: ['atta', 'staples', 'flour'],
@@ -52,7 +48,7 @@ const products = [
     rating: 4.9,
     reviewsCount: 15000,
     images: ['https://images.unsplash.com/photo-1518110925495-5fe2fda0442c?w=600'],
-    description: 'Desh Ka Namak - Tata Salt offers a consistent salty taste. It is iodine-fortified and vacuum evaporated.',
+    description: 'Desh Ka Namak - Tata Salt offers a consistent salty taste.',
     stock: 1000,
     discount: null,
     tags: ['salt', 'staples'],
@@ -67,7 +63,7 @@ const products = [
     rating: 4.7,
     reviewsCount: 12000,
     images: ['https://images.unsplash.com/photo-1563636619-e9107da5a76a?w=600'],
-    description: 'Amul Taaza Toned Milk is fresh and healthy milk. It is enriched with Vitamin A and D.',
+    description: 'Amul Taaza Toned Milk is fresh and healthy milk.',
     stock: 200,
     discount: null,
     tags: ['milk', 'dairy'],
@@ -80,7 +76,7 @@ const products = [
     rating: 4.9,
     reviewsCount: 9500,
     images: ['https://images.unsplash.com/photo-1589923188900-85dae523342b?w=600'],
-    description: 'Amul Butter is made from the finest fresh cream and has a delicious taste.',
+    description: 'Amul Butter is made from the finest fresh cream.',
     stock: 150,
     discount: '2%',
     tags: ['butter', 'dairy'],
@@ -102,13 +98,13 @@ const products = [
 
   // Snacks & Beverages
   {
-    name: 'Lay\'s Classic Salted Potato Chips',
+    name: "Lay's Classic Salted Potato Chips",
     price: 20.00,
     originalPrice: 20.00,
     rating: 4.5,
     reviewsCount: 20000,
     images: ['https://images.unsplash.com/photo-1566478989037-eec170784d0b?w=600'],
-    description: 'Lay\'s Classic Salted Potato Chips are made from best quality potatoes and seasoned with salt.',
+    description: "Lay's Classic Salted Potato Chips are made from best quality potatoes.",
     stock: 800,
     discount: null,
     tags: ['chips', 'snacks', 'lays'],
@@ -169,7 +165,7 @@ const products = [
     categoryName: 'Fruits & Veg'
   },
 
-  // Electronics (Existing/Updated)
+  // Electronics
   {
     name: 'Sony WH-1000XM5 Wireless Headphones',
     price: 24990.00,
@@ -177,7 +173,7 @@ const products = [
     rating: 4.8,
     reviewsCount: 1240,
     images: ['https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=600'],
-    description: 'Industry leading noise canceling with two processors and 8 microphones. Magnificent sound, engineered to perfection.',
+    description: 'Industry leading noise canceling with two processors and 8 microphones.',
     stock: 50,
     discount: '28%',
     tags: ['headphones', 'wireless', 'noise-cancelling', 'sony'],
@@ -190,7 +186,7 @@ const products = [
     rating: 4.6,
     reviewsCount: 856,
     images: ['https://images.unsplash.com/photo-1660844817855-3ecc7ef21f12?w=600'],
-    description: 'Track your fitness, heart rate, and notifications with this sleek, minimalist smart watch.',
+    description: 'Track your fitness, heart rate, and notifications.',
     stock: 100,
     discount: '37%',
     tags: ['smartwatch', 'wearable', 'fitness', 'minimalist'],
@@ -203,7 +199,7 @@ const products = [
     rating: 4.9,
     reviewsCount: 2100,
     images: ['https://images.unsplash.com/photo-1560769629-975ec94e6a86?w=600'],
-    description: 'Comfort meets style with these versatile urban sneakers, perfect for all-day wear.',
+    description: 'Comfort meets style with these versatile urban sneakers.',
     stock: 200,
     discount: '33%',
     tags: ['sneakers', 'shoes', 'fashion', 'urban'],
@@ -216,7 +212,7 @@ const products = [
     rating: 4.7,
     reviewsCount: 432,
     images: ['https://images.unsplash.com/photo-1622560480654-d96214fdc887?w=600'],
-    description: 'Premium handcrafted leather backpack with dedicated laptop compartment and multiple pockets.',
+    description: 'Premium handcrafted leather backpack with dedicated laptop compartment.',
     stock: 75,
     discount: '24%',
     tags: ['backpack', 'leather', 'accessories', 'travel'],
@@ -225,59 +221,72 @@ const products = [
 ];
 
 async function seed() {
-  await connectDB();
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
 
-  await Category.deleteMany({});
-  await Product.deleteMany({});
+    await client.query('DELETE FROM reviews');
+    await client.query('DELETE FROM order_tracking');
+    await client.query('DELETE FROM order_items');
+    await client.query('DELETE FROM orders');
+    await client.query('DELETE FROM cart_items');
+    await client.query('DELETE FROM user_wishlist');
+    await client.query('DELETE FROM addresses');
+    await client.query('DELETE FROM products');
+    await client.query('DELETE FROM categories');
+    await client.query('DELETE FROM users');
 
-  const existingGuest = await User.findOne({ email: 'guest@luminar.app' });
-  if (!existingGuest) {
-    await User.create({
-      name: 'Guest User',
-      email: 'guest@luminar.app',
-      password: 'guest0000',
-      role: 'user',
-    });
-    console.log('Created guest user');
+    const guestPassword = await bcrypt.hash('guest0000', 12);
+    const adminPassword = await bcrypt.hash('admin0000', 12);
+
+    await client.query(
+      `INSERT INTO users (name, email, password, role) VALUES ($1, $2, $3, $4) ON CONFLICT (email) DO NOTHING`,
+      ['Guest User', 'guest@luminar.app', guestPassword, 'user']
+    );
+    await client.query(
+      `INSERT INTO users (name, email, password, role) VALUES ($1, $2, $3, $4) ON CONFLICT (email) DO NOTHING`,
+      ['Admin', 'admin@luminar.app', adminPassword, 'admin']
+    );
+    console.log('Created/verified guest and admin users');
+
+    const categoryMap = {};
+    for (const cat of categories) {
+      const { rows } = await client.query(
+        'INSERT INTO categories (name, icon) VALUES ($1, $2) ON CONFLICT (name) DO UPDATE SET icon = EXCLUDED.icon RETURNING id, name',
+        [cat.name, cat.icon]
+      );
+      categoryMap[cat.name] = rows[0].id;
+    }
+    console.log(`Seeded ${categories.length} categories`);
+
+    let productCount = 0;
+    for (const p of products) {
+      const { categoryName, ...rest } = p;
+      const categoryId = categoryMap[categoryName] || categoryMap['Electronics'];
+      await client.query(
+        `INSERT INTO products (name, description, price, original_price, images, category_id, stock, rating, reviews_count, discount, tags)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+        [
+          rest.name, rest.description, rest.price,
+          rest.originalPrice || null, rest.images, categoryId,
+          rest.stock, rest.rating, rest.reviewsCount,
+          rest.discount || null, rest.tags || [],
+        ]
+      );
+      productCount++;
+    }
+    console.log(`Seeded ${productCount} products`);
+
+    await client.query('COMMIT');
+    console.log('Seed complete!');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Seed failed:', error);
+    throw error;
+  } finally {
+    client.release();
+    await pool.end();
   }
-
-  const existingAdmin = await User.findOne({ email: 'admin@luminar.app' });
-  if (!existingAdmin) {
-    await User.create({
-      name: 'Admin',
-      email: 'admin@luminar.app',
-      password: 'admin0000',
-      role: 'admin',
-    });
-    console.log('Created admin user');
-  }
-
-  const createdCategories = await Category.insertMany(categories);
-  console.log(`Seeded ${createdCategories.length} categories`);
-
-  const categoryMap = {};
-  createdCategories.forEach(cat => {
-    categoryMap[cat.name] = cat._id;
-  });
-
-  const productData = products.map((p) => {
-    const { categoryName, ...rest } = p;
-    return {
-      ...rest,
-      category: categoryMap[categoryName] || categoryMap['Electronics'],
-      sizes: p.tags?.includes('sneakers') ? ['7', '8', '9', '10'] : undefined,
-      colors: p.tags?.includes('sneakers')
-        ? [{ name: 'White', hex: '#FFFFFF' }, { name: 'Black', hex: '#000000' }]
-        : undefined,
-    };
-  });
-
-  const createdProducts = await Product.insertMany(productData);
-  console.log(`Seeded ${createdProducts.length} products`);
-
-  console.log('Seed complete!');
-  await mongoose.connection.close();
-  process.exit(0);
 }
 
 seed().catch(err => {

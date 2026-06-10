@@ -1,8 +1,9 @@
-import Order from '../models/Order.js';
-import Cart from '../models/Cart.js';
-import Product from '../models/Product.js';
 import Razorpay from 'razorpay';
+import * as Order from '../models/Order.js';
+import * as Cart from '../models/Cart.js';
+import * as Product from '../models/Product.js';
 import { createShipment } from '../services/shippingPartner.js';
+import crypto from 'crypto';
 
 function getRazorpay() {
   if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
@@ -18,13 +19,13 @@ export async function createOrder(req, res, next) {
   try {
     const { shippingAddress, paymentMethod, notes } = req.body;
 
-    const cart = await Cart.findOne({ user: req.user._id }).populate('items.product');
+    const cart = await Cart.findByUser(req.user.id);
     if (!cart || cart.items.length === 0) {
       return res.status(400).json({ message: 'Cart is empty' });
     }
 
     const items = cart.items.map(item => ({
-      product: item.product._id,
+      product: item.product.id || item.product._id,
       name: item.product.name,
       price: item.product.price,
       quantity: item.quantity,
@@ -50,7 +51,7 @@ export async function createOrder(req, res, next) {
     }
 
     const order = await Order.create({
-      user: req.user._id,
+      user: req.user.id,
       items,
       shippingAddress,
       paymentMethod,
@@ -72,24 +73,21 @@ export async function createOrder(req, res, next) {
       notes,
     });
 
-    await Cart.findOneAndUpdate({ user: req.user._id }, { items: [] });
+    await Cart.clearByUser(req.user.id);
 
     for (const item of cart.items) {
-      await Product.findByIdAndUpdate(item.product._id, {
-        $inc: { stock: -item.quantity },
-      });
+      await Product.updateStock(item.product.id || item.product._id, -item.quantity);
     }
 
     if (order.status !== 'cancelled') {
       try {
         const shipment = await createShipment(order, shippingAddress);
         if (shipment) {
-          order.courierDetails = {
+          await Order.updateCourier(order.id, {
             name: shipment.courierName,
             trackingId: shipment.trackingId,
             estimatedDelivery: shipment.estimatedDelivery,
-          };
-          await order.save();
+          });
         }
       } catch (err) {
         console.error('Shipping partner error:', err.message);
@@ -116,31 +114,35 @@ export async function verifyPayment(req, res, next) {
     }
 
     const body = order.paymentDetails.razorpayOrderId + '|' + razorpayPaymentId;
-    const expectedSignature = require('crypto')
+    const expectedSignature = crypto
       .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
       .update(body)
       .digest('hex');
 
     if (expectedSignature !== razorpaySignature) {
-      order.paymentDetails.status = 'failed';
-      await order.save();
+      await Order.updateById(orderId, {
+        paymentDetails: { status: 'failed' },
+      });
       return res.status(400).json({ message: 'Payment verification failed' });
     }
 
-    order.paymentDetails.razorpayPaymentId = razorpayPaymentId;
-    order.paymentDetails.razorpaySignature = razorpaySignature;
-    order.paymentDetails.status = 'paid';
-    order.status = 'confirmed';
-    order.tracking.push({
+    await Order.updateById(orderId, {
+      paymentDetails: {
+        status: 'paid',
+        razorpayPaymentId,
+        razorpaySignature,
+      },
+      status: 'confirmed',
+    });
+
+    await Order.addTrackingEvent(orderId, {
       status: 'confirmed',
       label: 'Order Confirmed',
       description: 'Payment received, order confirmed',
-      timestamp: new Date(),
     });
 
-    await order.save();
-
-    res.json({ message: 'Payment verified', order });
+    const updatedOrder = await Order.findById(orderId);
+    res.json({ message: 'Payment verified', order: updatedOrder });
   } catch (error) {
     next(error);
   }
@@ -148,20 +150,23 @@ export async function verifyPayment(req, res, next) {
 
 export async function getUserOrders(req, res, next) {
   try {
-    const { page = 1, limit = 10, status } = req.query;
-    const filter = { user: req.user._id };
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 10;
+    const { status } = req.query;
+
+    const filter = { user: req.user.id };
     if (status) filter.status = status;
 
-    const skip = (Number(page) - 1) * Number(limit);
-
-    const [orders, total] = await Promise.all([
-      Order.find(filter).sort({ createdAt: -1 }).skip(skip).limit(Number(limit)),
-      Order.countDocuments(filter),
-    ]);
+    const result = await Order.find(filter, page, limit);
 
     res.json({
-      orders,
-      pagination: { page: Number(page), limit: Number(limit), total, pages: Math.ceil(total / Number(limit)) },
+      orders: result.orders,
+      pagination: {
+        page,
+        limit,
+        total: result.total,
+        pages: Math.ceil(result.total / limit),
+      },
     });
   } catch (error) {
     next(error);
@@ -170,11 +175,11 @@ export async function getUserOrders(req, res, next) {
 
 export async function getOrderById(req, res, next) {
   try {
-    const order = await Order.findById(req.params.id).populate('items.product');
+    const order = await Order.findById(req.params.id);
     if (!order) {
       return res.status(404).json({ message: 'Order not found' });
     }
-    if (order.user.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+    if (order.user != req.user.id && req.user.role !== 'admin') {
       return res.status(403).json({ message: 'Not authorized' });
     }
     res.json(order);
@@ -185,20 +190,22 @@ export async function getOrderById(req, res, next) {
 
 export async function getAllOrders(req, res, next) {
   try {
-    const { page = 1, limit = 20, status } = req.query;
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 20;
+    const { status } = req.query;
+
     const filter = {};
     if (status) filter.status = status;
 
-    const skip = (Number(page) - 1) * Number(limit);
-
-    const [orders, total] = await Promise.all([
-      Order.find(filter).populate('user', 'name email').sort({ createdAt: -1 }).skip(skip).limit(Number(limit)),
-      Order.countDocuments(filter),
-    ]);
-
+    const result = await Order.find(filter, page, limit);
     res.json({
-      orders,
-      pagination: { page: Number(page), limit: Number(limit), total, pages: Math.ceil(total / Number(limit)) },
+      orders: result.orders,
+      pagination: {
+        page,
+        limit,
+        total: result.total,
+        pages: Math.ceil(result.total / limit),
+      },
     });
   } catch (error) {
     next(error);
@@ -219,27 +226,19 @@ export async function updateOrderStatus(req, res, next) {
       cancelled: 'Cancelled',
     };
 
-    const order = await Order.findByIdAndUpdate(
-      req.params.id,
-      {
-        status,
-        $push: {
-          tracking: {
-            status,
-            label: statusLabels[status] || status,
-            description: description || `Order status updated to ${statusLabels[status] || status}`,
-            timestamp: new Date(),
-          },
-        },
-      },
-      { new: true }
-    );
-
+    const order = await Order.updateById(req.params.id, { status });
     if (!order) {
       return res.status(404).json({ message: 'Order not found' });
     }
 
-    res.json(order);
+    await Order.addTrackingEvent(req.params.id, {
+      status,
+      label: statusLabels[status] || status,
+      description: description || `Order status updated to ${statusLabels[status] || status}`,
+    });
+
+    const updatedOrder = await Order.findById(req.params.id);
+    res.json(updatedOrder);
   } catch (error) {
     next(error);
   }

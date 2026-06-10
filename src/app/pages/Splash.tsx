@@ -25,7 +25,9 @@ export function Splash() {
   }, [navigate, user, isLoading]);
 
   return (
-    <div className="flex flex-col items-center justify-center h-full min-h-screen bg-[#8B4513]">
+    <div className="flex flex-col items-center justify-center h-full min-h-screen bg-[#8B4513] relative overflow-hidden">
+      <img src="/Dry.jpg" alt="" className="absolute inset-0 w-full h-full object-cover opacity-30" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#24160c]/90 via-[#24160c]/60 to-[#24160c]/40" />
       <motion.div
         initial={{ scale: 0.5, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
