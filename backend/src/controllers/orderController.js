@@ -33,21 +33,31 @@ export async function createOrder(req, res, next) {
     }));
 
     const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    const tax = Math.round(subtotal * 0.08 * 100) / 100;
-    const shippingCost = subtotal > 500 ? 0 : 40;
+    const tax = Math.round(subtotal * 0.05 * 100) / 100;
+    const shippingCost = subtotal >= 999 ? 0 : 79;
     const total = Math.round((subtotal + tax + shippingCost) * 100) / 100;
+
+    console.log(`Order request: user=${req.user.id}, items=${items.length}, subtotal=${subtotal}, tax=${tax}, shipping=${shippingCost}, total=${total}`);
 
     let razorpayOrder = null;
     if (paymentMethod === 'razorpay') {
       const rzp = getRazorpay();
       if (!rzp) {
-        return res.status(400).json({ message: 'Razorpay not configured. Use COD or configure RAZORPAY_KEY_ID/RAZORPAY_KEY_SECRET' });
+        console.error('Razorpay not configured - missing RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET');
+        return res.status(400).json({ message: 'Payment gateway not configured. Please use Cash on Delivery or contact support.' });
       }
-      razorpayOrder = await rzp.orders.create({
-        amount: Math.round(total * 100),
-        currency: 'INR',
-        receipt: `receipt_${Date.now()}`,
-      });
+      try {
+        razorpayOrder = await rzp.orders.create({
+          amount: Math.round(total * 100),
+          currency: 'INR',
+          receipt: `receipt_${Date.now()}`,
+        });
+        console.log(`Razorpay order created: ${razorpayOrder.id}`);
+      } catch (rzpErr) {
+        console.error('Razorpay API error:', rzpErr.message);
+        if (rzpErr.error) console.error('Razorpay error details:', JSON.stringify(rzpErr.error));
+        return res.status(502).json({ message: `Payment gateway error: ${rzpErr.message}. Check your RAZORPAY_KEY_SECRET in .env` });
+      }
     }
 
     const order = await Order.create({
@@ -120,11 +130,14 @@ export async function verifyPayment(req, res, next) {
       .digest('hex');
 
     if (expectedSignature !== razorpaySignature) {
+      console.error('Payment signature verification failed', { orderId, expected: expectedSignature, received: razorpaySignature });
       await Order.updateById(orderId, {
         paymentDetails: { status: 'failed' },
       });
       return res.status(400).json({ message: 'Payment verification failed' });
     }
+
+    console.log(`Payment verified successfully: ${razorpayPaymentId} for order ${orderId}`);
 
     await Order.updateById(orderId, {
       paymentDetails: {

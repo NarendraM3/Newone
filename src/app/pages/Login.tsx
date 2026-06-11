@@ -10,6 +10,50 @@ function FormatPhone({ value }: { value: string }) {
   return <>{`${digits.slice(0, 5)} ${digits.slice(5)}`}</>;
 }
 
+function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: React.ReactNode }) {
+  return (
+    <div className="flex items-start gap-2 mt-4">
+      <button
+        onClick={() => onChange(!checked)}
+        className={`mt-0.5 w-4 h-4 rounded-[3px] border-2 flex items-center justify-center shrink-0 transition-all ${checked ? 'bg-[#8B4513] border-[#8B4513]' : 'border-[#b5a89a] bg-white'}`}
+        aria-label="Accept terms"
+      >
+        {checked && (
+          <svg viewBox="0 0 12 12" className="w-2.5 h-2.5 fill-white">
+            <path d="M10.28 2.22a.75.75 0 0 1 0 1.06l-6 6a.75.75 0 0 1-1.06 0l-3-3a.75.75 0 0 1 1.06-1.06L3.75 7.69l5.47-5.47a.75.75 0 0 1 1.06 0Z" />
+          </svg>
+        )}
+      </button>
+      <p className="text-[11px] leading-relaxed text-[#7b6a58] select-none">{label}</p>
+    </div>
+  );
+}
+
+function InputField({ label, value, onChange, placeholder, type = 'text', prefix }: {
+  label: string; value: string; onChange: (v: string) => void; placeholder: string; type?: string; prefix?: string;
+}) {
+  return (
+    <div>
+      <label className="block text-[11px] font-semibold text-[#5a4a3a] uppercase tracking-wider mb-1.5">{label}</label>
+      <div className="flex items-stretch border border-[#8B4513]/12 rounded-xl overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[#D4A017]/30 focus-within:border-[#D4A017]/50 transition-all">
+        {prefix && (
+          <div className="flex items-center gap-1 bg-[#8B4513]/5 px-3 border-r border-[#8B4513]/10 shrink-0">
+            <span className="text-[11px] font-semibold text-[#5a4a3a]">🇮🇳</span>
+            <span className="text-sm font-semibold text-[#24160c]">{prefix}</span>
+          </div>
+        )}
+        <input
+          type={type}
+          value={value}
+          onChange={e => onChange(e.target.value)}
+          placeholder={placeholder}
+          className="flex-1 text-sm text-[#24160c] px-3 py-3 outline-none bg-transparent placeholder:text-[#b5a89a] font-medium tracking-wide"
+        />
+      </div>
+    </div>
+  );
+}
+
 const tabs = ['login', 'signup'] as const;
 type Tab = (typeof tabs)[number];
 
@@ -42,13 +86,17 @@ export function Login() {
       await login(email, password);
       toast.success('Welcome back to Nut Delight!');
       navigate('/home');
-    } catch {
-      await new Promise(r => setTimeout(r, 400));
-      const email = `user_${loginPhoneDigits}@nutdelight.app`;
-      const password = 'nd_' + loginPhoneDigits;
-      await register('User', email, password, loginPhoneDigits);
-      toast.success('Welcome to Nut Delight!');
-      navigate('/home');
+    } catch (err: any) {
+      if (err.response?.status === 401) {
+        await new Promise(r => setTimeout(r, 400));
+        const email = `user_${loginPhoneDigits}@nutdelight.app`;
+        const password = 'nd_' + loginPhoneDigits;
+        await register('User', email, password, loginPhoneDigits);
+        toast.success('Welcome to Nut Delight!');
+        navigate('/home');
+      } else {
+        toast.error(err.response?.data?.message || 'Login failed. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
@@ -69,46 +117,6 @@ export function Login() {
       setLoading(false);
     }
   };
-
-  const Checkbox = ({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: React.ReactNode }) => (
-    <div className="flex items-start gap-2 mt-4">
-      <button
-        onClick={() => onChange(!checked)}
-        className={`mt-0.5 w-4 h-4 rounded-[3px] border-2 flex items-center justify-center shrink-0 transition-all ${checked ? 'bg-[#8B4513] border-[#8B4513]' : 'border-[#b5a89a] bg-white'}`}
-        aria-label="Accept terms"
-      >
-        {checked && (
-          <svg viewBox="0 0 12 12" className="w-2.5 h-2.5 fill-white">
-            <path d="M10.28 2.22a.75.75 0 0 1 0 1.06l-6 6a.75.75 0 0 1-1.06 0l-3-3a.75.75 0 0 1 1.06-1.06L3.75 7.69l5.47-5.47a.75.75 0 0 1 1.06 0Z" />
-          </svg>
-        )}
-      </button>
-      <p className="text-[11px] leading-relaxed text-[#7b6a58] select-none">{label}</p>
-    </div>
-  );
-
-  const InputField = ({ label, value, onChange, placeholder, type = 'text', prefix }: {
-    label: string; value: string; onChange: (v: string) => void; placeholder: string; type?: string; prefix?: string;
-  }) => (
-    <div>
-      <label className="block text-[11px] font-semibold text-[#5a4a3a] uppercase tracking-wider mb-1.5">{label}</label>
-      <div className="flex items-stretch border border-[#8B4513]/12 rounded-xl overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[#D4A017]/30 focus-within:border-[#D4A017]/50 transition-all">
-        {prefix && (
-          <div className="flex items-center gap-1 bg-[#8B4513]/5 px-3 border-r border-[#8B4513]/10 shrink-0">
-            <span className="text-[11px] font-semibold text-[#5a4a3a]">🇮🇳</span>
-            <span className="text-sm font-semibold text-[#24160c]">{prefix}</span>
-          </div>
-        )}
-        <input
-          type={type}
-          value={value}
-          onChange={e => onChange(e.target.value)}
-          placeholder={placeholder}
-          className="flex-1 text-sm text-[#24160c] px-3 py-3 outline-none bg-transparent placeholder:text-[#b5a89a] font-medium tracking-wide"
-        />
-      </div>
-    </div>
-  );
 
   return (
     <div className="flex items-start justify-center min-h-[calc(100vh-9.5rem)] px-4 py-8 sm:py-12 lg:py-16">

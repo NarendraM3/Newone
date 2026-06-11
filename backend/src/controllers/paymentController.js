@@ -25,7 +25,7 @@ export async function createRazorpayOrder(req, res, next) {
 
     const rzp = getRazorpay();
     if (!rzp) {
-      return res.status(400).json({ message: 'Razorpay not configured' });
+      return res.status(400).json({ message: 'Razorpay not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in .env' });
     }
 
     const razorpayOrder = await rzp.orders.create({
@@ -34,12 +34,17 @@ export async function createRazorpayOrder(req, res, next) {
       receipt: `receipt_${Date.now()}`,
     });
 
+    console.log(`Razorpay order created: ${razorpayOrder.id} for ₹${(razorpayOrder.amount / 100).toFixed(2)}`);
+
     res.json({
       id: razorpayOrder.id,
       amount: razorpayOrder.amount,
       currency: razorpayOrder.currency,
     });
   } catch (error) {
+    console.error('Razorpay order creation failed:', error.message);
+    if (error.statusCode) console.error('Razorpay status:', error.statusCode);
+    if (error.error) console.error('Razorpay error:', JSON.stringify(error.error));
     next(error);
   }
 }
@@ -54,9 +59,8 @@ export async function verifyAndCreateOrder(req, res, next) {
       notes,
     } = req.body;
 
-    const rzp = getRazorpay();
-    if (!rzp) {
-      return res.status(400).json({ message: 'Razorpay not configured' });
+    if (!process.env.RAZORPAY_KEY_SECRET) {
+      return res.status(400).json({ message: 'Razorpay not configured. Set RAZORPAY_KEY_SECRET in .env' });
     }
 
     const body = razorpayOrderId + '|' + razorpayPaymentId;
@@ -66,8 +70,11 @@ export async function verifyAndCreateOrder(req, res, next) {
       .digest('hex');
 
     if (expectedSignature !== razorpaySignature) {
+      console.error('Payment signature mismatch', { expected: expectedSignature, received: razorpaySignature });
       return res.status(400).json({ message: 'Payment verification failed' });
     }
+
+    console.log(`Payment verified: ${razorpayPaymentId} for order ${razorpayOrderId}`);
 
     const cart = await Cart.findByUser(req.user.id);
     if (!cart || cart.items.length === 0) {
@@ -83,9 +90,11 @@ export async function verifyAndCreateOrder(req, res, next) {
     }));
 
     const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    const tax = Math.round(subtotal * 0.08 * 100) / 100;
-    const shippingCost = subtotal > 500 ? 0 : 40;
+    const tax = Math.round(subtotal * 0.05 * 100) / 100;
+    const shippingCost = subtotal >= 999 ? 0 : 79;
     const total = Math.round((subtotal + tax + shippingCost) * 100) / 100;
+
+    console.log(`Creating order for user ${req.user.id}: subtotal=${subtotal}, tax=${tax}, shipping=${shippingCost}, total=${total}`);
 
     const order = await Order.create({
       user: req.user.id,
@@ -111,6 +120,8 @@ export async function verifyAndCreateOrder(req, res, next) {
       }],
       notes,
     });
+
+    console.log(`Order created: ${order.id}`);
 
     await Order.addTrackingEvent(order.id, {
       status: 'confirmed',
@@ -139,6 +150,8 @@ export async function verifyAndCreateOrder(req, res, next) {
 
     res.status(201).json({ order });
   } catch (error) {
+    console.error('Order creation failed:', error.message);
+    if (error.stack) console.error('Stack:', error.stack);
     next(error);
   }
 }

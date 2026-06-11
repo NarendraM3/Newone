@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import * as User from '../models/User.js';
+import { rowToUser } from '../models/User.js';
 
 function generateToken(userId) {
   return jwt.sign({ id: userId }, process.env.JWT_SECRET, {
@@ -42,7 +43,7 @@ export async function login(req, res, next) {
 
     const token = generateToken(user.id);
     const { password: _, ...userWithoutPassword } = user;
-    res.json({ token, user: userWithoutPassword });
+    res.json({ token, user: rowToUser(userWithoutPassword) });
   } catch (error) {
     next(error);
   }

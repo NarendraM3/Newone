@@ -1,5 +1,12 @@
 export function errorHandler(err, req, res, next) {
-  console.error('Error:', err.message);
+  console.error('========================================');
+  console.error('ERROR:', err.message);
+  console.error('URL:', req.method, req.originalUrl);
+  console.error('BODY:', JSON.stringify(req.body, null, 2));
+  if (err.stack) console.error('STACK:', err.stack);
+  if (err.statusCode) console.error('STATUS:', err.statusCode);
+  if (err.code) console.error('CODE:', err.code);
+  console.error('========================================');
 
   if (err.code === '23505') {
     const match = err.detail?.match(/Key \((.*?)\)=/) || [];

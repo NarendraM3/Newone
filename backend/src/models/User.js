@@ -1,12 +1,27 @@
 import bcrypt from 'bcryptjs';
 import pool from '../config/db.js';
 
+export function rowToUser(row) {
+  if (!row) return null;
+  return {
+    _id: row.id,
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    phone: row.phone,
+    avatar: row.avatar,
+    role: row.role,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
 export async function findById(id) {
   const { rows } = await pool.query(
     'SELECT id, name, email, phone, avatar, role, created_at, updated_at FROM users WHERE id = $1',
     [id]
   );
-  return rows[0] || null;
+  return rowToUser(rows[0]);
 }
 
 export async function findByIdWithPassword(id) {
@@ -27,7 +42,7 @@ export async function create(data) {
      RETURNING id, name, email, phone, avatar, role, created_at, updated_at`,
     [name, email, hashedPassword, phone || null, role]
   );
-  return rows[0];
+  return rowToUser(rows[0]);
 }
 
 export async function updateById(id, data) {
@@ -48,7 +63,7 @@ export async function updateById(id, data) {
      RETURNING id, name, email, phone, avatar, role, created_at, updated_at`,
     values
   );
-  return rows[0] || null;
+  return rowToUser(rows[0]);
 }
 
 export async function getWishlist(userId) {

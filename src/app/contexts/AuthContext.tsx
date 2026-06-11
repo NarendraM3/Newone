@@ -29,31 +29,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    if (!token) {
-      setIsLoading(false);
-      return;
-    }
-    authService.getProfile()
-      .then(res => {
-        setUser(res.data);
-        syncWishlistFromServer();
-      })
-      .catch(() => {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        setToken(null);
-      })
-      .finally(() => setIsLoading(false));
-
-    const handleLogout = () => {
-      setToken(null);
-      setUser(null);
-    };
-    window.addEventListener('auth:logout', handleLogout);
-    return () => window.removeEventListener('auth:logout', handleLogout);
-  }, []);
-
   const syncWishlistFromServer = useCallback(async () => {
     try {
       const res = await wishlistService.getWishlist();
@@ -70,12 +45,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {}
   }, []);
 
+  useEffect(() => {
+    if (!token) {
+      setUser(null);
+      setIsLoading(false);
+      return;
+    }
+
+    setIsLoading(true);
+    authService.getProfile()
+      .then(res => {
+        setUser(res.data);
+        syncWishlistFromServer();
+      })
+      .catch(() => {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        setToken(null);
+      })
+      .finally(() => setIsLoading(false));
+
+    const handleLogout = () => {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      setToken(null);
+      setUser(null);
+    };
+    window.addEventListener('auth:logout', handleLogout);
+    return () => window.removeEventListener('auth:logout', handleLogout);
+  }, [token, syncWishlistFromServer]);
+
   const login = useCallback(async (email: string, password: string) => {
     const res = await authService.login({ email, password });
     const { token: newToken, user: userData } = res.data;
     localStorage.setItem('token', newToken);
-    setToken(newToken);
     setUser(userData);
+    setToken(newToken);
     syncWishlistFromServer();
   }, [syncWishlistFromServer]);
 
@@ -83,8 +88,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const res = await authService.register({ name, email, password, phone });
     const { token: newToken, user: userData } = res.data;
     localStorage.setItem('token', newToken);
-    setToken(newToken);
     setUser(userData);
+    setToken(newToken);
     syncWishlistFromServer();
   }, [syncWishlistFromServer]);
 
