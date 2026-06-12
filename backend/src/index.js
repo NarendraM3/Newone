@@ -3,6 +3,7 @@ import cors from 'cors';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { connectDB } from './config/db.js';
+import { initDb } from './config/initDb.js';
 import authRoutes from './routes/auth.js';
 import productRoutes from './routes/products.js';
 import categoryRoutes from './routes/categories.js';
@@ -124,6 +125,7 @@ async function start() {
 
   try {
     await connectDB();
+    await initDb({ closePool: false });
 
     app.listen(PORT, () => {
       console.log(`🚀 Server running on port ${PORT}`);

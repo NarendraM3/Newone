@@ -97,13 +97,12 @@ export function Login() {
   const [signupEmail, setSignupEmail] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
   const [signupAgreed, setSignupAgreed] = useState(false);
-
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpValue, setOtpValue] = useState('');
-  const [otpVerified, setOtpVerified] = useState(false);
-  const [otpLoading, setOtpLoading] = useState(false);
-  const [otpError, setOtpError] = useState('');
-  const [resendCooldown, setResendCooldown] = useState(0);
+  const [emailOtpSent, setEmailOtpSent] = useState(false);
+  const [emailOtpValue, setEmailOtpValue] = useState('');
+  const [emailOtpVerified, setEmailOtpVerified] = useState(false);
+  const [emailOtpLoading, setEmailOtpLoading] = useState(false);
+  const [emailOtpError, setEmailOtpError] = useState('');
+  const [emailResendCooldown, setEmailResendCooldown] = useState(0);
 
   const [loginError, setLoginError] = useState('');
   const [signupErrors, setSignupErrors] = useState<Record<string, string>>({});
@@ -123,7 +122,7 @@ export function Login() {
     if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(signupPassword)) {
       errs.password = 'Use 8+ chars with uppercase, lowercase and number';
     }
-    if (!otpVerified) errs.otp = 'Please verify your mobile number first';
+    if (!emailOtpVerified) errs.emailOtp = 'Please verify your email first';
     return errs;
   };
 
@@ -154,53 +153,53 @@ export function Login() {
     }
   };
 
-  const handleSendOtp = async () => {
-    const phone = signupPhone.replace(/\D/g, '');
-    if (phone.length !== 10) {
-      setOtpError('Please enter a valid 10-digit mobile number');
+  const handleSendEmailOtp = async () => {
+    const email = signupEmail.trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setEmailOtpError('Please enter a valid email address');
       return;
     }
-    setOtpLoading(true);
-    setOtpError('');
+    setEmailOtpLoading(true);
+    setEmailOtpError('');
     try {
-      const res = await authService.sendOtp({ phone });
-      setOtpSent(true);
-      setOtpVerified(false);
-      toast.success('OTP sent successfully');
-      setResendCooldown(30);
+      await authService.sendEmailOtp({ email });
+      setEmailOtpSent(true);
+      setEmailOtpVerified(false);
+      toast.success('Email OTP sent successfully');
+      setEmailResendCooldown(30);
       const timer = setInterval(() => {
-        setResendCooldown(prev => {
+        setEmailResendCooldown(prev => {
           if (prev <= 1) { clearInterval(timer); return 0; }
           return prev - 1;
         });
       }, 1000);
     } catch (err: any) {
-      const msg = err.response?.data?.message || 'Failed to send OTP';
-      setOtpError(msg);
+      const msg = err.response?.data?.message || 'Failed to send email OTP';
+      setEmailOtpError(msg);
       toast.error(msg);
     } finally {
-      setOtpLoading(false);
+      setEmailOtpLoading(false);
     }
   };
 
-  const handleVerifyOtp = async () => {
-    const phone = signupPhone.replace(/\D/g, '');
-    if (!otpValue.trim() || otpValue.length !== 6) {
-      setOtpError('Please enter the 6-digit OTP');
+  const handleVerifyEmailOtp = async () => {
+    const email = signupEmail.trim().toLowerCase();
+    if (!emailOtpValue.trim() || emailOtpValue.length !== 6) {
+      setEmailOtpError('Please enter the 6-digit OTP');
       return;
     }
-    setOtpLoading(true);
-    setOtpError('');
+    setEmailOtpLoading(true);
+    setEmailOtpError('');
     try {
-      await authService.verifyPhoneOtp({ phone, otp: otpValue.trim() });
-      setOtpVerified(true);
-      toast.success('OTP verified successfully');
+      await authService.verifyEmailOtp({ email, otp: emailOtpValue.trim() });
+      setEmailOtpVerified(true);
+      toast.success('Email verified successfully');
     } catch (err: any) {
       const msg = err.response?.data?.message || 'Invalid or expired OTP';
-      setOtpError(msg);
+      setEmailOtpError(msg);
       toast.error(msg);
     } finally {
-      setOtpLoading(false);
+      setEmailOtpLoading(false);
     }
   };
 
@@ -232,11 +231,11 @@ export function Login() {
     setTab(t);
     setLoginError('');
     setSignupErrors({});
-    setOtpSent(false);
-    setOtpValue('');
-    setOtpVerified(false);
-    setOtpError('');
-    setResendCooldown(0);
+    setEmailOtpSent(false);
+    setEmailOtpValue('');
+    setEmailOtpVerified(false);
+    setEmailOtpError('');
+    setEmailResendCooldown(0);
   };
 
   return (
@@ -373,46 +372,62 @@ export function Login() {
 
                   <div className="mt-3">
                     <label className="block text-[11px] font-semibold text-[#5a4a3a] uppercase tracking-wider mb-1.5">Mobile Number</label>
+                    <div className={`flex items-stretch border rounded-xl overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[#D4A017]/30 focus-within:border-[#D4A017]/50 transition-all ${signupErrors.phone ? 'border-red-400' : 'border-[#8B4513]/12'}`}>
+                      <div className="flex items-center gap-1 bg-[#8B4513]/5 px-3 border-r border-[#8B4513]/10 shrink-0">
+                        <span className="text-[11px] font-semibold text-[#5a4a3a]">+91</span>
+                      </div>
+                      <input
+                        type="text"
+                        value={signupPhone}
+                        onChange={e => {
+                          setSignupPhone(e.target.value.replace(/\D/g, '').slice(0, 10));
+                        }}
+                        placeholder="98765 43210"
+                        className="flex-1 text-sm text-[#24160c] px-3 py-3 outline-none bg-transparent placeholder:text-[#b5a89a] font-medium tracking-wide"
+                      />
+                    </div>
+                    {signupErrors.phone && <p className="text-[10px] text-red-500 mt-1">{signupErrors.phone}</p>}
+                  </div>
+
+                  <div className="mt-3">
+                    <label className="block text-[11px] font-semibold text-[#5a4a3a] uppercase tracking-wider mb-1.5">Email Address</label>
                     <div className="flex gap-2">
                       <div className="flex-1">
-                        <div className={`flex items-stretch border rounded-xl overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[#D4A017]/30 focus-within:border-[#D4A017]/50 transition-all ${signupErrors.phone ? 'border-red-400' : 'border-[#8B4513]/12'}`}>
-                          <div className="flex items-center gap-1 bg-[#8B4513]/5 px-3 border-r border-[#8B4513]/10 shrink-0">
-                            <span className="text-[11px] font-semibold text-[#5a4a3a]">+91</span>
-                          </div>
+                        <div className={`flex items-stretch border rounded-xl overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[#D4A017]/30 focus-within:border-[#D4A017]/50 transition-all ${signupErrors.email ? 'border-red-400' : 'border-[#8B4513]/12'}`}>
                           <input
-                            type="text"
-                            value={signupPhone}
+                            type="email"
+                            value={signupEmail}
                             onChange={e => {
-                              setSignupPhone(e.target.value.replace(/\D/g, '').slice(0, 10));
-                              setOtpError('');
-                              setOtpVerified(false);
-                              setOtpSent(false);
-                              setOtpValue('');
+                              setSignupEmail(e.target.value);
+                              setEmailOtpError('');
+                              setEmailOtpVerified(false);
+                              setEmailOtpSent(false);
+                              setEmailOtpValue('');
                             }}
-                            placeholder="98765 43210"
+                            placeholder="john@example.com"
                             className="flex-1 text-sm text-[#24160c] px-3 py-3 outline-none bg-transparent placeholder:text-[#b5a89a] font-medium tracking-wide"
                           />
                         </div>
-                        {signupErrors.phone && <p className="text-[10px] text-red-500 mt-1">{signupErrors.phone}</p>}
+                        {signupErrors.email && <p className="text-[10px] text-red-500 mt-1">{signupErrors.email}</p>}
                       </div>
                       <button
-                        onClick={handleSendOtp}
-                        disabled={otpLoading || otpVerified || signupPhone.replace(/\D/g, '').length !== 10 || resendCooldown > 0}
+                        onClick={handleSendEmailOtp}
+                        disabled={emailOtpLoading || emailOtpVerified || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(signupEmail) || emailResendCooldown > 0}
                         className={`px-3 py-3 rounded-xl font-bold text-xs transition-all shrink-0 ${
-                          otpVerified
+                          emailOtpVerified
                             ? 'bg-green-50 text-green-600 border border-green-200'
                             : 'bg-[#8B4513] text-white hover:bg-[#6f3610] shadow-lg shadow-[#8B4513]/20 disabled:opacity-40 disabled:cursor-not-allowed'
                         }`}
                       >
-                        {otpLoading ? (
+                        {emailOtpLoading ? (
                           <span className="flex items-center gap-1">
                             <div className="w-3 h-3 border-[2px] border-white/30 border-t-white rounded-full animate-spin" />
                           </span>
-                        ) : otpVerified ? (
+                        ) : emailOtpVerified ? (
                           <ShieldCheck size={18} />
-                        ) : resendCooldown > 0 ? (
-                          `${resendCooldown}s`
-                        ) : otpSent ? (
+                        ) : emailResendCooldown > 0 ? (
+                          `${emailResendCooldown}s`
+                        ) : emailOtpSent ? (
                           'Resend'
                         ) : (
                           'Send OTP'
@@ -421,16 +436,16 @@ export function Login() {
                     </div>
                   </div>
 
-                  {otpSent && !otpVerified && (
+                  {emailOtpSent && !emailOtpVerified && (
                     <div className="mt-3 animate-[fadeIn_0.2s_ease-out]">
-                      <label className="block text-[11px] font-semibold text-[#5a4a3a] uppercase tracking-wider mb-1.5">OTP</label>
+                      <label className="block text-[11px] font-semibold text-[#5a4a3a] uppercase tracking-wider mb-1.5">Email OTP</label>
                       <div className="flex gap-2">
                         <div className="flex-1">
-                          <div className={`flex items-stretch border rounded-xl overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[#D4A017]/30 focus-within:border-[#D4A017]/50 transition-all ${otpError ? 'border-red-400' : 'border-[#8B4513]/12'}`}>
+                          <div className={`flex items-stretch border rounded-xl overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[#D4A017]/30 focus-within:border-[#D4A017]/50 transition-all ${emailOtpError || signupErrors.emailOtp ? 'border-red-400' : 'border-[#8B4513]/12'}`}>
                             <input
                               type="text"
-                              value={otpValue}
-                              onChange={e => { setOtpValue(e.target.value.replace(/\D/g, '').slice(0, 6)); setOtpError(''); }}
+                              value={emailOtpValue}
+                              onChange={e => { setEmailOtpValue(e.target.value.replace(/\D/g, '').slice(0, 6)); setEmailOtpError(''); }}
                               placeholder="000000"
                               maxLength={6}
                               className="flex-1 text-lg text-[#24160c] py-3 px-3 outline-none bg-transparent placeholder:text-[#b5a89a] font-bold tracking-[0.3em] text-center"
@@ -438,11 +453,11 @@ export function Login() {
                           </div>
                         </div>
                         <button
-                          onClick={handleVerifyOtp}
-                          disabled={otpLoading || otpValue.length !== 6}
+                          onClick={handleVerifyEmailOtp}
+                          disabled={emailOtpLoading || emailOtpValue.length !== 6}
                           className="px-4 py-3 rounded-xl font-bold text-xs bg-[#D4A017] text-white hover:bg-[#b8910f] shadow-lg shadow-[#D4A017]/20 transition-all disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
                         >
-                          {otpLoading ? (
+                          {emailOtpLoading ? (
                             <span className="flex items-center gap-1">
                               <div className="w-3 h-3 border-[2px] border-white/30 border-t-white rounded-full animate-spin" />
                             </span>
@@ -451,27 +466,16 @@ export function Login() {
                           )}
                         </button>
                       </div>
-                      {otpError && <p className="text-[10px] text-red-500 mt-1">{otpError}</p>}
+                      {(emailOtpError || signupErrors.emailOtp) && <p className="text-[10px] text-red-500 mt-1">{emailOtpError || signupErrors.emailOtp}</p>}
                     </div>
                   )}
 
-                  {otpVerified && (
+                  {emailOtpVerified && (
                     <div className="mt-3 flex items-center gap-2 bg-green-50 border border-green-200 rounded-xl px-4 py-2.5">
                       <ShieldCheck size={16} className="text-green-600 shrink-0" />
-                      <span className="text-[11px] font-semibold text-green-700">Mobile number verified successfully</span>
+                      <span className="text-[11px] font-semibold text-green-700">Email verified successfully</span>
                     </div>
                   )}
-
-                  <div className="mt-3">
-                    <InputField
-                      label="Email Address"
-                      value={signupEmail}
-                      onChange={v => setSignupEmail(v)}
-                      placeholder="john@example.com"
-                      type="email"
-                      error={signupErrors.email}
-                    />
-                  </div>
 
                   <div className="mt-3">
                     <PasswordField
@@ -497,7 +501,7 @@ export function Login() {
 
                   <button
                     onClick={handleSignup}
-                    disabled={!signupAgreed || !otpVerified || loading}
+                    disabled={!signupAgreed || !emailOtpVerified || loading}
                     className="w-full bg-[#8B4513] text-white font-bold text-sm py-3 rounded-xl mt-5 shadow-lg shadow-[#8B4513]/20 hover:bg-[#6f3610] active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
                   >
                     {loading ? (

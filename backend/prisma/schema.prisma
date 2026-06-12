@@ -28,7 +28,8 @@ model User {
 
 model Otp {
   id           String   @id @default(uuid()) @db.Uuid
-  mobileNumber String   @map("mobile_number")
+  mobileNumber String?  @map("mobile_number")
+  email        String?
   otp          String
   verified     Boolean  @default(false)
   attempts     Int      @default(0)
@@ -36,6 +37,7 @@ model Otp {
   createdAt    DateTime @default(now()) @map("created_at")
 
   @@index([mobileNumber])
+  @@index([email])
   @@map("otps")
 }
 

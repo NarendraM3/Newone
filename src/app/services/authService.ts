@@ -23,8 +23,14 @@ export const authService = {
   sendOtp: (data: { phone: string }) =>
     api.post('/auth/send-otp', data),
 
+  sendEmailOtp: (data: { email: string }) =>
+    api.post('/auth/send-email-otp', data),
+
   verifyPhoneOtp: (data: { phone: string; otp: string }) =>
     api.post('/auth/verify-otp', data),
+
+  verifyEmailOtp: (data: { email: string; otp: string }) =>
+    api.post('/auth/verify-email-otp', data),
 
   logout: () =>
     api.post('/auth/logout', { refreshToken: localStorage.getItem('refreshToken') }),

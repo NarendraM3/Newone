@@ -1,4 +1,5 @@
 import pool from './db.js';
+import { pathToFileURL } from 'url';
 
 const createTables = `
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -41,7 +42,8 @@ CREATE TABLE IF NOT EXISTS admin_users (
 
 CREATE TABLE IF NOT EXISTS otps (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  mobile_number VARCHAR(20) NOT NULL,
+  mobile_number VARCHAR(20),
+  email VARCHAR(255),
   otp VARCHAR(6) NOT NULL,
   verified BOOLEAN DEFAULT false,
   attempts INTEGER DEFAULT 0,
@@ -190,6 +192,8 @@ CREATE INDEX IF NOT EXISTS idx_addresses_user ON addresses(user_id);
 CREATE INDEX IF NOT EXISTS idx_reviews_product ON reviews(product_id);
 CREATE INDEX IF NOT EXISTS idx_otps_mobile ON otps(mobile_number);
 CREATE INDEX IF NOT EXISTS idx_otps_mobile_verified ON otps(mobile_number, verified);
+CREATE INDEX IF NOT EXISTS idx_otps_email ON otps(email);
+CREATE INDEX IF NOT EXISTS idx_otps_email_verified ON otps(email, verified);
 CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user ON refresh_tokens(user_id);
 CREATE INDEX IF NOT EXISTS idx_refresh_tokens_hash ON refresh_tokens(token_hash);
 
@@ -203,13 +207,15 @@ ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
 ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('customer', 'user', 'admin'));
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_phone_unique ON users(phone) WHERE phone IS NOT NULL;
 ALTER TABLE otps ADD COLUMN IF NOT EXISTS attempts INTEGER DEFAULT 0;
+ALTER TABLE otps ADD COLUMN IF NOT EXISTS email VARCHAR(255);
+ALTER TABLE otps ALTER COLUMN mobile_number DROP NOT NULL;
 ALTER TABLE addresses ADD COLUMN IF NOT EXISTS street VARCHAR(255) DEFAULT '';
 ALTER TABLE addresses ADD COLUMN IF NOT EXISTS area VARCHAR(100) DEFAULT '';
 ALTER TABLE products ADD COLUMN IF NOT EXISTS weight VARCHAR(50) DEFAULT '';
 ALTER TABLE products ADD COLUMN IF NOT EXISTS featured BOOLEAN DEFAULT false;
 `;
 
-async function initDb() {
+export async function initDb({ closePool = true } = {}) {
   const client = await pool.connect();
   try {
     await client.query(createTables);
@@ -219,11 +225,15 @@ async function initDb() {
     throw error;
   } finally {
     client.release();
-    await pool.end();
+    if (closePool) {
+      await pool.end();
+    }
   }
 }
 
-initDb().catch((err) => {
-  console.error('initDb failed:', err);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  initDb().catch((err) => {
+    console.error('initDb failed:', err);
+    process.exit(1);
+  });
+}

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import {
   register, login, getProfile, updateProfile,
   forgotPassword, verifyOtp, resetPassword,
-  sendOtp, verifyPhoneOtp, logout, refresh,
+  sendOtp, sendEmailVerificationOtp, verifyEmailOtp, verifyPhoneOtp, logout, refresh,
 } from '../controllers/authController.js';
 import { protect } from '../middleware/auth.js';
 
@@ -15,6 +15,8 @@ router.post('/refresh', refresh);
 router.get('/me', protect, getProfile);
 router.put('/profile', protect, updateProfile);
 router.post('/send-otp', sendOtp);
+router.post('/send-email-otp', sendEmailVerificationOtp);
+router.post('/verify-email-otp', verifyEmailOtp);
 router.post('/verify-phone-otp', verifyPhoneOtp);
 router.post('/forgot-password', forgotPassword);
 router.post('/verify-otp', verifyOtp);
