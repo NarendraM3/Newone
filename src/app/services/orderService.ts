@@ -7,7 +7,7 @@ export const orderService = {
     notes?: string;
   }) => api.post('/orders', data),
 
-  createRazorpayOrder: (data: { amount: number }) =>
+  createRazorpayOrder: (data: { amount: number; userId?: string; cartTotal?: number }) =>
     api.post('/payment/create-order', data),
 
   verifyPayment: (data: {

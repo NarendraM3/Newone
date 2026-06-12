@@ -5,7 +5,7 @@ import { categories, products } from '../data/mock';
 import { ProductCard } from '../components/ProductCard';
 import { cn } from '../lib/utils';
 
-const suggestions = ['Premium California Almonds', 'Premium Cashews', 'Afghan Raisins', 'Pistachios Premium', 'Gift Boxes'];
+const suggestions = ['W180 Cashews', 'Kashmiri Walnuts', 'Medjool Dates', 'Turkish Figs', 'Cranberries'];
 const weights = ['250g', '500g', '1kg', '2kg'];
 
 export function Search() {
@@ -38,30 +38,30 @@ export function Search() {
 
   return (
     <div className="bg-[#FFFDF7] min-h-full">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex items-center gap-3 mb-6">
-          <button onClick={() => navigate(-1)} className="w-11 h-11 rounded-full bg-white border border-[#8B4513]/10 flex items-center justify-center text-[#8B4513]" aria-label="Back">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
+        <div className="flex items-center gap-2.5 sm:gap-3 mb-4 sm:mb-6">
+          <button onClick={() => navigate(-1)} className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white border border-[#8B4513]/10 flex items-center justify-center text-[#8B4513] shrink-0" aria-label="Back">
             <ArrowLeft size={20} />
           </button>
           <div className="relative flex-1">
-            <SearchIcon size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8B4513]" />
+            <SearchIcon size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8B4513]" />
             <input
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search dry fruits, nuts, gift boxes..."
-              className="w-full rounded-full border border-[#8B4513]/15 bg-white py-3.5 pl-12 pr-12 outline-none focus:ring-2 focus:ring-[#D4A017]/40"
+              className="w-full rounded-full border border-[#8B4513]/15 bg-white py-2.5 sm:py-3.5 pl-10 pr-10 text-sm outline-none focus:ring-2 focus:ring-[#D4A017]/40 shadow-sm"
             />
             {query && <button onClick={() => setQuery('')} className="absolute right-4 top-1/2 -translate-y-1/2 text-[#7b6a58]"><X size={18} /></button>}
           </div>
-          <button onClick={() => setShowFilters(!showFilters)} className="w-11 h-11 rounded-full bg-[#8B4513] text-white flex items-center justify-center" aria-label="Filters">
+          <button onClick={() => setShowFilters(!showFilters)} className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#8B4513] text-white flex items-center justify-center shrink-0" aria-label="Filters">
             <SlidersHorizontal size={20} />
           </button>
         </div>
 
-        <div className="flex flex-wrap gap-2 mb-6">
+        <div className="flex gap-2 mb-5 sm:mb-6 overflow-x-auto no-scrollbar">
           {suggestions.map((item) => (
-            <button key={item} onClick={() => setQuery(item)} className="rounded-full bg-white border border-[#8B4513]/10 px-4 py-2 text-sm font-bold text-[#5c3a22] hover:border-[#8B4513]">
+            <button key={item} onClick={() => setQuery(item)} className="rounded-full bg-white border border-[#8B4513]/10 px-3.5 py-2 text-xs sm:text-sm font-bold text-[#5c3a22] hover:border-[#8B4513] whitespace-nowrap">
               {item}
             </button>
           ))}
@@ -126,7 +126,7 @@ export function Search() {
             </div>
 
             {results.length > 0 ? (
-              <div className="grid grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-5">
                 {results.map((product) => <ProductCard key={product.id} product={product} />)}
               </div>
             ) : (

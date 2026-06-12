@@ -136,16 +136,28 @@ export function Checkout() {
     }
 
     try {
-      const orderRes = await orderService.createRazorpayOrder({ amount: total });
+      const orderRes = await orderService.createRazorpayOrder({ amount: total, userId: user?._id, cartTotal: total });
       const order = orderRes.data;
+      const razorpayKey = order.razorpayKeyId || RAZORPAY_KEY_ID;
+
+      if (!razorpayKey) {
+        toast.error('Payment gateway key is missing. Please try Cash on Delivery or contact support.');
+        setPlacing(false);
+        return;
+      }
 
       const options = {
-        key: RAZORPAY_KEY_ID,
+        key: razorpayKey,
         amount: order.amount,
         currency: order.currency || 'INR',
         name: 'Nut Delight',
         description: 'Order Payment',
         order_id: order.id,
+        notes: {
+          userId: user?._id || '',
+          orderAmount: String(total),
+          checkoutOrderId: order.id,
+        },
         handler: async function (response: any) {
           try {
             const verifyRes = await orderService.verifyAndCreateOrder({
@@ -165,6 +177,9 @@ export function Checkout() {
             const createdOrderId = verifyRes.data.order._id;
             localStorage.setItem('last_order', JSON.stringify({
               orderId: createdOrderId,
+              razorpayOrderId: response.razorpay_order_id,
+              transactionId: response.razorpay_payment_id,
+              paymentStatus: 'paid',
               estimatedDelivery,
               total,
               address: selectedAddress,
@@ -181,6 +196,13 @@ export function Checkout() {
         },
         modal: {
           ondismiss: () => {
+            localStorage.setItem('last_payment_attempt', JSON.stringify({
+              razorpayOrderId: order.id,
+              userId: user?._id,
+              amount: total,
+              paymentStatus: 'cancelled',
+              cancelledAt: new Date().toISOString(),
+            }));
             setPlacing(false);
             toast.info('Payment cancelled');
           },
@@ -197,6 +219,14 @@ export function Checkout() {
 
       const razor = new (window as any).Razorpay(options);
       razor.on('payment.failed', function (response: any) {
+        localStorage.setItem('last_payment_attempt', JSON.stringify({
+          razorpayOrderId: order.id,
+          userId: user?._id,
+          amount: total,
+          paymentStatus: 'failed',
+          reason: response.error?.description || response.error?.reason || 'Payment failed',
+          failedAt: new Date().toISOString(),
+        }));
         toast.error(response.error?.description || 'Payment failed');
         setPlacing(false);
       });

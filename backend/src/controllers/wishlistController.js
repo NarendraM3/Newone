@@ -7,7 +7,7 @@ export async function getWishlist(req, res, next) {
     const products = [];
     for (const id of wishlistIds) {
       const product = await findProduct(id);
-      if (product) products.push(product);
+      if (product?.isActive) products.push(product);
     }
     res.json(products);
   } catch (error) {
@@ -25,7 +25,7 @@ export async function addToWishlist(req, res, next) {
     const products = [];
     for (const id of wishlistIds) {
       const product = await findProduct(id);
-      if (product) products.push(product);
+      if (product?.isActive) products.push(product);
     }
     res.json(products);
   } catch (error) {
@@ -40,7 +40,7 @@ export async function removeFromWishlist(req, res, next) {
     const products = [];
     for (const id of wishlistIds) {
       const product = await findProduct(id);
-      if (product) products.push(product);
+      if (product?.isActive) products.push(product);
     }
     res.json(products);
   } catch (error) {

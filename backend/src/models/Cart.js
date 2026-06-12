@@ -19,6 +19,10 @@ export async function findByUser(userId) {
   const items = [];
   for (const row of rows) {
     const product = await findProduct(row.product_id);
+    if (!product || !product.isActive) {
+      await pool.query('DELETE FROM cart_items WHERE id = $1', [row.id]);
+      continue;
+    }
     items.push({
       _id: row.id,
       id: row.id,
@@ -72,28 +76,31 @@ export async function clearByUser(userId) {
 }
 
 export async function mergeItems(userId, items) {
+  await pool.query('DELETE FROM cart_items WHERE user_id = $1', [userId]);
+
+  let merged = 0;
   for (const item of items) {
     const productId = item.productId || item._id || item.product;
     if (!productId) continue;
 
-    const existing = await pool.query(
-      'SELECT * FROM cart_items WHERE user_id = $1 AND product_id = $2',
-      [userId, productId]
-    );
+    // Validate product exists before inserting
+    const product = await findProduct(productId);
+    if (!product || !product.isActive) continue;
 
     const qty = item.quantity || 1;
-
-    if (existing.rows.length > 0) {
+    try {
       await pool.query(
-        'UPDATE cart_items SET quantity = quantity + $1, updated_at = CURRENT_TIMESTAMP WHERE user_id = $2 AND product_id = $3',
-        [qty, userId, productId]
-      );
-    } else {
-      await pool.query(
-        'INSERT INTO cart_items (user_id, product_id, quantity) VALUES ($1, $2, $3)',
+        `INSERT INTO cart_items (user_id, product_id, quantity)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (user_id, product_id)
+         DO UPDATE SET quantity = EXCLUDED.quantity, updated_at = CURRENT_TIMESTAMP`,
         [userId, productId, qty]
       );
+      merged++;
+    } catch {
+      // Skip invalid items silently
     }
   }
-  return findByUser(userId);
+  const cart = await findByUser(userId);
+  return { merged, cart };
 }

@@ -3,7 +3,6 @@ import { useNavigate, useParams } from 'react-router';
 import { ArrowLeft, CheckCircle2, Heart, Minus, Plus, ShieldCheck, ShoppingBag, Star, Truck } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn, normalizeProduct } from '../lib/utils';
-import { getCategoryFallback } from '../data/categoryImages';
 import { products } from '../data/mock';
 import { ProductCard } from '../components/ProductCard';
 import { useCart } from '../contexts/CartContext';
@@ -75,10 +74,11 @@ export function ProductDetails() {
                 <button
                   key={image}
                   onClick={() => { setActiveImage(image); setMainImgError(false); }}
+                  hidden={thumbErrors.has(image)}
                   className={cn('w-16 h-16 shrink-0 rounded-xl overflow-hidden border-2 bg-white', activeImage === image ? 'border-[#D4A017]' : 'border-transparent')}
                 >
                   <img
-                    src={thumbErrors.has(image) ? getCategoryFallback(product.categoryId) : image}
+                    src={image}
                     alt={product.name}
                     loading="lazy"
                     onError={() => setThumbErrors(prev => new Set(prev).add(image))}
@@ -88,13 +88,15 @@ export function ProductDetails() {
               ))}
             </div>
             <div className="group order-1 sm:order-2 aspect-square rounded-2xl bg-white border border-[#8B4513]/8 overflow-hidden shadow-sm">
-              <img
-                ref={mainImgRef}
-                src={mainImgError ? getCategoryFallback(product.categoryId) : activeImage}
-                alt={product.name}
-                onError={() => setMainImgError(true)}
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-              />
+              {!mainImgError && activeImage && (
+                <img
+                  ref={mainImgRef}
+                  src={activeImage}
+                  alt={product.name}
+                  onError={() => setMainImgError(true)}
+                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                />
+              )}
             </div>
           </div>
 

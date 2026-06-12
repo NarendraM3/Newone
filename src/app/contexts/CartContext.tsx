@@ -33,8 +33,8 @@ function loadCart(): any[] {
 function saveCart(items: any[]) {
   try {
     localStorage.setItem(CART_KEY, JSON.stringify(items));
-  } catch (e) {
-    console.error('[Cart Debug] Failed to save cart:', e);
+  } catch {
+    // Silently fail
   }
 }
 
@@ -49,7 +49,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
   // Load cart from localStorage on mount
   useEffect(() => {
     const stored = loadCart();
-    console.log('[Cart Debug] Loaded cart from localStorage:', stored.length, 'items');
     setItems(
       stored.map((item: any) => ({
         _id: `cart_${item.productId || item._id || item.product?._id || item.product?.id}`,
@@ -65,7 +64,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (isLoggedIn) {
       const stored = loadCart();
       if (stored.length > 0) {
-        console.log('[Cart Debug] User logged in, syncing', stored.length, 'items to server...');
         syncToServer(stored);
       }
       // Also try to fetch server cart and merge with local
@@ -101,8 +99,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
           }))
         );
       }
-    } catch (err) {
-      console.log('[Cart Debug] Server cart fetch skipped (expected if products not on server)');
+    } catch {
+      // Server cart fetch skipped
     }
   }, [isLoggedIn]);
 
@@ -114,15 +112,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
           quantity: item.quantity || 1,
         }))
       );
-      console.log('[Cart Debug] Server sync successful');
-    } catch (err) {
-      console.log('[Cart Debug] Server sync skipped (expected if products not on server)');
+    } catch {
+      // Server sync skipped
     }
   }, []);
 
   const addToCart = useCallback(
     async (productId: string, product?: any, quantity = 1) => {
-      console.log('[Cart Debug] addToCart:', { productId, quantity, isLoggedIn });
 
       const stored = loadCart();
       const existingIndex = stored.findIndex(
@@ -142,7 +138,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
         quantity: item.quantity || 1,
       }));
       setItems(mapped);
-      console.log('[Cart Debug] Cart updated locally, total items:', stored.length);
 
       // Best-effort server sync for logged-in users
       if (isLoggedIn) {
@@ -154,8 +149,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const updateQuantity = useCallback(
     async (itemId: string, quantity: number) => {
-      console.log('[Cart Debug] updateQuantity:', { itemId, quantity });
-
       const stored = loadCart();
       const idToMatch = itemId.replace('cart_', '');
       const index = stored.findIndex(
@@ -191,8 +184,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const removeItem = useCallback(
     async (itemId: string) => {
-      console.log('[Cart Debug] removeItem:', { itemId });
-
       const stored = loadCart();
       const idToMatch = itemId.replace('cart_', '');
       const filtered = stored.filter(
@@ -219,7 +210,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 
   const clearCart = useCallback(async () => {
-    console.log('[Cart Debug] clearCart');
     localStorage.removeItem(CART_KEY);
     setItems([]);
 
@@ -227,7 +217,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       try {
         await cartService.clearCart();
       } catch {
-        console.log('[Cart Debug] Server clear skipped');
+        // Server clear skipped
       }
     }
   }, [isLoggedIn]);

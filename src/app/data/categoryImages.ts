@@ -31,6 +31,7 @@ export function getCategoryFallback(categoryId?: string): string {
 
 export function isValidImageUrl(url?: string | null): boolean {
   if (!url || typeof url !== 'string') return false;
+  if (url.startsWith('/')) return true;
   try {
     const u = new URL(url);
     return u.protocol === 'http:' || u.protocol === 'https:';

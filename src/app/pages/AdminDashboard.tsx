@@ -1,8 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { ArrowLeft, Package, Users, IndianRupee, ShoppingBag, AlertTriangle, Zap, Clock, Activity } from 'lucide-react';
+import { AlertTriangle, IndianRupee, Package, Plus, ReceiptText, ShoppingBag, Tags, TrendingUp, Users } from 'lucide-react';
 import { adminService } from '../services/adminService';
 import { cn } from '../lib/utils';
+
+const money = (value: number) => `Rs ${Number(value || 0).toLocaleString('en-IN')}`;
 
 export function AdminDashboard() {
   const navigate = useNavigate();
@@ -12,126 +14,176 @@ export function AdminDashboard() {
   useEffect(() => {
     adminService.getStats()
       .then(res => setData(res.data))
-      .catch(() => navigate('/home'))
+      .catch(() => navigate('/login', { replace: true }))
       .finally(() => setLoading(false));
   }, [navigate]);
 
-  const cards = [
-    { label: 'Total Orders', value: data?.stats?.totalOrders ?? '-', icon: Package, color: 'bg-blue-50 text-blue-600' },
-    { label: 'Revenue', value: data ? `₹${(data.stats.totalRevenue || 0).toLocaleString('en-IN')}` : '-', icon: IndianRupee, color: 'bg-emerald-50 text-emerald-600' },
-    { label: 'Users', value: data?.stats?.totalUsers ?? '-', icon: Users, color: 'bg-purple-50 text-purple-600' },
-    { label: 'Products', value: data?.stats?.totalProducts ?? '-', icon: ShoppingBag, color: 'bg-amber-50 text-amber-600' },
+  const stats = data?.stats || {};
+  const overviewCards = [
+    { label: 'Total Products', value: stats.totalProducts ?? 0, icon: ShoppingBag },
+    { label: 'Total Orders', value: stats.totalOrders ?? 0, icon: Package },
+    { label: 'Total Revenue', value: money(stats.totalRevenue), icon: IndianRupee },
+    { label: 'Total Customers', value: stats.totalCustomers ?? 0, icon: Users },
   ];
+  const stockCards = [
+    { label: 'In Stock', value: stats.inStockProducts ?? 0, icon: Package, tone: 'emerald' },
+    { label: 'Low Stock', value: stats.lowStockProducts ?? 0, icon: AlertTriangle, tone: 'amber' },
+    { label: 'Out Of Stock', value: stats.outOfStockProducts ?? 0, icon: AlertTriangle, tone: 'red' },
+    { label: "Today's Revenue", value: money(stats.todayRevenue), icon: TrendingUp, tone: 'gold' },
+    { label: 'Monthly Revenue', value: money(stats.monthlyRevenue), icon: TrendingUp, tone: 'gold' },
+  ];
+  const orderSeries = useMemo(() => Object.entries(data?.ordersByStatus || {}), [data]);
+  const maxOrders = Math.max(1, ...orderSeries.map(([, count]) => Number(count)));
+  const salesSeries = [
+    { label: 'Today', value: Number(stats.todayRevenue || 0) },
+    { label: 'Month', value: Number(stats.monthlyRevenue || 0) },
+    { label: 'Total', value: Number(stats.totalRevenue || 0) },
+  ];
+  const maxSales = Math.max(1, ...salesSeries.map(item => item.value));
 
   return (
-    <div className="min-h-full bg-gray-50">
-      <div className="bg-white px-6 pt-12 pb-6 lg:pt-0 border-b border-gray-100">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button onClick={() => navigate('/profile')} className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-gray-900">
-              <ArrowLeft size={24} />
-            </button>
-            <h1 className="text-xl font-bold text-gray-900">Store Dashboard</h1>
-          </div>
-          <div className="flex items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-full">
-            <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
-            <span className="text-[10px] font-bold text-emerald-700 uppercase">Live Ops</span>
-          </div>
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-black uppercase tracking-[0.18em] text-[#D4A017]">Admin Control</p>
+          <h1 className="text-2xl sm:text-3xl font-black text-[#FFFDF7] drop-shadow">Dashboard Overview</h1>
+          <p className="text-sm text-white/80 mt-1">Live store metrics from the shared commerce database</p>
+        </div>
+        <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 w-fit">
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          Live Sync
         </div>
       </div>
 
-      <div className="p-6 overflow-y-auto space-y-6">
-        {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
+      {loading ? (
+        <div className="py-20 flex justify-center">
+          <div className="w-8 h-8 border-4 border-[#D4A017] border-t-transparent rounded-full animate-spin" />
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+            {overviewCards.map(card => (
+              <div key={card.label} className="bg-white/95 border border-white/40 rounded-2xl p-4 shadow-sm">
+                <card.icon size={21} className="text-[#8B4513] mb-3" />
+                <p className="text-xl font-black text-[#24160c] break-words">{card.value}</p>
+                <p className="text-xs font-semibold text-[#7b6a58] mt-1">{card.label}</p>
+              </div>
+            ))}
           </div>
-        ) : (
-          <>
-            <div className="grid grid-cols-2 gap-4">
-              {cards.map((card, idx) => (
-                <div key={idx} className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
-                  <div className={`w-10 h-10 rounded-xl ${card.color} flex items-center justify-center mb-3`}>
-                    <card.icon size={20} />
+
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+            {stockCards.map(card => (
+              <div key={card.label} className="bg-white/90 border border-white/40 rounded-2xl p-4 shadow-sm">
+                <card.icon
+                  size={20}
+                  className={cn(
+                    'mb-3',
+                    card.tone === 'emerald' ? 'text-emerald-600' :
+                      card.tone === 'amber' ? 'text-amber-600' :
+                        card.tone === 'red' ? 'text-red-600' : 'text-[#D4A017]'
+                  )}
+                />
+                <p className="text-lg font-black text-[#24160c] break-words">{card.value}</p>
+                <p className="text-xs font-semibold text-[#7b6a58] mt-1">{card.label}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid lg:grid-cols-2 gap-4">
+            <section className="bg-white/95 border border-white/40 rounded-2xl shadow-sm p-4">
+              <h2 className="font-black text-[#24160c] mb-4">Sales Chart</h2>
+              <div className="h-52 flex items-end gap-4">
+                {salesSeries.map(item => (
+                  <div key={item.label} className="flex-1 flex flex-col items-center gap-2">
+                    <div className="w-full rounded-t-2xl bg-[#D4A017]" style={{ height: `${Math.max(12, (item.value / maxSales) * 180)}px` }} />
+                    <span className="text-xs font-bold text-[#7b6a58]">{item.label}</span>
                   </div>
-                  <p className="text-2xl font-bold text-gray-900">{card.value}</p>
-                  <p className="text-xs text-gray-500 font-medium mt-1">{card.label}</p>
-                </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="bg-white/95 border border-white/40 rounded-2xl shadow-sm p-4">
+              <h2 className="font-black text-[#24160c] mb-4">Orders Chart</h2>
+              <div className="space-y-3">
+                {orderSeries.map(([status, count]) => (
+                  <div key={status}>
+                    <div className="flex justify-between text-xs mb-1">
+                      <span className="font-semibold text-[#7b6a58] capitalize">{status.replace(/_/g, ' ')}</span>
+                      <span className="font-black text-[#24160c]">{count as number}</span>
+                    </div>
+                    <div className="h-3 rounded-full bg-[#f8f0df] overflow-hidden">
+                      <div
+                        className={cn('h-full rounded-full', status === 'delivered' ? 'bg-emerald-500' : status === 'cancelled' ? 'bg-red-500' : 'bg-[#8B4513]')}
+                        style={{ width: `${Math.max(8, (Number(count) / maxOrders) * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+                {!orderSeries.length && <p className="text-sm text-[#9a8c7f]">No order data yet</p>}
+              </div>
+            </section>
+          </div>
+
+          <div className="grid lg:grid-cols-[1.1fr_0.9fr] gap-4">
+            <section className="bg-white/95 border border-white/40 rounded-2xl shadow-sm overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#8B4513]/10 flex items-center justify-between">
+                <h2 className="font-black text-[#24160c]">Recent Orders</h2>
+                <button onClick={() => navigate('/admin/orders')} className="text-xs font-bold text-[#8B4513]">View All</button>
+              </div>
+              <div className="divide-y divide-[#8B4513]/10">
+                {(data?.recentOrders || []).map((order: any) => (
+                  <div key={order.id} className="p-4 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[#24160c] truncate">#{String(order.id).slice(-6).toUpperCase()}</p>
+                      <p className="text-xs text-[#7b6a58] truncate">{order.shippingAddress?.fullName || order.user?.name || 'Customer'}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-black text-[#24160c]">{money(order.total)}</p>
+                      <p className="text-[11px] font-bold text-[#7b6a58] capitalize">{order.status?.replace(/_/g, ' ')}</p>
+                    </div>
+                  </div>
+                ))}
+                {!data?.recentOrders?.length && <p className="p-4 text-sm text-[#9a8c7f]">No orders yet</p>}
+              </div>
+            </section>
+
+            <section className="bg-white/95 border border-white/40 rounded-2xl shadow-sm overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#8B4513]/10 flex items-center justify-between">
+                <h2 className="font-black text-[#24160c]">Recent Products</h2>
+                <button onClick={() => navigate('/admin/products')} className="text-xs font-bold text-[#8B4513]">Manage</button>
+              </div>
+              <div className="divide-y divide-[#8B4513]/10">
+                {(data?.lowStockProducts || []).slice(0, 5).map((product: any) => (
+                  <div key={product.id} className="p-4 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[#24160c] truncate">{product.name}</p>
+                      <p className="text-xs text-[#7b6a58] truncate">Stock {product.stock}</p>
+                    </div>
+                    <p className="text-sm font-black text-[#8B4513]">{money(product.price)}</p>
+                  </div>
+                ))}
+                {!data?.lowStockProducts?.length && <p className="p-4 text-sm text-[#9a8c7f]">No recent stock alerts</p>}
+              </div>
+            </section>
+          </div>
+
+          <section className="bg-white/95 border border-white/40 rounded-2xl shadow-sm p-4">
+            <h2 className="font-black text-[#24160c] mb-3">Quick Actions</h2>
+            <div className="grid sm:grid-cols-3 gap-3">
+              {[
+                [Plus, 'Add Product', '/admin/products'],
+                [ReceiptText, 'Manage Orders', '/admin/orders'],
+                [Tags, 'Manage Categories', '/admin/inventory'],
+              ].map(([Icon, label, to]: any) => (
+                <button key={label} onClick={() => navigate(to)} className="min-h-12 rounded-full bg-[#8B4513] text-white font-black flex items-center justify-center gap-2 shadow-lg shadow-[#8B4513]/20">
+                  <Icon size={18} />
+                  {label}
+                </button>
               ))}
             </div>
-
-            <div className="grid grid-cols-2 gap-4">
-               <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Zap size={16} className="text-amber-500" />
-                    <span className="text-xs font-bold text-gray-900 uppercase">Avg. Packing</span>
-                  </div>
-                  <p className="text-xl font-bold text-gray-900">1m 42s</p>
-                  <p className="text-[10px] text-emerald-600 font-medium mt-1">↑ 12% faster</p>
-               </div>
-               <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Clock size={16} className="text-blue-500" />
-                    <span className="text-xs font-bold text-gray-900 uppercase">Avg. Delivery</span>
-                  </div>
-                  <p className="text-xl font-bold text-gray-900">14m 05s</p>
-                  <p className="text-[10px] text-gray-400 font-medium mt-1">Within target</p>
-               </div>
-            </div>
-
-            {data?.stats?.lowStockCount > 0 && (
-              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center gap-3">
-                <AlertTriangle size={20} className="text-amber-600 shrink-0" />
-                <p className="text-sm text-amber-800 font-medium">
-                  {data.stats.lowStockCount} products have low stock (≤5)
-                </p>
-              </div>
-            )}
-
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="font-bold text-gray-900">Orders Status</h2>
-                <Activity size={16} className="text-gray-400" />
-              </div>
-              {data?.ordersByStatus && Object.keys(data.ordersByStatus).length > 0 ? (
-                <div className="space-y-3">
-                  {Object.entries(data.ordersByStatus).map(([status, count]) => (
-                    <div key={status} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs mb-1">
-                        <span className="text-gray-500 capitalize">{status.replace(/_/g, ' ')}</span>
-                        <span className="font-bold text-gray-900">{count as number}</span>
-                      </div>
-                      <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                        <div
-                          className={cn(
-                            "h-full rounded-full transition-all duration-1000",
-                            status === 'delivered' ? 'bg-emerald-500' : 'bg-blue-500'
-                          )}
-                          style={{ width: `${Math.min(100, (count as number / (data.stats.totalOrders || 1)) * 100)}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-gray-400">No orders yet</p>
-              )}
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <button onClick={() => navigate('/admin/products')} className="bg-blue-600 p-4 rounded-2xl shadow-lg shadow-blue-100 text-left">
-                <ShoppingBag size={20} className="text-white mb-2" />
-                <p className="font-bold text-white text-sm">Inventory</p>
-                <p className="text-white/60 text-[10px]">Manage Products</p>
-              </button>
-              <button onClick={() => navigate('/admin/orders')} className="bg-gray-900 p-4 rounded-2xl shadow-lg shadow-gray-100 text-left">
-                <Package size={20} className="text-white mb-2" />
-                <p className="font-bold text-white text-sm">Live Queue</p>
-                <p className="text-white/60 text-[10px]">Manage Orders</p>
-              </button>
-            </div>
-          </>
-        )}
-      </div>
+          </section>
+        </>
+      )}
     </div>
   );
 }

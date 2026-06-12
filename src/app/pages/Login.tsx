@@ -1,14 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../contexts/AuthContext';
+import { authService } from '../services/authService';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
-
-function FormatPhone({ value }: { value: string }) {
-  const digits = value.replace(/\D/g, '').slice(0, 10);
-  if (digits.length <= 5) return <>{digits}</>;
-  return <>{`${digits.slice(0, 5)} ${digits.slice(5)}`}</>;
-}
+import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
 
 function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: React.ReactNode }) {
   return (
@@ -29,17 +25,16 @@ function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: (v
   );
 }
 
-function InputField({ label, value, onChange, placeholder, type = 'text', prefix }: {
-  label: string; value: string; onChange: (v: string) => void; placeholder: string; type?: string; prefix?: string;
+function InputField({ label, value, onChange, placeholder, type = 'text', prefix, error }: {
+  label: string; value: string; onChange: (v: string) => void; placeholder: string; type?: string; prefix?: string; error?: string;
 }) {
   return (
     <div>
       <label className="block text-[11px] font-semibold text-[#5a4a3a] uppercase tracking-wider mb-1.5">{label}</label>
-      <div className="flex items-stretch border border-[#8B4513]/12 rounded-xl overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[#D4A017]/30 focus-within:border-[#D4A017]/50 transition-all">
+      <div className={`flex items-stretch border rounded-xl overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[#D4A017]/30 focus-within:border-[#D4A017]/50 transition-all ${error ? 'border-red-400' : 'border-[#8B4513]/12'}`}>
         {prefix && (
           <div className="flex items-center gap-1 bg-[#8B4513]/5 px-3 border-r border-[#8B4513]/10 shrink-0">
-            <span className="text-[11px] font-semibold text-[#5a4a3a]">🇮🇳</span>
-            <span className="text-sm font-semibold text-[#24160c]">{prefix}</span>
+            <span className="text-[11px] font-semibold text-[#5a4a3a]">{prefix}</span>
           </div>
         )}
         <input
@@ -50,6 +45,36 @@ function InputField({ label, value, onChange, placeholder, type = 'text', prefix
           className="flex-1 text-sm text-[#24160c] px-3 py-3 outline-none bg-transparent placeholder:text-[#b5a89a] font-medium tracking-wide"
         />
       </div>
+      {error && <p className="text-[10px] text-red-500 mt-1">{error}</p>}
+    </div>
+  );
+}
+
+function PasswordField({ label, value, onChange, placeholder, error }: {
+  label: string; value: string; onChange: (v: string) => void; placeholder: string; error?: string;
+}) {
+  const [show, setShow] = useState(false);
+  return (
+    <div>
+      <label className="block text-[11px] font-semibold text-[#5a4a3a] uppercase tracking-wider mb-1.5">{label}</label>
+      <div className={`flex items-stretch border rounded-xl overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[#D4A017]/30 focus-within:border-[#D4A017]/50 transition-all ${error ? 'border-red-400' : 'border-[#8B4513]/12'}`}>
+        <input
+          type={show ? 'text' : 'password'}
+          value={value}
+          onChange={e => onChange(e.target.value)}
+          placeholder={placeholder}
+          className="flex-1 text-sm text-[#24160c] px-3 py-3 outline-none bg-transparent placeholder:text-[#b5a89a] font-medium tracking-wide"
+        />
+        <button
+          onClick={() => setShow(!show)}
+          className="px-3 flex items-center text-[#7b6a58] hover:text-[#24160c] transition-colors"
+          tabIndex={-1}
+          type="button"
+        >
+          {show ? <EyeOff size={16} /> : <Eye size={16} />}
+        </button>
+      </div>
+      {error && <p className="text-[10px] text-red-500 mt-1">{error}</p>}
     </div>
   );
 }
@@ -59,63 +84,159 @@ type Tab = (typeof tabs)[number];
 
 export function Login() {
   const navigate = useNavigate();
-  const { login, register } = useAuth();
+  const { login, register, user, isLoading } = useAuth();
   const [tab, setTab] = useState<Tab>('login');
   const [loading, setLoading] = useState(false);
 
-  const [loginPhone, setLoginPhone] = useState('6306662023');
-  const [loginAgreed, setLoginAgreed] = useState(false);
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
 
   const [signupName, setSignupName] = useState('');
   const [signupPhone, setSignupPhone] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
+  const [signupPassword, setSignupPassword] = useState('');
   const [signupAgreed, setSignupAgreed] = useState(false);
 
-  const loginPhoneDigits = loginPhone.replace(/\D/g, '');
-  const loginValid = loginPhoneDigits.length === 10;
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpValue, setOtpValue] = useState('');
+  const [otpVerified, setOtpVerified] = useState(false);
+  const [otpLoading, setOtpLoading] = useState(false);
+  const [otpError, setOtpError] = useState('');
+  const [resendCooldown, setResendCooldown] = useState(0);
 
-  const signupValid = signupName.trim().length > 0 && signupPhone.replace(/\D/g, '').length === 10;
+  const [loginError, setLoginError] = useState('');
+  const [signupErrors, setSignupErrors] = useState<Record<string, string>>({});
+
+  const loginValid = loginEmail.trim().length > 0 && loginPassword.length > 0;
+
+  useEffect(() => {
+    if (isLoading || !user) return;
+    navigate(user.role === 'admin' ? '/admin/dashboard' : '/', { replace: true });
+  }, [isLoading, navigate, user]);
+
+  const getSignupErrors = () => {
+    const errs: Record<string, string> = {};
+    if (signupName.trim().length < 2) errs.name = 'Name is required';
+    if (signupPhone.replace(/\D/g, '').length !== 10) errs.phone = 'Valid 10-digit mobile required';
+    if (!signupEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(signupEmail)) errs.email = 'Valid email required';
+    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(signupPassword)) {
+      errs.password = 'Use 8+ chars with uppercase, lowercase and number';
+    }
+    if (!otpVerified) errs.otp = 'Please verify your mobile number first';
+    return errs;
+  };
 
   const handleLogin = async () => {
-    if (!loginValid || !loginAgreed) return;
+    if (!loginValid) return;
+    setLoginError('');
     setLoading(true);
     try {
-      await new Promise(r => setTimeout(r, 1200));
-      const email = `user_${loginPhoneDigits}@nutdelight.app`;
-      const password = 'nd_' + loginPhoneDigits;
-      await login(email, password);
-      toast.success('Welcome back to Nut Delight!');
-      navigate('/home');
-    } catch (err: any) {
-      if (err.response?.status === 401) {
-        await new Promise(r => setTimeout(r, 400));
-        const email = `user_${loginPhoneDigits}@nutdelight.app`;
-        const password = 'nd_' + loginPhoneDigits;
-        await register('User', email, password, loginPhoneDigits);
-        toast.success('Welcome to Nut Delight!');
-        navigate('/home');
+      const res = await login(loginEmail.trim(), loginPassword);
+      if (rememberMe) {
+        localStorage.setItem('remembered_email', loginEmail.trim());
       } else {
-        toast.error(err.response?.data?.message || 'Login failed. Please try again.');
+        localStorage.removeItem('remembered_email');
+      }
+      const userRole = res?.user?.role;
+      toast.success('Welcome back to Nut Delight!');
+      if (userRole === 'admin') {
+        navigate('/admin/dashboard', { replace: true });
+      } else {
+        navigate('/', { replace: true });
+      }
+    } catch (err: any) {
+      const msg = err.response?.data?.message || 'Invalid email/mobile or password';
+      setLoginError(msg);
+      toast.error(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSendOtp = async () => {
+    const phone = signupPhone.replace(/\D/g, '');
+    if (phone.length !== 10) {
+      setOtpError('Please enter a valid 10-digit mobile number');
+      return;
+    }
+    setOtpLoading(true);
+    setOtpError('');
+    try {
+      const res = await authService.sendOtp({ phone });
+      setOtpSent(true);
+      setOtpVerified(false);
+      toast.success('OTP sent successfully');
+      setResendCooldown(30);
+      const timer = setInterval(() => {
+        setResendCooldown(prev => {
+          if (prev <= 1) { clearInterval(timer); return 0; }
+          return prev - 1;
+        });
+      }, 1000);
+    } catch (err: any) {
+      const msg = err.response?.data?.message || 'Failed to send OTP';
+      setOtpError(msg);
+      toast.error(msg);
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    const phone = signupPhone.replace(/\D/g, '');
+    if (!otpValue.trim() || otpValue.length !== 6) {
+      setOtpError('Please enter the 6-digit OTP');
+      return;
+    }
+    setOtpLoading(true);
+    setOtpError('');
+    try {
+      await authService.verifyPhoneOtp({ phone, otp: otpValue.trim() });
+      setOtpVerified(true);
+      toast.success('OTP verified successfully');
+    } catch (err: any) {
+      const msg = err.response?.data?.message || 'Invalid or expired OTP';
+      setOtpError(msg);
+      toast.error(msg);
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
+  const handleSignup = async () => {
+    const errs = getSignupErrors();
+    setSignupErrors(errs);
+    if (Object.keys(errs).length > 0 || !signupAgreed) return;
+    setLoading(true);
+    try {
+      await register(signupName.trim(), signupEmail.trim(), signupPassword, signupPhone.replace(/\D/g, ''));
+      toast.success('Account created! Welcome to Nut Delight!');
+      navigate('/');
+    } catch (err: any) {
+      const msg = err.response?.data?.message || 'Something went wrong. Please try again.';
+      toast.error(msg);
+      if (err.response?.data?.errors) {
+        const serverErrors: Record<string, string> = {};
+        err.response.data.errors.forEach((e: string) => {
+          serverErrors.password = e;
+        });
+        setSignupErrors(prev => ({ ...prev, ...serverErrors }));
       }
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSignup = async () => {
-    if (!signupValid || !signupAgreed) return;
-    setLoading(true);
-    try {
-      const email = signupEmail.trim() || `user_${signupPhone.replace(/\D/g, '')}@nutdelight.app`;
-      const password = 'nd_' + signupPhone.replace(/\D/g, '');
-      await register(signupName.trim(), email, password, signupPhone.replace(/\D/g, ''));
-      toast.success('Account created! Welcome to Nut Delight!');
-      navigate('/home');
-    } catch {
-      toast.error('Something went wrong. Please try again.');
-    } finally {
-      setLoading(false);
-    }
+  const switchTab = (t: Tab) => {
+    setTab(t);
+    setLoginError('');
+    setSignupErrors({});
+    setOtpSent(false);
+    setOtpValue('');
+    setOtpVerified(false);
+    setOtpError('');
+    setResendCooldown(0);
   };
 
   return (
@@ -136,7 +257,7 @@ export function Login() {
               {tabs.map(t => (
                 <button
                   key={t}
-                  onClick={() => setTab(t)}
+                  onClick={() => switchTab(t)}
                   className={`flex-1 text-sm font-bold py-2 rounded-md transition-all ${
                     tab === t
                       ? 'bg-white text-[#24160c] shadow-sm'
@@ -157,45 +278,60 @@ export function Login() {
                   exit={{ opacity: 0, x: 12 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <h1 className="text-center text-xl font-bold text-[#24160c] tracking-tight">Login</h1>
-                  <p className="text-center text-xs text-[#7b6a58] mt-1 mb-5">Enter your mobile number to continue</p>
+                  <h1 className="text-center text-xl font-bold text-[#24160c] tracking-tight">Welcome Back</h1>
+                  <p className="text-center text-xs text-[#7b6a58] mt-1 mb-5">Sign in to your Nut Delight account</p>
 
                   <InputField
-                    label="Mobile Number"
-                    value={loginPhone}
-                    onChange={v => setLoginPhone(v.replace(/\D/g, ''))}
-                    placeholder="98765 43210"
-                    prefix="+91"
+                    label="Email or Mobile"
+                    value={loginEmail}
+                    onChange={v => { setLoginEmail(v); setLoginError(''); }}
+                    placeholder="john@example.com or 9876543210"
                   />
 
-                  <Checkbox
-                    checked={loginAgreed}
-                    onChange={setLoginAgreed}
-                    label={
-                      <>By continuing, I agree to the{' '}
-                        <button className="text-[#8B4513] font-medium hover:underline">Terms of Use</button>
-                        {' & '}
-                        <button className="text-[#8B4513] font-medium hover:underline">Privacy Policy</button>
-                      </>
-                    }
-                  />
+                  <div className="mt-3">
+                    <PasswordField
+                      label="Password"
+                      value={loginPassword}
+                      onChange={v => { setLoginPassword(v); setLoginError(''); }}
+                      placeholder="Enter your password"
+                      error={loginError}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between mt-3">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={rememberMe}
+                        onChange={e => setRememberMe(e.target.checked)}
+                        className="w-3.5 h-3.5 rounded border-[#b5a89a] text-[#8B4513] focus:ring-[#D4A017]/30 accent-[#8B4513]"
+                      />
+                      <span className="text-[11px] text-[#7b6a58]">Remember me</span>
+                    </label>
+                    <button
+                      onClick={() => navigate('/forgot-password')}
+                      className="text-[11px] text-[#8B4513] font-semibold hover:underline"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
 
                   <button
                     onClick={handleLogin}
-                    disabled={!loginValid || !loginAgreed || loading}
-                    className="w-full bg-[#8B4513] text-white font-bold text-sm py-3 rounded-xl mt-5 shadow-lg shadow-[#8B4513]/20 hover:bg-[#6f3610] active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
+                    disabled={!loginValid || loading}
+                    className="w-full bg-[#8B4513] text-white font-bold text-sm py-3 rounded-xl mt-4 shadow-lg shadow-[#8B4513]/20 hover:bg-[#6f3610] active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
                   >
                     {loading ? (
                       <span className="flex items-center justify-center gap-2">
                         <div className="w-4 h-4 border-[2px] border-white/30 border-t-white rounded-full animate-spin" />
-                        Please wait...
+                        Signing in...
                       </span>
                     ) : (
-                      'CONTINUE'
+                      'LOGIN'
                     )}
                   </button>
 
-                  <div className="flex items-center gap-3 mt-5">
+                  <div className="flex items-center gap-3 mt-4">
                     <div className="flex-1 h-px bg-[#8B4513]/8" />
                     <span className="text-[10px] text-[#b5a89a] font-medium uppercase tracking-wider">OR</span>
                     <div className="flex-1 h-px bg-[#8B4513]/8" />
@@ -211,7 +347,7 @@ export function Login() {
                     Continue with Google
                   </button>
 
-                  <button onClick={() => setTab('signup')} className="w-full text-center text-xs text-[#7b6a58] mt-4 hover:text-[#24160c] transition-colors">
+                  <button onClick={() => switchTab('signup')} className="w-full text-center text-xs text-[#7b6a58] mt-4 hover:text-[#24160c] transition-colors">
                     Don't have an account?{' '}
                     <span className="text-[#8B4513] font-bold hover:underline">Sign up</span>
                   </button>
@@ -230,27 +366,120 @@ export function Login() {
                   <InputField
                     label="Full Name"
                     value={signupName}
-                    onChange={setSignupName}
+                    onChange={v => setSignupName(v)}
                     placeholder="John Doe"
+                    error={signupErrors.name}
                   />
 
                   <div className="mt-3">
+                    <label className="block text-[11px] font-semibold text-[#5a4a3a] uppercase tracking-wider mb-1.5">Mobile Number</label>
+                    <div className="flex gap-2">
+                      <div className="flex-1">
+                        <div className={`flex items-stretch border rounded-xl overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[#D4A017]/30 focus-within:border-[#D4A017]/50 transition-all ${signupErrors.phone ? 'border-red-400' : 'border-[#8B4513]/12'}`}>
+                          <div className="flex items-center gap-1 bg-[#8B4513]/5 px-3 border-r border-[#8B4513]/10 shrink-0">
+                            <span className="text-[11px] font-semibold text-[#5a4a3a]">+91</span>
+                          </div>
+                          <input
+                            type="text"
+                            value={signupPhone}
+                            onChange={e => {
+                              setSignupPhone(e.target.value.replace(/\D/g, '').slice(0, 10));
+                              setOtpError('');
+                              setOtpVerified(false);
+                              setOtpSent(false);
+                              setOtpValue('');
+                            }}
+                            placeholder="98765 43210"
+                            className="flex-1 text-sm text-[#24160c] px-3 py-3 outline-none bg-transparent placeholder:text-[#b5a89a] font-medium tracking-wide"
+                          />
+                        </div>
+                        {signupErrors.phone && <p className="text-[10px] text-red-500 mt-1">{signupErrors.phone}</p>}
+                      </div>
+                      <button
+                        onClick={handleSendOtp}
+                        disabled={otpLoading || otpVerified || signupPhone.replace(/\D/g, '').length !== 10 || resendCooldown > 0}
+                        className={`px-3 py-3 rounded-xl font-bold text-xs transition-all shrink-0 ${
+                          otpVerified
+                            ? 'bg-green-50 text-green-600 border border-green-200'
+                            : 'bg-[#8B4513] text-white hover:bg-[#6f3610] shadow-lg shadow-[#8B4513]/20 disabled:opacity-40 disabled:cursor-not-allowed'
+                        }`}
+                      >
+                        {otpLoading ? (
+                          <span className="flex items-center gap-1">
+                            <div className="w-3 h-3 border-[2px] border-white/30 border-t-white rounded-full animate-spin" />
+                          </span>
+                        ) : otpVerified ? (
+                          <ShieldCheck size={18} />
+                        ) : resendCooldown > 0 ? (
+                          `${resendCooldown}s`
+                        ) : otpSent ? (
+                          'Resend'
+                        ) : (
+                          'Send OTP'
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  {otpSent && !otpVerified && (
+                    <div className="mt-3 animate-[fadeIn_0.2s_ease-out]">
+                      <label className="block text-[11px] font-semibold text-[#5a4a3a] uppercase tracking-wider mb-1.5">OTP</label>
+                      <div className="flex gap-2">
+                        <div className="flex-1">
+                          <div className={`flex items-stretch border rounded-xl overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[#D4A017]/30 focus-within:border-[#D4A017]/50 transition-all ${otpError ? 'border-red-400' : 'border-[#8B4513]/12'}`}>
+                            <input
+                              type="text"
+                              value={otpValue}
+                              onChange={e => { setOtpValue(e.target.value.replace(/\D/g, '').slice(0, 6)); setOtpError(''); }}
+                              placeholder="000000"
+                              maxLength={6}
+                              className="flex-1 text-lg text-[#24160c] py-3 px-3 outline-none bg-transparent placeholder:text-[#b5a89a] font-bold tracking-[0.3em] text-center"
+                            />
+                          </div>
+                        </div>
+                        <button
+                          onClick={handleVerifyOtp}
+                          disabled={otpLoading || otpValue.length !== 6}
+                          className="px-4 py-3 rounded-xl font-bold text-xs bg-[#D4A017] text-white hover:bg-[#b8910f] shadow-lg shadow-[#D4A017]/20 transition-all disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                        >
+                          {otpLoading ? (
+                            <span className="flex items-center gap-1">
+                              <div className="w-3 h-3 border-[2px] border-white/30 border-t-white rounded-full animate-spin" />
+                            </span>
+                          ) : (
+                            'Verify'
+                          )}
+                        </button>
+                      </div>
+                      {otpError && <p className="text-[10px] text-red-500 mt-1">{otpError}</p>}
+                    </div>
+                  )}
+
+                  {otpVerified && (
+                    <div className="mt-3 flex items-center gap-2 bg-green-50 border border-green-200 rounded-xl px-4 py-2.5">
+                      <ShieldCheck size={16} className="text-green-600 shrink-0" />
+                      <span className="text-[11px] font-semibold text-green-700">Mobile number verified successfully</span>
+                    </div>
+                  )}
+
+                  <div className="mt-3">
                     <InputField
-                      label="Mobile Number"
-                      value={signupPhone}
-                      onChange={v => setSignupPhone(v.replace(/\D/g, ''))}
-                      placeholder="98765 43210"
-                      prefix="+91"
+                      label="Email Address"
+                      value={signupEmail}
+                      onChange={v => setSignupEmail(v)}
+                      placeholder="john@example.com"
+                      type="email"
+                      error={signupErrors.email}
                     />
                   </div>
 
                   <div className="mt-3">
-                    <InputField
-                      label="Email (optional)"
-                      value={signupEmail}
-                      onChange={setSignupEmail}
-                      placeholder="john@example.com"
-                      type="email"
+                    <PasswordField
+                      label="Password"
+                      value={signupPassword}
+                      onChange={v => setSignupPassword(v)}
+                      placeholder="8+ chars, upper/lowercase, number"
+                      error={signupErrors.password}
                     />
                   </div>
 
@@ -268,7 +497,7 @@ export function Login() {
 
                   <button
                     onClick={handleSignup}
-                    disabled={!signupValid || !signupAgreed || loading}
+                    disabled={!signupAgreed || !otpVerified || loading}
                     className="w-full bg-[#8B4513] text-white font-bold text-sm py-3 rounded-xl mt-5 shadow-lg shadow-[#8B4513]/20 hover:bg-[#6f3610] active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
                   >
                     {loading ? (
@@ -281,7 +510,7 @@ export function Login() {
                     )}
                   </button>
 
-                  <button onClick={() => setTab('login')} className="w-full text-center text-xs text-[#7b6a58] mt-4 hover:text-[#24160c] transition-colors">
+                  <button onClick={() => switchTab('login')} className="w-full text-center text-xs text-[#7b6a58] mt-4 hover:text-[#24160c] transition-colors">
                     Already have an account?{' '}
                     <span className="text-[#8B4513] font-bold hover:underline">Login</span>
                   </button>

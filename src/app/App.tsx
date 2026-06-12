@@ -1,62 +1,89 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
 import { Toaster } from 'sonner';
 import { AuthProvider } from './contexts/AuthContext';
 import { CartProvider } from './contexts/CartContext';
 import { PlatformShell } from './components/PlatformShell';
+import { AdminShell } from './components/AdminShell';
 import { ProtectedRoute } from './components/ProtectedRoute';
-import { Splash } from './pages/Splash';
-import { Onboarding } from './pages/Onboarding';
-import { Login } from './pages/Login';
-import { Home } from './pages/Home';
-import { Search } from './pages/Search';
-import { Cart } from './pages/Cart';
-import { Profile } from './pages/Profile';
-import { ProductDetails } from './pages/ProductDetails';
-import { Checkout } from './pages/Checkout';
-import { OrderSuccess } from './pages/OrderSuccess';
-import { OrderTracking } from './pages/OrderTracking';
-import { Orders } from './pages/Orders';
-import { Wishlist } from './pages/Wishlist';
-import { Addresses } from './pages/Addresses';
-import { Payments } from './pages/Payments';
-import { Settings } from './pages/Settings';
-import { Support } from './pages/Support';
-import { AdminDashboard } from './pages/AdminDashboard';
-import { AdminProducts } from './pages/AdminProducts';
-import { AdminOrders } from './pages/AdminOrders';
-import { DryFruitsCatalog } from './pages/DryFruitsCatalog';
+
+const Splash = lazy(() => import('./pages/Splash').then(m => ({ default: m.Splash })));
+const Onboarding = lazy(() => import('./pages/Onboarding').then(m => ({ default: m.Onboarding })));
+const Login = lazy(() => import('./pages/Login').then(m => ({ default: m.Login })));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword').then(m => ({ default: m.ForgotPassword })));
+const Home = lazy(() => import('./pages/Home').then(m => ({ default: m.Home })));
+const Search = lazy(() => import('./pages/Search').then(m => ({ default: m.Search })));
+const Cart = lazy(() => import('./pages/Cart').then(m => ({ default: m.Cart })));
+const Profile = lazy(() => import('./pages/Profile').then(m => ({ default: m.Profile })));
+const ProductDetails = lazy(() => import('./pages/ProductDetails').then(m => ({ default: m.ProductDetails })));
+const Checkout = lazy(() => import('./pages/Checkout').then(m => ({ default: m.Checkout })));
+const OrderSuccess = lazy(() => import('./pages/OrderSuccess').then(m => ({ default: m.OrderSuccess })));
+const OrderTracking = lazy(() => import('./pages/OrderTracking').then(m => ({ default: m.OrderTracking })));
+const Orders = lazy(() => import('./pages/Orders').then(m => ({ default: m.Orders })));
+const Wishlist = lazy(() => import('./pages/Wishlist').then(m => ({ default: m.Wishlist })));
+const Addresses = lazy(() => import('./pages/Addresses').then(m => ({ default: m.Addresses })));
+const Payments = lazy(() => import('./pages/Payments').then(m => ({ default: m.Payments })));
+const Settings = lazy(() => import('./pages/Settings').then(m => ({ default: m.Settings })));
+const Support = lazy(() => import('./pages/Support').then(m => ({ default: m.Support })));
+const DryFruitsCatalog = lazy(() => import('./pages/DryFruitsCatalog').then(m => ({ default: m.DryFruitsCatalog })));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard').then(m => ({ default: m.AdminDashboard })));
+const AdminProducts = lazy(() => import('./pages/AdminProducts').then(m => ({ default: m.AdminProducts })));
+const AdminOrders = lazy(() => import('./pages/AdminOrders').then(m => ({ default: m.AdminOrders })));
+const AdminAnalytics = lazy(() => import('./pages/AdminAnalytics').then(m => ({ default: m.AdminAnalytics })));
+const AdminInventory = lazy(() => import('./pages/AdminInventory').then(m => ({ default: m.AdminInventory })));
+const AdminCustomers = lazy(() => import('./pages/AdminCustomers').then(m => ({ default: m.AdminCustomers })));
+const AdminNotifications = lazy(() => import('./pages/AdminNotifications').then(m => ({ default: m.AdminNotifications })));
+
+function PageLoader() {
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center bg-[#FFFDF7]">
+      <div className="w-8 h-8 border-4 border-[#8B4513] border-t-transparent rounded-full animate-spin" />
+    </div>
+  );
+}
 
 export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
         <CartProvider>
-          <Routes>
-            <Route element={<PlatformShell />}>
-              <Route index element={<Navigate to="/home" replace />} />
-              <Route path="onboarding" element={<Onboarding />} />
-              <Route path="login" element={<Login />} />
-              <Route path="home" element={<Home />} />
-              <Route path="search" element={<Search />} />
-              <Route path="dry-fruits" element={<DryFruitsCatalog />} />
-              <Route path="cart" element={<Cart />} />
-              <Route path="profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-              <Route path="product/:id" element={<ProductDetails />} />
-              <Route path="checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
-              <Route path="success" element={<OrderSuccess />} />
-              <Route path="tracking" element={<ProtectedRoute><OrderTracking /></ProtectedRoute>} />
-              <Route path="orders" element={<ProtectedRoute><Orders /></ProtectedRoute>} />
-              <Route path="wishlist" element={<ProtectedRoute><Wishlist /></ProtectedRoute>} />
-              <Route path="addresses" element={<ProtectedRoute><Addresses /></ProtectedRoute>} />
-              <Route path="payments" element={<ProtectedRoute><Payments /></ProtectedRoute>} />
-              <Route path="settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
-              <Route path="support" element={<ProtectedRoute><Support /></ProtectedRoute>} />
-              <Route path="admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
-              <Route path="admin/products" element={<ProtectedRoute><AdminProducts /></ProtectedRoute>} />
-              <Route path="admin/orders" element={<ProtectedRoute><AdminOrders /></ProtectedRoute>} />
-              <Route path="*" element={<Navigate to="/home" replace />} />
-            </Route>
-          </Routes>
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              <Route path="/admin/login" element={<Navigate to="/login" replace />} />
+              <Route path="/admin" element={<ProtectedRoute adminOnly><AdminShell /></ProtectedRoute>}>
+                <Route index element={<Navigate to="/admin/dashboard" replace />} />
+                <Route path="dashboard" element={<AdminDashboard />} />
+                <Route path="products" element={<AdminProducts />} />
+                <Route path="orders" element={<AdminOrders />} />
+                <Route path="analytics" element={<AdminAnalytics />} />
+                <Route path="inventory" element={<AdminInventory />} />
+                <Route path="customers" element={<AdminCustomers />} />
+                <Route path="notifications" element={<AdminNotifications />} />
+              </Route>
+              <Route element={<PlatformShell />}>
+                <Route index element={<Navigate to="/home" replace />} />
+                <Route path="onboarding" element={<Onboarding />} />
+                <Route path="login" element={<Login />} />
+                <Route path="forgot-password" element={<ForgotPassword />} />
+                <Route path="home" element={<Home />} />
+                <Route path="search" element={<Search />} />
+                <Route path="dry-fruits" element={<DryFruitsCatalog />} />
+                <Route path="cart" element={<Cart />} />
+                <Route path="profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+                <Route path="product/:id" element={<ProductDetails />} />
+                <Route path="checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
+                <Route path="success" element={<OrderSuccess />} />
+                <Route path="tracking" element={<ProtectedRoute><OrderTracking /></ProtectedRoute>} />
+                <Route path="orders" element={<ProtectedRoute><Orders /></ProtectedRoute>} />
+                <Route path="wishlist" element={<ProtectedRoute><Wishlist /></ProtectedRoute>} />
+                <Route path="addresses" element={<ProtectedRoute><Addresses /></ProtectedRoute>} />
+                <Route path="payments" element={<ProtectedRoute><Payments /></ProtectedRoute>} />
+                <Route path="settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+                <Route path="support" element={<ProtectedRoute><Support /></ProtectedRoute>} />
+                <Route path="*" element={<Navigate to="/home" replace />} />
+              </Route>
+            </Routes>
+          </Suspense>
           <Toaster position="top-center" richColors />
         </CartProvider>
       </AuthProvider>

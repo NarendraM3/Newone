@@ -1,0 +1,13 @@
+Uncaught exception: Error: listen EADDRINUSE: address already in use :::5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at Server.listen (node:net:2170:7)
+    at app.listen (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\express\lib\application.js:635:24)
+    at start (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/index.js:65:9)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '::',
+  port: 5000
+}

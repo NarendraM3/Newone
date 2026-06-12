@@ -37,7 +37,7 @@ function CartItemImage({ product }: { product: any }) {
   const [imgError, setImgError] = useState(false);
   const src = imgError ? getCategoryFallback(product.categoryId) : getProductImage(product);
   return (
-    <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-[#f8f0df] overflow-hidden shrink-0">
+    <div className="w-28 h-28 sm:w-28 sm:h-28 rounded-2xl bg-[#f8f0df] overflow-hidden shrink-0">
       <img src={src} alt={product.name} loading="lazy" onError={() => setImgError(true)} className="w-full h-full object-cover" />
     </div>
   );
@@ -93,7 +93,7 @@ export function Cart() {
 
   return (
     <div className="bg-[#FFFDF7] min-h-full">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
           <div>
             <p className="text-xs sm:text-sm font-black uppercase tracking-[0.18em] text-[#D4A017]">
@@ -245,7 +245,7 @@ export function Cart() {
                       initial={{ opacity: 0, y: 16 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.96 }}
-                      className="bg-white rounded-3xl border border-[#8B4513]/10 p-4 sm:p-5 shadow-sm flex gap-4"
+                      className="bg-white rounded-3xl border border-[#8B4513]/10 p-3 sm:p-5 shadow-sm flex gap-3 sm:gap-4"
                     >
                       <div className="relative">
                         <CartItemImage product={item.product} />
@@ -258,8 +258,8 @@ export function Cart() {
                       <div className="flex-1 min-w-0 flex flex-col">
                         <div className="flex justify-between gap-2">
                           <div className="min-w-0">
-                            <h3 className="font-black text-[#24160c] text-sm sm:text-base line-clamp-2">{item.product.name}</h3>
-                            <p className="text-xs text-[#6f5a48] mt-0.5">{item.product.weight || '500g'} pack</p>
+                            <h3 className="font-black text-[#24160c] text-sm sm:text-base leading-tight line-clamp-2">{item.product.name}</h3>
+                            <p className="text-[11px] sm:text-xs text-[#6f5a48] mt-1">{item.product.weight || '500g'} pack</p>
                           </div>
                           <button
                             onClick={() => removeItem(item._id)}
@@ -270,10 +270,10 @@ export function Cart() {
                           </button>
                         </div>
 
-                        <div className="flex items-center justify-between mt-auto pt-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mt-auto pt-3">
                           <div>
                             <div className="flex items-center gap-2">
-                              <p className="font-black text-[#8B4513] text-lg">{formatINR(item.product.price || 0)}</p>
+                              <p className="font-black text-[#8B4513] text-base sm:text-lg">{formatINR(item.product.price || 0)}</p>
                               {hasDiscount && (
                                 <p className="text-xs text-[#9a8c7f] line-through">{formatINR(item.product.originalPrice)}</p>
                               )}
@@ -296,7 +296,7 @@ export function Cart() {
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-3 mt-2 pt-2 border-t border-[#8B4513]/10">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 pt-2 border-t border-[#8B4513]/10">
                           <button
                             onClick={() => removeItem(item._id)}
                             className="flex items-center gap-1.5 text-xs font-bold text-[#9a8c7f] hover:text-red-500 transition-colors"
@@ -471,5 +471,4 @@ export function Cart() {
     </div>
   );
 }
-
 

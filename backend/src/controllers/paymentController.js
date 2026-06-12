@@ -40,6 +40,7 @@ export async function createRazorpayOrder(req, res, next) {
       id: razorpayOrder.id,
       amount: razorpayOrder.amount,
       currency: razorpayOrder.currency,
+      razorpayKeyId: process.env.RAZORPAY_KEY_ID,
     });
   } catch (error) {
     console.error('Razorpay order creation failed:', error.message);

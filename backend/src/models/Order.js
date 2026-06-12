@@ -5,7 +5,13 @@ function rowToOrder(row) {
   return {
     _id: row.id,
     id: row.id,
-    user: row.user_id,
+    user: row.user_name ? {
+      _id: row.user_id,
+      id: row.user_id,
+      name: row.user_name,
+      email: row.user_email,
+      phone: row.user_phone,
+    } : row.user_id,
     items: [],
     shippingAddress: {
       fullName: row.shipping_name,
@@ -74,27 +80,45 @@ async function getTracking(orderId) {
 }
 
 export async function find(filter = {}, page = 1, limit = 10) {
-  let sql = 'SELECT * FROM orders WHERE 1=1';
+  let sql = `
+    SELECT o.*, u.name as user_name, u.email as user_email, u.phone as user_phone
+    FROM orders o
+    LEFT JOIN users u ON u.id = o.user_id
+    WHERE 1=1
+  `;
+  const conditions = [];
   const values = [];
   let idx = 1;
 
   if (filter.user) {
-    sql += ` AND user_id = $${idx++}`;
+    conditions.push(`o.user_id = $${idx++}`);
     values.push(filter.user);
   }
   if (filter.status) {
-    sql += ` AND status = $${idx++}`;
-    values.push(filter.status);
+    const statuses = Array.isArray(filter.status)
+      ? filter.status
+      : String(filter.status).split(',').map(s => s.trim()).filter(Boolean);
+    if (statuses.length > 1) {
+      conditions.push(`o.status = ANY($${idx++})`);
+      values.push(statuses);
+    } else if (statuses.length === 1) {
+      conditions.push(`o.status = $${idx++}`);
+      values.push(statuses[0]);
+    }
+  }
+
+  if (conditions.length) {
+    sql += ` AND ${conditions.join(' AND ')}`;
   }
 
   const countResult = await pool.query(
-    `SELECT COUNT(*) FROM orders WHERE 1=1${sql.substring(sql.indexOf('AND'))}`,
+    `SELECT COUNT(*) FROM orders o WHERE 1=1${conditions.length ? ` AND ${conditions.join(' AND ')}` : ''}`,
     values
   );
   const total = parseInt(countResult.rows[0].count, 10);
 
   const skip = (page - 1) * limit;
-  sql += ' ORDER BY created_at DESC';
+  sql += ' ORDER BY o.created_at DESC';
   sql += ` OFFSET $${idx++} LIMIT $${idx++}`;
   values.push(skip, limit);
 
@@ -121,12 +145,13 @@ export async function create(data) {
   } = data;
 
   const { rows: [orderRow] } = await pool.query(
-    `INSERT INTO orders (user_id, payment_method, payment_status, razorpay_order_id, subtotal, tax, shipping_cost, total, status,
+    `INSERT INTO orders (user_id, payment_method, payment_status, razorpay_order_id, razorpay_payment_id, razorpay_signature, subtotal, tax, shipping_cost, total, status,
       shipping_name, shipping_phone, shipping_address_line1, shipping_address_line2, shipping_city, shipping_state, shipping_pincode, shipping_landmark, notes)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
      RETURNING *`,
     [
       user, paymentMethod, paymentDetails?.status || 'pending', paymentDetails?.razorpayOrderId || null,
+      paymentDetails?.razorpayPaymentId || null, paymentDetails?.razorpaySignature || null,
       subtotal, tax, shippingCost, total, status || 'pending',
       shippingAddress?.fullName, shippingAddress?.phone,
       shippingAddress?.addressLine1, shippingAddress?.addressLine2 || '',

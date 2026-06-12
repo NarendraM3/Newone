@@ -8,8 +8,13 @@ function rowToAddress(row) {
     user: row.user_id,
     fullName: row.full_name,
     phone: row.phone,
+    mobileNumber: row.phone,
+    houseNo: row.address_line1,
     addressLine1: row.address_line1,
+    apartment: row.address_line2,
     addressLine2: row.address_line2,
+    street: row.street,
+    area: row.area,
     city: row.city,
     state: row.state,
     pincode: row.pincode,
@@ -45,17 +50,40 @@ export async function findById(id) {
 }
 
 export async function create(data) {
-  const { user, fullName, phone, addressLine1, addressLine2, city, state, pincode, landmark, isDefault, label, latitude, longitude, placeId } = data;
+  const {
+    user,
+    fullName,
+    phone,
+    mobileNumber,
+    houseNo,
+    addressLine1,
+    apartment,
+    addressLine2,
+    street,
+    area,
+    city,
+    state,
+    pincode,
+    landmark,
+    isDefault,
+    label,
+    latitude,
+    longitude,
+    placeId,
+  } = data;
+  const line1 = houseNo || addressLine1;
+  const line2 = apartment || addressLine2 || '';
+  const contactPhone = String(phone || mobileNumber || '').replace(/\D/g, '').slice(-10);
 
   if (isDefault) {
     await pool.query('UPDATE addresses SET is_default = false WHERE user_id = $1', [user]);
   }
 
   const { rows } = await pool.query(
-    `INSERT INTO addresses (user_id, full_name, phone, address_line1, address_line2, city, state, pincode, landmark, is_default, label, latitude, longitude, place_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+    `INSERT INTO addresses (user_id, full_name, phone, address_line1, address_line2, street, area, city, state, pincode, landmark, is_default, label, latitude, longitude, place_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
      RETURNING *`,
-    [user, fullName, phone, addressLine1, addressLine2 || '', city, state, pincode, landmark || '', isDefault || false, label || 'home', latitude || 0, longitude || 0, placeId || '']
+    [user, fullName, contactPhone, line1, line2, street || '', area || '', city, state, pincode, landmark || '', isDefault || false, label || 'home', latitude || 0, longitude || 0, placeId || '']
   );
   return rowToAddress(rows[0]);
 }
@@ -70,8 +98,10 @@ export async function updateById(id, userId, data) {
   let idx = 1;
 
   const map = {
-    fullName: 'full_name', phone: 'phone', addressLine1: 'address_line1',
-    addressLine2: 'address_line2', city: 'city', state: 'state',
+    fullName: 'full_name', phone: 'phone', mobileNumber: 'phone',
+    houseNo: 'address_line1', addressLine1: 'address_line1',
+    apartment: 'address_line2', addressLine2: 'address_line2',
+    street: 'street', area: 'area', city: 'city', state: 'state',
     pincode: 'pincode', landmark: 'landmark', isDefault: 'is_default',
     label: 'label', latitude: 'latitude', longitude: 'longitude', placeId: 'place_id',
   };
@@ -115,6 +145,10 @@ export async function setDefault(id, userId) {
 }
 
 export async function clearDefaultForOthers(userId, excludeId) {
+  if (!excludeId) {
+    await pool.query('UPDATE addresses SET is_default = false WHERE user_id = $1', [userId]);
+    return;
+  }
   await pool.query(
     'UPDATE addresses SET is_default = false WHERE user_id = $1 AND id != $2',
     [userId, excludeId]

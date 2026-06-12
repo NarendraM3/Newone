@@ -5,6 +5,10 @@ export const addressService = {
   createAddress: (data: {
     fullName: string;
     phone: string;
+    houseNo?: string;
+    apartment?: string;
+    street?: string;
+    area?: string;
     addressLine1: string;
     addressLine2?: string;
     city: string;

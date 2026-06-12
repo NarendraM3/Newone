@@ -236,18 +236,18 @@ async function seed() {
     await client.query('DELETE FROM categories');
     await client.query('DELETE FROM users');
 
-    const guestPassword = await bcrypt.hash('guest0000', 12);
-    const adminPassword = await bcrypt.hash('admin0000', 12);
+    const adminPassword = await bcrypt.hash('Admin@123', 12);
+    const guestPassword = await bcrypt.hash('Guest@123', 12);
 
     await client.query(
-      `INSERT INTO users (name, email, password, role) VALUES ($1, $2, $3, $4) ON CONFLICT (email) DO NOTHING`,
-      ['Guest User', 'guest@luminar.app', guestPassword, 'user']
+      `INSERT INTO users (name, email, password, role, is_verified) VALUES ($1, $2, $3, $4, true) ON CONFLICT (email) DO NOTHING`,
+      ['Admin', 'admin@nutdelight.com', adminPassword, 'admin']
     );
     await client.query(
-      `INSERT INTO users (name, email, password, role) VALUES ($1, $2, $3, $4) ON CONFLICT (email) DO NOTHING`,
-      ['Admin', 'admin@luminar.app', adminPassword, 'admin']
+      `INSERT INTO users (name, email, password, role, is_verified) VALUES ($1, $2, $3, $4, true) ON CONFLICT (email) DO NOTHING`,
+      ['Guest User', 'guest@nutdelight.app', guestPassword, 'customer']
     );
-    console.log('Created/verified guest and admin users');
+    console.log('Created/verified admin (admin@nutdelight.com) and guest users');
 
     const categoryMap = {};
     for (const cat of categories) {

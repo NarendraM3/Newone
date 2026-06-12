@@ -10,6 +10,10 @@ interface Address {
   _id: string;
   fullName: string;
   phone: string;
+  houseNo?: string;
+  apartment?: string;
+  street?: string;
+  area?: string;
   addressLine1: string;
   addressLine2?: string;
   city: string;
@@ -26,6 +30,7 @@ interface Address {
 
 const emptyForm = {
   fullName: '', phone: '', addressLine1: '', addressLine2: '',
+  houseNo: '', apartment: '', street: '', area: '',
   city: '', state: '', pincode: '', landmark: '', isDefault: false, label: 'home' as const,
   latitude: undefined as number | undefined,
   longitude: undefined as number | undefined,
@@ -80,7 +85,9 @@ export function Addresses() {
     setForm({
       ...emptyForm,
       addressLine1: location.addressLine1,
+      houseNo: location.addressLine1,
       addressLine2: location.addressLine2,
+      apartment: location.addressLine2,
       city: location.city,
       state: location.state,
       pincode: location.pincode,
@@ -97,6 +104,10 @@ export function Addresses() {
     setForm({
       fullName: addr.fullName,
       phone: addr.phone,
+      houseNo: addr.houseNo || addr.addressLine1,
+      apartment: addr.apartment || addr.addressLine2 || '',
+      street: addr.street || '',
+      area: addr.area || '',
       addressLine1: addr.addressLine1,
       addressLine2: addr.addressLine2 || '',
       city: addr.city,
@@ -217,7 +228,8 @@ export function Addresses() {
                       </div>
                       <p className="text-sm font-medium text-gray-900">{addr.fullName}</p>
                       <p className="text-sm text-gray-500 leading-relaxed">
-                        {addr.addressLine1}{addr.addressLine2 ? `, ${addr.addressLine2}` : ''}<br />
+                        {addr.houseNo || addr.addressLine1}{addr.apartment || addr.addressLine2 ? `, ${addr.apartment || addr.addressLine2}` : ''}
+                        {addr.street ? `, ${addr.street}` : ''}{addr.area ? `, ${addr.area}` : ''}<br />
                         {addr.city}, {addr.state} - {addr.pincode}
                         {addr.landmark ? <><br />Landmark: {addr.landmark}</> : ''}
                       </p>
@@ -299,13 +311,24 @@ export function Addresses() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Address Line 1</label>
-                <input type="text" required value={form.addressLine1} onChange={e => setForm({ ...form, addressLine1: e.target.value })} placeholder="House/Flat No., Street" className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl py-3 px-4 focus:ring-2 focus:ring-blue-600 outline-none transition-all" />
+                <label className="block text-sm font-medium text-gray-700 mb-1">House No</label>
+                <input type="text" required value={form.houseNo} onChange={e => setForm({ ...form, houseNo: e.target.value, addressLine1: e.target.value })} placeholder="House/Flat No." className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl py-3 px-4 focus:ring-2 focus:ring-blue-600 outline-none transition-all" />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Address Line 2</label>
-                <input type="text" value={form.addressLine2} onChange={e => setForm({ ...form, addressLine2: e.target.value })} placeholder="Area, Landmark (optional)" className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl py-3 px-4 focus:ring-2 focus:ring-blue-600 outline-none transition-all" />
+                <label className="block text-sm font-medium text-gray-700 mb-1">Apartment</label>
+                <input type="text" value={form.apartment} onChange={e => setForm({ ...form, apartment: e.target.value, addressLine2: e.target.value })} placeholder="Apartment / Building" className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl py-3 px-4 focus:ring-2 focus:ring-blue-600 outline-none transition-all" />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Street</label>
+                  <input type="text" value={form.street} onChange={e => setForm({ ...form, street: e.target.value })} className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl py-3 px-4 focus:ring-2 focus:ring-blue-600 outline-none transition-all" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Area</label>
+                  <input type="text" value={form.area} onChange={e => setForm({ ...form, area: e.target.value })} className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl py-3 px-4 focus:ring-2 focus:ring-blue-600 outline-none transition-all" />
+                </div>
               </div>
 
               <div className="grid grid-cols-3 gap-3">

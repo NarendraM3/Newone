@@ -17,8 +17,25 @@ api.interceptors.request.use((config) => {
 
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
+  async (error) => {
+    const originalRequest = error.config;
+    if (error.response?.status === 401 && !originalRequest?._retry && !originalRequest?.url?.includes('/auth/refresh')) {
+      const refreshToken = localStorage.getItem('refreshToken');
+      if (refreshToken) {
+        originalRequest._retry = true;
+        try {
+          const res = await api.post('/auth/refresh', { refreshToken });
+          localStorage.setItem('token', res.data.token);
+          localStorage.setItem('refreshToken', res.data.refreshToken);
+          originalRequest.headers.Authorization = `Bearer ${res.data.token}`;
+          return api(originalRequest);
+        } catch {
+          localStorage.removeItem('refreshToken');
+        }
+      }
+    }
+
+    if (error.response?.status === 401 && !originalRequest?.url?.includes('/auth/logout')) {
       window.dispatchEvent(new Event('auth:logout'));
     }
     return Promise.reject(error);

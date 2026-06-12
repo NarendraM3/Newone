@@ -45,7 +45,7 @@ export async function getProducts(req, res, next) {
 export async function getProductById(req, res, next) {
   try {
     const product = await Product.findById(req.params.id);
-    if (!product) {
+    if (!product || !product.isActive) {
       return res.status(404).json({ message: 'Product not found' });
     }
     res.json(product);

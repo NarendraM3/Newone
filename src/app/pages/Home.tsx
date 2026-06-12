@@ -1,144 +1,234 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { ArrowRight, BadgeCheck, Gift, Leaf, PackageCheck, Sparkles, Truck } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BadgeCheck,
+  ChevronRight,
+  Gift,
+  Leaf,
+  PackageCheck,
+  Truck,
+} from 'lucide-react';
 import { motion } from 'motion/react';
-import { products } from '../data/mock';
+import { products, categories } from '../data/mock';
 import { ProductCard } from '../components/ProductCard';
+import { cn } from '../lib/utils';
 
-export function Home() {
+const quickCategoryNames = ['Cashews', 'Walnuts', 'Dates', 'Figs', 'Dry Berries'];
+const byName = (names: string[]) => names.map((name) => products.find((product) => product.name === name)).filter(Boolean) as typeof products;
+
+function HeroBannerSlider() {
   const navigate = useNavigate();
-  const bestSellers = useMemo(() => products.filter((p) => p.tags?.includes('best-seller')).slice(0, 4), []);
-  const festive = useMemo(() => products.filter((p) => p.tags?.includes('festive')).slice(0, 4), []);
+  const slides = [
+    { title: 'Premium Dry Fruits Delivered Across India', text: 'Fresh, healthy and naturally sourced dry fruits for daily snacking.' },
+    { title: 'Festive Gift Boxes Ready To Ship', text: 'Curated premium hampers for family, teams, weddings and celebrations.' },
+    { title: 'Healthy Snacks For Every Home', text: 'Quality checked nuts, dates, raisins and mixes packed for freshness.' },
+  ];
+  const [active, setActive] = useState(0);
+  const touchStart = useRef<number | null>(null);
 
-  const Section = ({ id, title, subtitle, items }: { id?: string; title: string; subtitle: string; items: any[] }) => (
-    <section id={id} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <div className="flex items-end justify-between gap-4 mb-6">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#D4A017]">{subtitle}</p>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-[#24160c] mt-1">{title}</h2>
-        </div>
-        <button onClick={() => navigate('/search')} className="hidden sm:flex items-center gap-1 text-xs font-semibold text-[#8B4513] hover:gap-1.5 transition-all">
-          View all <ArrowRight size={13} />
+  useEffect(() => {
+    const timer = window.setInterval(() => setActive((index) => (index + 1) % slides.length), 4500);
+    return () => window.clearInterval(timer);
+  }, [slides.length]);
+
+  const move = (direction: 1 | -1) => setActive((index) => (index + direction + slides.length) % slides.length);
+
+  return (
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+      <div
+        className="relative overflow-hidden rounded-[24px] sm:rounded-[28px] h-[200px] sm:h-[280px] lg:h-[360px] bg-[#24160c]"
+        onTouchStart={(event) => { touchStart.current = event.touches[0].clientX; }}
+        onTouchEnd={(event) => {
+          if (touchStart.current === null) return;
+          const delta = event.changedTouches[0].clientX - touchStart.current;
+          if (Math.abs(delta) > 40) move(delta > 0 ? -1 : 1);
+          touchStart.current = null;
+        }}
+      >
+        <img src="/Dry.jpg" alt="Assorted premium dry fruits" loading="eager" className="absolute inset-0 w-full h-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#24160c]/95 via-[#24160c]/65 to-[#24160c]/10" />
+        <motion.div
+          key={active}
+          initial={{ opacity: 0, x: 16 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.35 }}
+          className="relative z-10 h-full flex flex-col justify-center px-5 sm:px-8 lg:px-12 max-w-xl text-white"
+        >
+          <div className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/10 border border-white/20 px-3 py-1 text-[10px] font-bold mb-3">
+            <Leaf size={12} className="text-[#D4A017]" />
+            Luxury natural snacking
+          </div>
+          <h1 className="text-2xl sm:text-4xl lg:text-[40px] font-extrabold leading-tight">{slides[active].title}</h1>
+          <p className="mt-2 text-xs sm:text-base text-white/80 max-w-md">{slides[active].text}</p>
+          <div className="flex gap-2.5 mt-4">
+            <button onClick={() => navigate('/search')} className="bg-[#D4A017] text-[#24160c] font-bold rounded-full px-4 sm:px-5 py-2 text-xs sm:text-sm shadow-md">
+              Shop Now
+            </button>
+            <button onClick={() => navigate('/dry-fruits')} className="border border-white/35 text-white font-semibold rounded-full px-4 sm:px-5 py-2 text-xs sm:text-sm bg-white/5">
+              Explore Collection
+            </button>
+          </div>
+        </motion.div>
+
+        <button onClick={() => move(-1)} className="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 text-[#8B4513] items-center justify-center" aria-label="Previous banner">
+          <ArrowLeft size={18} />
         </button>
-      </div>
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-        {items.map((product) => <ProductCard key={product.id} product={product} />)}
+        <button onClick={() => move(1)} className="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 text-[#8B4513] items-center justify-center" aria-label="Next banner">
+          <ArrowRight size={18} />
+        </button>
+        <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5">
+          {slides.map((slide, index) => (
+            <button
+              key={slide.title}
+              onClick={() => setActive(index)}
+              className={cn('h-1.5 rounded-full transition-all', active === index ? 'w-6 bg-[#D4A017]' : 'w-1.5 bg-white/55')}
+              aria-label={`Go to banner ${index + 1}`}
+            />
+          ))}
+        </div>
       </div>
     </section>
   );
+}
+
+function QuickCategories() {
+  const navigate = useNavigate();
+  const items = quickCategoryNames.map((name) => categories.find((category) => category.name === name)).filter(Boolean) as typeof categories;
+
+  return (
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+      <div className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar lg:grid lg:grid-cols-8 lg:overflow-visible">
+        {items.map((category) => (
+          <button
+            key={category.id}
+            onClick={() => navigate(`/search?category=${category.id}`)}
+            className="shrink-0 min-w-[92px] lg:min-w-0 bg-white border border-[#8B4513]/10 rounded-2xl p-2.5 text-center shadow-sm hover:border-[#D4A017]/40 hover:shadow-md transition-all"
+          >
+            <img src={category.image} alt={category.name} className="w-12 h-12 rounded-full object-cover mx-auto bg-[#f8f0df]" />
+            <span className="block text-xs font-bold text-[#24160c] mt-2 truncate">{category.name}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function FeatureCards() {
+  return (
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-5">
+      <div className="flex sm:grid sm:grid-cols-3 gap-3 overflow-x-auto sm:overflow-visible pb-1 no-scrollbar">
+        {[
+          [Truck, 'Pan India Delivery', 'Fresh packs delivered across India'],
+          [BadgeCheck, 'Quality Checked', 'Handpicked and hygienically packed'],
+          [Gift, 'Festive Ready', 'Premium gift boxes for every occasion'],
+        ].map(([Icon, title, text]: any) => (
+          <div key={title} className="min-w-[250px] sm:min-w-0 flex items-center gap-3 bg-white rounded-2xl border border-[#8B4513]/10 p-3.5 shadow-sm">
+            <div className="w-10 h-10 rounded-xl bg-[#4CAF50]/10 text-[#4CAF50] flex items-center justify-center shrink-0">
+              <Icon size={20} />
+            </div>
+            <div className="min-w-0">
+              <h3 className="font-bold text-sm text-[#24160c]">{title}</h3>
+              <p className="text-xs text-[#7b6a58] mt-0.5 line-clamp-1 sm:line-clamp-2">{text}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ProductShelf({ title, items, tone = 'light' }: { title: string; items: any[]; tone?: 'light' | 'warm' }) {
+  const navigate = useNavigate();
+  if (!items.length) return null;
+
+  return (
+    <section className={cn('py-5', tone === 'warm' && 'bg-[#f8f0df] border-y border-[#8B4513]/8')}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <h2 className="text-lg sm:text-2xl font-extrabold text-[#24160c]">{title}</h2>
+          <button onClick={() => navigate('/search')} className="flex items-center gap-1 text-xs font-bold text-[#8B4513]">
+            View All <ChevronRight size={14} />
+          </button>
+        </div>
+        <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 no-scrollbar">
+          {items.map((product) => (
+            <div key={product.id || product._id} className="snap-start shrink-0 w-[88%] sm:w-[180px] md:w-[190px] lg:w-[180px] xl:w-[190px]">
+              <ProductCard product={product} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function AppFooter() {
+  return (
+    <footer className="bg-[#24160c] text-[#FFFDF7] mt-6 pb-8 md:pb-0">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid gap-5 md:grid-cols-[1.4fr_1fr_1fr]">
+        <div>
+          <div className="flex items-center gap-2.5 mb-3">
+            <div className="w-9 h-9 rounded-full bg-[#D4A017] text-[#24160c] flex items-center justify-center font-black text-sm">ND</div>
+            <div>
+              <h2 className="text-lg font-black">Nut Delight</h2>
+              <p className="text-xs text-white/65">Premium Dry Fruits</p>
+            </div>
+          </div>
+          <p className="text-xs text-white/70 max-w-md leading-5">
+            Premium dry fruits, healthy snacks and festive gifting delivered across India.
+          </p>
+        </div>
+        <div>
+          <h3 className="font-bold text-[#D4A017] text-xs uppercase tracking-wider mb-3">Shop</h3>
+          <div className="grid grid-cols-2 gap-2 text-xs text-white/70">
+            {quickCategoryNames.map((name) => <span key={name}>{name}</span>)}
+          </div>
+        </div>
+        <div>
+          <h3 className="font-bold text-[#D4A017] text-xs uppercase tracking-wider mb-3">Support</h3>
+          <div className="space-y-2 text-xs text-white/70">
+            <p>My Orders</p>
+            <p>Saved Addresses</p>
+            <p>Privacy Policy</p>
+            <p>care@nutdelight.in</p>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+export function Home() {
+  const bestSellers = useMemo(() => byName(['W180 Cashews', 'Roasted Masala Cashews', 'Kashmiri Walnuts', 'Medjool Dates', 'Turkish Figs']), []);
+  const popular = useMemo(() => byName(['California Walnuts', 'W240 Cashews', 'W240 Roasted Masala Cashews', 'Cranberries', 'Goji Berries']), []);
 
   return (
     <div className="bg-[#FFFDF7]">
-      <section className="relative overflow-hidden min-h-[520px]">
-        <div className="absolute inset-0">
-          <img
-            src="/Dry.jpg"
-            alt="Assorted premium dry fruits"
-            loading="eager"
-            className="w-full h-full object-cover object-center"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#24160c]/95 via-[#24160c]/70 via-50% to-transparent to-70%" />
-        </div>
+      <HeroBannerSlider />
+      <QuickCategories />
+      <FeatureCards />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[520px] flex items-center pb-16 pt-12">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-lg text-left text-white">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-sm px-3 py-1 text-[10px] font-semibold mb-5">
-              <Leaf size={12} className="text-[#D4A017]" />
-              Luxury natural snacking
-            </div>
-            <h1 className="text-3xl sm:text-4xl lg:text-[40px] font-extrabold leading-[1.15] tracking-tight">
-              Premium Dry Fruits Delivered Across India
-            </h1>
-            <p className="mt-3 text-base sm:text-lg text-white/80 font-normal">
-              Fresh, Healthy & Naturally Sourced Dry Fruits
-            </p>
-            <div className="flex flex-col xs:flex-row gap-2.5 mt-5">
-              <button onClick={() => navigate('/search')} className="bg-[#D4A017] text-[#24160c] font-bold rounded-full px-5 py-2 shadow-md hover:bg-[#e7b32a] hover:shadow-lg transition-all text-xs">
-                Shop Now
-              </button>
-              <button onClick={() => document.getElementById('bestsellers')?.scrollIntoView({ behavior: 'smooth' })} className="bg-transparent text-white border border-white/30 backdrop-blur-sm font-semibold rounded-full px-5 py-2 hover:bg-white/10 hover:border-white/50 transition-all text-xs">
-                Explore Collection
-              </button>
-            </div>
-          </motion.div>
-        </div>
-      </section>
+      <ProductShelf title="Best Sellers" items={bestSellers} tone="warm" />
+      <ProductShelf title="Popular Products" items={popular} />
 
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-10">
-        <div className="grid sm:grid-cols-3 gap-2.5 bg-white rounded-2xl border border-[#8B4513]/8 shadow-lg p-2.5">
-          {[
-            [Truck, 'Pan-India Delivery', 'Fresh packs delivered to your doorstep'],
-            [BadgeCheck, 'Quality Checked', 'Handpicked, hygienic, food-grade packing'],
-            [Gift, 'Festive Ready', 'Premium gift boxes for every occasion'],
-          ].map(([Icon, title, text]: any) => (
-            <div key={title} className="flex items-center gap-2.5 p-3 rounded-xl bg-[#FFFDF7]">
-              <div className="w-9 h-9 rounded-xl bg-[#4CAF50]/10 text-[#4CAF50] flex items-center justify-center"><Icon size={18} /></div>
-              <div>
-                <h3 className="font-bold text-xs text-[#24160c]">{title}</h3>
-                <p className="text-[10px] text-[#7b6a58] mt-0.5">{text}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <div className="bg-[#f8f0df] border-y border-[#8B4513]/8">
-        <Section id="bestsellers" title="Best Sellers" subtitle="Customer favourites" items={bestSellers} />
-      </div>
-
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid lg:grid-cols-[0.9fr_1.1fr] gap-8 items-center">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#D4A017]">Why choose us</p>
-          <h2 className="text-2xl sm:text-3xl font-extrabold mt-2 text-[#24160c]">Premium quality that feels fresh from the first handful.</h2>
-          <p className="text-[#6f5a48] mt-3 leading-6 text-sm">ND focuses on naturally sourced dry fruits, careful grading, hygienic packing, and dependable Indian delivery workflows.</p>
-        </div>
-        <div className="grid sm:grid-cols-2 gap-3">
-          {[
-            [BadgeCheck, 'Grade-A sourcing'],
-            [PackageCheck, 'Airtight freshness packs'],
-            [Sparkles, 'No artificial colours'],
-            [Truck, 'Reliable shipping estimates'],
-          ].map(([Icon, title]: any) => (
-            <div key={title} className="bg-white rounded-2xl p-4 border border-[#8B4513]/8 shadow-sm">
-              <Icon size={22} className="text-[#4CAF50] mb-3" />
-              <h3 className="font-bold text-[#24160c] text-sm">{title}</h3>
-              <p className="text-xs text-[#7b6a58] mt-1.5 leading-5">Designed for healthy homes, thoughtful gifting, and everyday premium snacking.</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <Section title="Festive Gift Packs" subtitle="Premium gifting" items={festive} />
-
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="grid lg:grid-cols-3 gap-4">
-          {[
-            ['Healthy Living Blog', '5 ways to add almonds and walnuts to your Indian breakfast routine.'],
-            ['Festive Gifting Guide', 'How to choose premium dry fruit boxes for Diwali and weddings.'],
-            ['Storage Tips', 'Keep nuts crunchy longer with simple kitchen storage habits.'],
-          ].map(([title, text]) => (
-            <article key={title} className="bg-white rounded-2xl p-5 border border-[#8B4513]/8 shadow-sm">
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#D4A017]">ND Journal</p>
-              <h3 className="text-base font-extrabold mt-2 text-[#24160c]">{title}</h3>
-              <p className="text-[#6f5a48] mt-2 text-sm leading-5">{text}</p>
-              <button className="mt-3 text-[#8B4513] font-semibold text-xs">Read article</button>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
-        <div className="bg-[#8B4513] rounded-2xl p-5 sm:p-6 text-white grid md:grid-cols-[1fr_auto] gap-4 items-center">
-          <div>
-            <h2 className="text-lg font-extrabold">Get fresh offers in your inbox</h2>
-            <p className="text-white/75 text-xs mt-1">Subscribe for seasonal dry fruit deals, gifting launches, and healthy snack tips.</p>
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {[
+          [BadgeCheck, 'Grade-A sourcing'],
+          [PackageCheck, 'Airtight freshness packs'],
+          [Leaf, 'Naturally sourced'],
+          [Truck, 'Reliable shipping estimates'],
+        ].map(([Icon, title]: any) => (
+          <div key={title} className="bg-white rounded-2xl p-4 border border-[#8B4513]/10 shadow-sm">
+            <Icon size={21} className="text-[#4CAF50] mb-2" />
+            <h3 className="font-bold text-[#24160c] text-sm">{title}</h3>
+            <p className="text-xs text-[#7b6a58] mt-1 leading-5">Built for daily snacking, family gifting and repeat ordering.</p>
           </div>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input className="rounded-full px-4 py-2 text-[#24160c] min-w-0 sm:min-w-[240px] outline-none text-sm" placeholder="Email address" type="email" />
-            <button className="rounded-full bg-[#D4A017] text-[#24160c] font-bold px-5 py-2 text-sm">Subscribe</button>
-          </div>
-        </div>
+        ))}
       </section>
+
+      <AppFooter />
     </div>
   );
 }

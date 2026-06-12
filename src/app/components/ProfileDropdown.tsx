@@ -23,7 +23,7 @@ const menuItems: MenuItem[] = [
   { label: 'Coupons', icon: Tag, path: '/coupons' },
   { label: 'Saved Cards', icon: CreditCard, path: '/saved-cards' },
   { label: 'Saved Addresses', icon: MapPin, path: '/addresses' },
-  { label: 'Edit Profile', icon: UserCheck, path: '/profile/edit' },
+  { label: 'Edit Profile', icon: UserCheck, path: '/profile' },
 ];
 
 export function ProfileDropdown() {

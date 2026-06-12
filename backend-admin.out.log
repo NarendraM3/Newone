@@ -1,0 +1,8 @@
+
+> retail-shop-backend@1.0.0 start
+> node src/index.js
+
+DATABASE_URL loaded: true
+Connecting to PostgreSQL...
+Starting server...
+PostgreSQL connected successfully

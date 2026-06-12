@@ -4,19 +4,22 @@ import { wishlistService } from '../services/wishlistService';
 
 interface User {
   _id: string;
+  id?: string;
   name: string;
   email: string;
   phone?: string;
+  mobileNumber?: string;
   avatar?: string;
-  role: 'user' | 'admin';
+  role: 'customer' | 'admin';
   wishlist: string[];
+  createdAt?: string;
 }
 
 interface AuthContextType {
   user: User | null;
   token: string | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<any>;
   register: (name: string, email: string, password: string, phone?: string) => Promise<void>;
   logout: () => void;
   updateUser: (data: Partial<User>) => void;
@@ -25,7 +28,15 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<User | null>(() => {
+    try {
+      const stored = localStorage.getItem('user');
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      localStorage.removeItem('user');
+      return null;
+    }
+  });
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
   const [isLoading, setIsLoading] = useState(true);
 
@@ -55,11 +66,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsLoading(true);
     authService.getProfile()
       .then(res => {
-        setUser(res.data);
+        const profile = res.data?.user || res.data;
+        setUser(profile);
+        localStorage.setItem('user', JSON.stringify(profile));
         syncWishlistFromServer();
       })
       .catch(() => {
         localStorage.removeItem('token');
+        localStorage.removeItem('refreshToken');
         localStorage.removeItem('user');
         setToken(null);
       })
@@ -67,6 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const handleLogout = () => {
       localStorage.removeItem('token');
+      localStorage.removeItem('refreshToken');
       localStorage.removeItem('user');
       setToken(null);
       setUser(null);
@@ -77,31 +92,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const res = await authService.login({ email, password });
-    const { token: newToken, user: userData } = res.data;
+    const { token: newToken, refreshToken, user: userData } = res.data;
     localStorage.setItem('token', newToken);
+    if (refreshToken) {
+      localStorage.setItem('refreshToken', refreshToken);
+    }
+    localStorage.setItem('user', JSON.stringify(userData));
     setUser(userData);
     setToken(newToken);
     syncWishlistFromServer();
+    return res.data;
   }, [syncWishlistFromServer]);
 
   const register = useCallback(async (name: string, email: string, password: string, phone?: string) => {
     const res = await authService.register({ name, email, password, phone });
-    const { token: newToken, user: userData } = res.data;
+    const { token: newToken, refreshToken, user: userData } = res.data;
     localStorage.setItem('token', newToken);
+    if (refreshToken) {
+      localStorage.setItem('refreshToken', refreshToken);
+    }
+    localStorage.setItem('user', JSON.stringify(userData));
     setUser(userData);
     setToken(newToken);
     syncWishlistFromServer();
   }, [syncWishlistFromServer]);
 
   const logout = useCallback(() => {
+    authService.logout().catch(() => {});
     localStorage.removeItem('token');
+    localStorage.removeItem('refreshToken');
     localStorage.removeItem('user');
+    localStorage.removeItem('app_cart');
+    localStorage.removeItem('user_wishlist');
     setToken(null);
     setUser(null);
+    window.dispatchEvent(new Event('wishlist-updated'));
   }, []);
 
   const updateUser = useCallback((data: Partial<User>) => {
-    setUser(prev => prev ? { ...prev, ...data } : null);
+    setUser(prev => {
+      if (!prev) return null;
+      const next = { ...prev, ...data };
+      localStorage.setItem('user', JSON.stringify(next));
+      return next;
+    });
   }, []);
 
   return (

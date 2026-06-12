@@ -29,3 +29,7 @@ export function adminOnly(req, res, next) {
   }
   return res.status(403).json({ message: 'Admin access required' });
 }
+
+export async function protectAdmin(req, res, next) {
+  return protect(req, res, () => adminOnly(req, res, next));
+}

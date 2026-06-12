@@ -2,6 +2,9 @@ import pool from '../config/db.js';
 
 function rowToProduct(row) {
   if (!row) return null;
+  const stock = Number(row.stock || 0);
+  const lowStockThreshold = Number(process.env.LOW_STOCK_THRESHOLD || 5);
+  const stockStatus = stock <= 0 ? 'out_of_stock' : stock <= lowStockThreshold ? 'low_stock' : 'in_stock';
   return {
     _id: row.id,
     id: row.id,
@@ -12,10 +15,16 @@ function rowToProduct(row) {
     images: row.images || [],
     category: row.category_id ? { _id: row.category_id, name: row.category_name || '' } : null,
     categoryId: row.category_id,
-    stock: row.stock,
+    stock,
+    stockQuantity: stock,
+    stockStatus,
     rating: parseFloat(row.rating),
     reviewsCount: row.reviews_count,
+    featured: Boolean(row.featured),
     discount: row.discount,
+    discountPrice: row.original_price ? parseFloat(row.original_price) : null,
+    weight: row.weight || '',
+    status: row.is_active ? 'active' : 'inactive',
     isActive: row.is_active,
     colors: row.colors || [],
     sizes: row.sizes || [],
@@ -85,6 +94,8 @@ export async function find(filter = {}) {
 
 export async function findAll(filter = {}, sort = {}, skip = 0, limit = 20) {
   const { sql: whereSql, values } = await find(filter);
+  const andIndex = whereSql.indexOf('AND');
+  const conditionsSql = andIndex === -1 ? '' : ` ${whereSql.substring(andIndex)}`;
 
   let orderBy = 'ORDER BY p.created_at DESC';
   if (sort.price === 1) orderBy = 'ORDER BY p.price ASC';
@@ -93,13 +104,13 @@ export async function findAll(filter = {}, sort = {}, skip = 0, limit = 20) {
   else if (sort.createdAt === -1) orderBy = 'ORDER BY p.created_at DESC';
 
   const countResult = await pool.query(
-    `SELECT COUNT(*) FROM products p WHERE 1=1${whereSql.substring(whereSql.indexOf('AND'))}`,
+    `SELECT COUNT(*) FROM products p WHERE 1=1${conditionsSql}`,
     values
   );
   const total = parseInt(countResult.rows[0].count, 10);
 
   const { rows } = await pool.query(
-    `SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE 1=1${whereSql.substring(whereSql.indexOf('AND'))} ${orderBy} OFFSET $${values.length + 1} LIMIT $${values.length + 2}`,
+    `SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE 1=1${conditionsSql} ${orderBy} OFFSET $${values.length + 1} LIMIT $${values.length + 2}`,
     [...values, skip, limit]
   );
 
@@ -118,12 +129,28 @@ export async function findById(id) {
 }
 
 export async function create(data) {
-  const { name, description, price, originalPrice, images, category, stock, rating, reviewsCount, discount, tags, colors, sizes } = data;
+  const name = String(data.name || '').trim();
+  const description = String(data.description || '');
+  const price = Number(data.price) || 0;
+  const originalPrice = data.originalPrice != null && data.originalPrice !== '' ? Number(data.originalPrice) : null;
+  const images = Array.isArray(data.images) ? data.images : (data.image ? [data.image] : []);
+  const category = data.category != null ? Number(data.category) : null;
+  const stock = Number(data.stock ?? data.stockQuantity ?? 0);
+  const rating = Number(data.rating ?? 0);
+  const reviewsCount = Number(data.reviewsCount ?? 0);
+  const featured = Boolean(data.featured);
+  const discount = data.discount ? String(data.discount) : null;
+  const weight = String(data.weight || '');
+  const active = data.status ? data.status === 'active' : data.isActive !== false;
+  const tags = Array.isArray(data.tags) ? data.tags : [];
+  const colors = Array.isArray(data.colors) ? data.colors : [];
+  const sizes = Array.isArray(data.sizes) ? data.sizes : [];
+
   const { rows } = await pool.query(
-    `INSERT INTO products (name, description, price, original_price, images, category_id, stock, rating, reviews_count, discount, tags, colors, sizes)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+    `INSERT INTO products (name, description, price, original_price, images, category_id, stock, rating, reviews_count, featured, discount, weight, is_active, tags, colors, sizes)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
      RETURNING *`,
-    [name, description, price, originalPrice || null, images || [], category || null, stock || 0, rating || 0, reviewsCount || 0, discount || null, tags || [], JSON.stringify(colors || []), sizes || []]
+    [name, description, price, originalPrice, images, category, stock, rating, reviewsCount, featured, discount, weight, active, tags, JSON.stringify(colors), sizes]
   );
   return rowToProduct(rows[0]);
 }
@@ -135,17 +162,23 @@ export async function updateById(id, data) {
 
   const map = {
     name: 'name', description: 'description', price: 'price',
-    originalPrice: 'original_price', images: 'images', category: 'category_id',
+    originalPrice: 'original_price', discountPrice: 'original_price', images: 'images', category: 'category_id',
     stock: 'stock', rating: 'rating', reviewsCount: 'reviews_count',
-    discount: 'discount', tags: 'tags', isActive: 'is_active',
+    stockQuantity: 'stock', featured: 'featured', discount: 'discount', weight: 'weight', tags: 'tags', isActive: 'is_active',
+    colors: 'colors', sizes: 'sizes',
   };
 
   for (const [key, value] of Object.entries(data)) {
     const col = map[key];
-    if (col && value !== undefined) {
+    if (col && value !== undefined && value !== null && value !== '') {
+      const normalized = key === 'category' ? Number(value) : value;
       fields.push(`${col} = $${idx++}`);
-      values.push(key === 'colors' || key === 'sizes' ? JSON.stringify(value) : value);
+      values.push(key === 'colors' || key === 'sizes' ? JSON.stringify(value) : normalized);
     }
+  }
+  if (data.status !== undefined) {
+    fields.push(`is_active = $${idx++}`);
+    values.push(data.status === 'active');
   }
 
   if (fields.length === 0) return findById(id);
@@ -162,8 +195,10 @@ export async function updateById(id, data) {
 
 export async function countDocuments(filter = {}) {
   const { sql: whereSql, values } = await find(filter);
+  const andIndex = whereSql.indexOf('AND');
+  const conditionsSql = andIndex === -1 ? '' : ` ${whereSql.substring(andIndex)}`;
   const { rows } = await pool.query(
-    `SELECT COUNT(*) FROM products p WHERE 1=1${whereSql.substring(whereSql.indexOf('AND'))}`,
+    `SELECT COUNT(*) FROM products p WHERE 1=1${conditionsSql}`,
     values
   );
   return parseInt(rows[0].count, 10);
