@@ -1,12 +1,12 @@
-import { useMemo, useRef, useState, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ArrowLeft, CheckCircle2, Heart, Minus, Plus, ShieldCheck, ShoppingBag, Star, Truck } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn, normalizeProduct } from '../lib/utils';
-import { products } from '../data/mock';
 import { ProductCard } from '../components/ProductCard';
 import { useCart } from '../contexts/CartContext';
 import { recentlyViewedService } from '../services/recentlyViewedService';
+import { useProduct, useCatalog } from '../hooks/useCatalog';
 
 const formatINR = (value: number) => `₹${Math.round(value).toLocaleString('en-IN')}`;
 
@@ -14,25 +14,49 @@ export function ProductDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { addToCart } = useCart();
-  const product = normalizeProduct(products.find((item) => item.id === id) || products[0]);
-  const [activeImage, setActiveImage] = useState(product.image);
+  const { product: rawProduct, loading } = useProduct(id);
+  const { products: allProducts } = useCatalog();
+  const product = normalizeProduct(rawProduct);
+  const [activeImage, setActiveImage] = useState('');
   const [mainImgError, setMainImgError] = useState(false);
   const [thumbErrors, setThumbErrors] = useState<Set<string>>(new Set());
   const mainImgRef = useRef<HTMLImageElement>(null);
-  const [selectedWeight, setSelectedWeight] = useState(product.weight || '500g');
+  const [selectedWeight, setSelectedWeight] = useState('');
   const [quantity, setQuantity] = useState(1);
-  const [isWishlist, setIsWishlist] = useState(() => {
-    const saved = localStorage.getItem('user_wishlist');
-    const wishlist = saved ? JSON.parse(saved) : [];
-    return wishlist.some((p: any) => (p.id || p._id) === product.id);
-  });
+  const [isWishlist, setIsWishlist] = useState(false);
 
-  const related = useMemo(() => products.filter((item) => item.categoryId === product.categoryId && item.id !== product.id).slice(0, 4), [product]);
-  const boughtTogether = useMemo(() => products.filter((item) => item.id !== product.id).slice(0, 3), [product]);
+  useEffect(() => {
+    if (product) {
+      setActiveImage(product.image || '');
+      setSelectedWeight(product.weight || '500g');
+      try {
+        const saved = localStorage.getItem('user_wishlist');
+        const wishlist = saved ? JSON.parse(saved) : [];
+        setIsWishlist(Array.isArray(wishlist) && wishlist.some((p: any) => (p.id || p._id) === product.id));
+      } catch {
+        setIsWishlist(false);
+      }
+    }
+  }, [product]);
+
+  const related = useMemo(
+    () => allProducts.filter((item) => item.categoryId === product?.categoryId && item.id !== product?.id).slice(0, 4),
+    [allProducts, product]
+  );
+  const boughtTogether = useMemo(
+    () => allProducts.filter((item) => item.id !== product?.id).slice(0, 3),
+    [allProducts, product]
+  );
 
   const toggleWishlist = () => {
-    const saved = localStorage.getItem('user_wishlist');
-    let wishlist = saved ? JSON.parse(saved) : [];
+    let wishlist: any[] = [];
+    try {
+      const saved = localStorage.getItem('user_wishlist');
+      wishlist = saved ? JSON.parse(saved) : [];
+      if (!Array.isArray(wishlist)) wishlist = [];
+    } catch {
+      wishlist = [];
+    }
     wishlist = isWishlist ? wishlist.filter((p: any) => (p.id || p._id) !== product.id) : [...wishlist, product];
     localStorage.setItem('user_wishlist', JSON.stringify(wishlist));
     setIsWishlist(!isWishlist);
@@ -41,14 +65,11 @@ export function ProductDetails() {
   };
 
   const addProductToCart = async () => {
-    console.log('[Cart Debug] ProductDetails addProductToCart:', { id: product.id, quantity, selectedWeight });
     try {
       await addToCart(product.id, { ...product, weight: selectedWeight }, quantity);
       recentlyViewedService.add(product);
       toast.success(`${quantity} item${quantity > 1 ? 's' : ''} added to cart`);
-      console.log('[Cart Debug] ProductDetails addProductToCart successful');
     } catch (err: any) {
-      console.error('[Cart Debug] ProductDetails addProductToCart failed:', err);
       if (err?.message === 'LOGIN_REQUIRED') {
         toast.error('Please login to add items to cart');
         navigate('/login');
@@ -57,6 +78,25 @@ export function ProductDetails() {
       }
     }
   };
+
+  if (loading) {
+    return (
+      <div className="bg-[#FFFDF7] min-h-screen flex items-center justify-center">
+        <div className="w-9 h-9 border-4 border-[#8B4513] border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!product) {
+    return (
+      <div className="bg-[#FFFDF7] min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-2xl font-black text-[#24160c]">Product not found</h2>
+          <button onClick={() => navigate('/home')} className="mt-4 text-[#8B4513] font-bold">Go to Home</button>
+        </div>
+      </div>
+    );
+  }
 
   const totalBoughtTogether = boughtTogether.reduce((sum, item) => sum + item.price, product.price);
 
@@ -166,14 +206,14 @@ export function ProductDetails() {
 
         <section className="grid lg:grid-cols-3 gap-4 py-10">
           {[
-            ['Nutritional Information', product.nutrition],
-            ['Benefits', product.benefits],
-            ['Storage Instructions', [product.storage]],
-          ].map(([title, list]: any) => (
-            <div key={title} className="bg-white rounded-2xl border border-[#8B4513]/8 p-5 shadow-sm">
-              <h2 className="text-base font-extrabold mb-3">{title}</h2>
+            ['Nutritional Information', product.nutrition || []],
+            ['Benefits', product.benefits || []],
+            ['Storage Instructions', product.storage ? [product.storage] : []],
+          ].filter(([, list]) => Array.isArray(list) && list.length > 0).map(([title, list]: any) => (
+            <div key={title as string} className="bg-white rounded-2xl border border-[#8B4513]/8 p-5 shadow-sm">
+              <h2 className="text-base font-extrabold mb-3">{title as string}</h2>
               <div className="space-y-2">
-                {list.map((item: string) => (
+                {(list as string[]).map((item: string) => (
                   <div key={item} className="flex items-start gap-2 text-xs text-[#5c3a22]">
                     <CheckCircle2 size={14} className="text-[#4CAF50] mt-0.5 shrink-0" />
                     <span>{item}</span>

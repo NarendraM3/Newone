@@ -42,6 +42,10 @@ function rowToOrder(row) {
       estimatedDelivery: row.courier_estimated_delivery,
     },
     notes: row.notes,
+    deliveryInstructions: row.delivery_instructions || '',
+    promoCode: row.promo_code || null,
+    discountAmount: parseFloat(row.discount_amount || 0),
+    paymentDate: row.payment_date || null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -58,14 +62,20 @@ export async function findById(id) {
 }
 
 async function getOrderItems(orderId) {
-  const { rows } = await pool.query('SELECT * FROM order_items WHERE order_id = $1', [orderId]);
+  const { rows } = await pool.query(`
+    SELECT oi.*, p.weight as product_weight
+    FROM order_items oi
+    LEFT JOIN products p ON p.id = oi.product_id
+    WHERE oi.order_id = $1
+  `, [orderId]);
   return rows.map(r => ({
     _id: r.id,
-    product: r.product_id ? { _id: r.product_id } : null,
+    product: r.product_id ? { _id: r.product_id, weight: r.product_weight } : null,
     name: r.name,
     price: parseFloat(r.price),
     quantity: r.quantity,
     image: r.image,
+    weight: r.product_weight || '',
   }));
 }
 
@@ -81,7 +91,8 @@ async function getTracking(orderId) {
 
 export async function find(filter = {}, page = 1, limit = 10) {
   let sql = `
-    SELECT o.*, u.name as user_name, u.email as user_email, u.phone as user_phone
+    SELECT o.*, u.name as user_name, u.email as user_email, u.phone as user_phone,
+      (SELECT created_at FROM order_tracking WHERE order_id = o.id AND status = 'confirmed' LIMIT 1) as payment_date
     FROM orders o
     LEFT JOIN users u ON u.id = o.user_id
     WHERE 1=1
@@ -146,8 +157,8 @@ export async function create(data) {
 
   const { rows: [orderRow] } = await pool.query(
     `INSERT INTO orders (user_id, payment_method, payment_status, razorpay_order_id, razorpay_payment_id, razorpay_signature, subtotal, tax, shipping_cost, total, status,
-      shipping_name, shipping_phone, shipping_address_line1, shipping_address_line2, shipping_city, shipping_state, shipping_pincode, shipping_landmark, notes)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
+      shipping_name, shipping_phone, shipping_address_line1, shipping_address_line2, shipping_city, shipping_state, shipping_pincode, shipping_landmark, notes, delivery_instructions, promo_code, discount_amount)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
      RETURNING *`,
     [
       user, paymentMethod, paymentDetails?.status || 'pending', paymentDetails?.razorpayOrderId || null,
@@ -157,6 +168,9 @@ export async function create(data) {
       shippingAddress?.addressLine1, shippingAddress?.addressLine2 || '',
       shippingAddress?.city, shippingAddress?.state, shippingAddress?.pincode, shippingAddress?.landmark || '',
       notes || null,
+      data.deliveryInstructions || '',
+      data.promoCode || null,
+      data.discountAmount || 0,
     ]
   );
 

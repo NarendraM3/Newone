@@ -3,7 +3,61 @@ import crypto from 'crypto';
 import * as Order from '../models/Order.js';
 import * as Cart from '../models/Cart.js';
 import * as Product from '../models/Product.js';
+import * as DeliveryPincode from '../models/DeliveryPincode.js';
 import { createShipment } from '../services/shippingPartner.js';
+import pool from '../config/db.js';
+
+export async function validatePromoCode(req, res, next) {
+  try {
+    const { code, subtotal } = req.body;
+    if (!code) {
+      return res.status(400).json({ message: 'Promo code is required' });
+    }
+
+    const { rows } = await pool.query(
+      `SELECT * FROM promo_codes WHERE code = $1 AND is_active = true AND (expires_at IS NULL OR expires_at > CURRENT_TIMESTAMP)`,
+      [code.toUpperCase()]
+    );
+
+    if (rows.length === 0) {
+      return res.status(400).json({ message: 'Invalid or expired promo code' });
+    }
+
+    const promo = rows[0];
+
+    if (promo.usage_limit > 0 && promo.used_count >= promo.usage_limit) {
+      return res.status(400).json({ message: 'Promo code usage limit exhausted' });
+    }
+
+    const orderAmount = Number(subtotal) || 0;
+    if (orderAmount < Number(promo.min_order_amount)) {
+      return res.status(400).json({
+        message: `Minimum order amount of ₹${Number(promo.min_order_amount)} required for this code`,
+      });
+    }
+
+    let discount = 0;
+    if (promo.discount_type === 'percentage') {
+      discount = Math.round((orderAmount * Number(promo.discount_value)) / 100);
+      if (promo.max_discount_amount) {
+        discount = Math.min(discount, Number(promo.max_discount_amount));
+      }
+    } else {
+      discount = Number(promo.discount_value);
+    }
+
+    res.json({
+      valid: true,
+      code: promo.code,
+      discountType: promo.discount_type,
+      discountValue: Number(promo.discount_value),
+      discount,
+      message: `Promo code applied! You save ₹${discount}`,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
 
 function getRazorpay() {
   if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
@@ -15,31 +69,51 @@ function getRazorpay() {
   });
 }
 
+export async function getPaymentConfig(req, res, next) {
+  try {
+    res.json({
+      razorpayKeyId: process.env.RAZORPAY_KEY_ID || '',
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function createRazorpayOrder(req, res, next) {
   try {
-    const { amount } = req.body;
-
-    if (!amount || amount <= 0) {
-      return res.status(400).json({ message: 'Invalid amount' });
-    }
-
     const rzp = getRazorpay();
     if (!rzp) {
       return res.status(400).json({ message: 'Razorpay not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in .env' });
     }
 
+    const cart = await Cart.findByUser(req.user.id);
+    if (!cart || cart.items.length === 0) {
+      return res.status(400).json({ message: 'Cart is empty' });
+    }
+
+    const subtotal = cart.items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+    const tax = Math.round(subtotal * 0.08 * 100) / 100;
+    const shippingCost = subtotal >= 500 ? 0 : 40;
+    const total = Math.round((subtotal + tax + shippingCost) * 100) / 100;
+
     const razorpayOrder = await rzp.orders.create({
-      amount: Math.round(amount * 100),
+      amount: Math.round(total * 100),
       currency: 'INR',
       receipt: `receipt_${Date.now()}`,
     });
 
-    console.log(`Razorpay order created: ${razorpayOrder.id} for ₹${(razorpayOrder.amount / 100).toFixed(2)}`);
+    await pool.query(
+      `INSERT INTO payment_attempts (user_id, razorpay_order_id, status, amount)
+       VALUES ($1, $2, $3, $4)`,
+      [req.user.id, razorpayOrder.id, 'created', total]
+    );
 
     res.json({
+      orderId: razorpayOrder.id,
       id: razorpayOrder.id,
       amount: razorpayOrder.amount,
       currency: razorpayOrder.currency,
+      key: process.env.RAZORPAY_KEY_ID,
       razorpayKeyId: process.env.RAZORPAY_KEY_ID,
     });
   } catch (error) {
@@ -50,36 +124,83 @@ export async function createRazorpayOrder(req, res, next) {
   }
 }
 
+export async function recordPaymentStatus(req, res, next) {
+  try {
+    const { razorpayOrderId, razorpayPaymentId, status, amount, reason } = req.body;
+    if (!razorpayOrderId || !['failed', 'cancelled'].includes(status)) {
+      return res.status(400).json({ message: 'Invalid payment status payload' });
+    }
+
+    await pool.query(
+      `INSERT INTO payment_attempts (user_id, razorpay_order_id, razorpay_payment_id, status, amount, reason)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [req.user.id, razorpayOrderId, razorpayPaymentId || null, status, Number(amount || 0), reason || '']
+    );
+
+    await pool.query(
+      `UPDATE orders
+       SET payment_status = $1, updated_at = CURRENT_TIMESTAMP
+       WHERE user_id = $2 AND razorpay_order_id = $3 AND payment_status = 'pending'`,
+      [status === 'failed' ? 'failed' : 'pending', req.user.id, razorpayOrderId]
+    );
+
+    res.json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function verifyAndCreateOrder(req, res, next) {
   try {
     const {
       razorpayOrderId,
       razorpayPaymentId,
       razorpaySignature,
+      razorpay_order_id,
+      razorpay_payment_id,
+      razorpay_signature,
       shippingAddress,
+      paymentMethod,
       notes,
+      deliveryInstructions,
+      promoCode,
+      discountAmount,
     } = req.body;
+    const verifiedOrderId = razorpayOrderId || razorpay_order_id;
+    const verifiedPaymentId = razorpayPaymentId || razorpay_payment_id;
+    const verifiedSignature = razorpaySignature || razorpay_signature;
 
     if (!process.env.RAZORPAY_KEY_SECRET) {
       return res.status(400).json({ message: 'Razorpay not configured. Set RAZORPAY_KEY_SECRET in .env' });
     }
 
-    const body = razorpayOrderId + '|' + razorpayPaymentId;
+    if (!verifiedOrderId || !verifiedPaymentId || !verifiedSignature) {
+      return res.status(400).json({ message: 'Missing Razorpay payment details' });
+    }
+
+    const body = verifiedOrderId + '|' + verifiedPaymentId;
     const expectedSignature = crypto
       .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
       .update(body)
       .digest('hex');
 
-    if (expectedSignature !== razorpaySignature) {
-      console.error('Payment signature mismatch', { expected: expectedSignature, received: razorpaySignature });
+    if (expectedSignature !== verifiedSignature) {
+      console.error('Payment signature mismatch', { expected: expectedSignature, received: verifiedSignature });
       return res.status(400).json({ message: 'Payment verification failed' });
     }
 
-    console.log(`Payment verified: ${razorpayPaymentId} for order ${razorpayOrderId}`);
+    console.log(`Payment verified: ${verifiedPaymentId} for order ${verifiedOrderId}`);
 
     const cart = await Cart.findByUser(req.user.id);
     if (!cart || cart.items.length === 0) {
       return res.status(400).json({ message: 'Cart is empty' });
+    }
+
+    if (shippingAddress?.pincode) {
+      const pincodeRecord = await DeliveryPincode.checkPincode(shippingAddress.pincode);
+      if (!pincodeRecord) {
+        return res.status(400).json({ message: 'Delivery not available to this pincode' });
+      }
     }
 
     const items = cart.items.map(item => ({
@@ -91,28 +212,32 @@ export async function verifyAndCreateOrder(req, res, next) {
     }));
 
     const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    const tax = Math.round(subtotal * 0.05 * 100) / 100;
-    const shippingCost = subtotal >= 999 ? 0 : 79;
+    const tax = Math.round(subtotal * 0.08 * 100) / 100;
+    const shippingCost = subtotal >= 500 ? 0 : 40;
     const total = Math.round((subtotal + tax + shippingCost) * 100) / 100;
 
     console.log(`Creating order for user ${req.user.id}: subtotal=${subtotal}, tax=${tax}, shipping=${shippingCost}, total=${total}`);
 
+    const actualMethod = paymentMethod || 'razorpay';
     const order = await Order.create({
       user: req.user.id,
       items,
       shippingAddress,
-      paymentMethod: 'razorpay',
+      paymentMethod: actualMethod,
       paymentDetails: {
         status: 'paid',
-        razorpayOrderId,
-        razorpayPaymentId,
-        razorpaySignature,
+        razorpayOrderId: verifiedOrderId,
+        razorpayPaymentId: verifiedPaymentId,
+        razorpaySignature: verifiedSignature,
       },
       subtotal,
       tax,
       shippingCost,
       total,
       status: 'confirmed',
+      deliveryInstructions: deliveryInstructions || '',
+      promoCode: promoCode || null,
+      discountAmount: discountAmount || 0,
       tracking: [{
         status: 'placed',
         label: 'Order Placed',

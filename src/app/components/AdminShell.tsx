@@ -4,11 +4,15 @@ import {
   BarChart3,
   Bell,
   Boxes,
+  Image,
   LayoutDashboard,
   LogOut,
   Menu,
   Package,
   ReceiptText,
+  Settings,
+  Star,
+  Tags,
   Users,
   X,
 } from 'lucide-react';
@@ -18,11 +22,15 @@ import { useAuth } from '../contexts/AuthContext';
 const navItems = [
   { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/admin/products', label: 'Products', icon: Package },
+  { to: '/admin/popular-products', label: 'Popular', icon: Star },
   { to: '/admin/orders', label: 'Orders', icon: ReceiptText },
+  { to: '/admin/categories', label: 'Categories', icon: Tags },
   { to: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
+  { to: '/admin/banners', label: 'Banners', icon: Image },
   { to: '/admin/inventory', label: 'Inventory', icon: Boxes },
   { to: '/admin/customers', label: 'Customers', icon: Users },
   { to: '/admin/notifications', label: 'Notifications', icon: Bell },
+  { to: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 
 function NavContent({ onNavigate }: { onNavigate?: () => void }) {

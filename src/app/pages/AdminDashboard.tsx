@@ -173,7 +173,7 @@ export function AdminDashboard() {
               {[
                 [Plus, 'Add Product', '/admin/products'],
                 [ReceiptText, 'Manage Orders', '/admin/orders'],
-                [Tags, 'Manage Categories', '/admin/inventory'],
+                [Tags, 'Manage Categories', '/admin/categories'],
               ].map(([Icon, label, to]: any) => (
                 <button key={label} onClick={() => navigate(to)} className="min-h-12 rounded-full bg-[#8B4513] text-white font-black flex items-center justify-center gap-2 shadow-lg shadow-[#8B4513]/20">
                   <Icon size={18} />

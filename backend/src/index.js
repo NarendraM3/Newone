@@ -14,9 +14,11 @@ import shippingRoutes from './routes/shipping.js';
 import adminRoutes from './routes/admin.js';
 import geocodingRoutes from './routes/geocoding.js';
 import wishlistRoutes from './routes/wishlist.js';
+import bannerRoutes from './routes/banners.js';
 import reviewRoutes from './routes/reviews.js';
 import paymentRoutes from './routes/payment.js';
 import profileRoutes from './routes/profile.js';
+import pincodeRoutes from './routes/pincode.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { rateLimit, sanitizeBody, securityHeaders } from './middleware/security.js';
 
@@ -97,8 +99,11 @@ app.use('/api/shipping', shippingRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/geocode', geocodingRoutes);
 app.use('/api/wishlist', wishlistRoutes);
+app.use('/api/banners', bannerRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/payment', paymentRoutes);
+app.use('/api/payments', paymentRoutes);
+app.use('/api/pincodes', pincodeRoutes);
 
 /* ===========================
    ERROR HANDLER

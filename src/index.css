@@ -37,3 +37,13 @@
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* Mobile-optimized base styles */
+@media (max-width: 640px) {
+  html { font-size: 15px; }
+  .container { padding-left: 12px; padding-right: 12px; }
+}
+
+/* Prevent text overflow everywhere */
+* { word-break: break-word; }
+img { max-width: 100%; display: block; }

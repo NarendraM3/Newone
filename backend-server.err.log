@@ -1,9 +1,111 @@
-Uncaught exception: Error: listen EADDRINUSE: address already in use :::5000
+Failed to create tables: foreign key constraint "payment_attempts_user_id_fkey" cannot be implemented
+Failed to start server: error: foreign key constraint "payment_attempts_user_id_fkey" cannot be implemented
+    at C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\pg\lib\client.js:646:17
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async initDb (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/config/initDb.js:234:5)
+    at async start (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/index.js:129:5) {
+  length: 277,
+  severity: 'ERROR',
+  code: '42804',
+  detail: 'Key columns "user_id" of the referencing table and "id" of the referenced table are of incompatible types: uuid and integer.',
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'tablecmds.c',
+  line: '10439',
+  routine: 'ATAddForeignKeyConstraint'
+}
+Razorpay order creation failed: undefined
+Razorpay status: 401
+Razorpay error: {"code":"BAD_REQUEST_ERROR","description":"Authentication failed"}
+========================================
+ERROR: undefined
+URL: POST /api/payment/create-order
+BODY: {
+  "amount": 604,
+  "userId": 4,
+  "cartTotal": 604
+}
+STATUS: 401
+========================================
+Razorpay order creation failed: undefined
+Razorpay status: 401
+Razorpay error: {"code":"BAD_REQUEST_ERROR","description":"Authentication failed"}
+========================================
+ERROR: undefined
+URL: POST /api/payment/create-order
+BODY: {
+  "amount": 604,
+  "userId": 4,
+  "cartTotal": 604
+}
+STATUS: 401
+========================================
+Razorpay order creation failed: undefined
+Razorpay status: 401
+Razorpay error: {"description":"Authentication failed","code":"BAD_REQUEST_ERROR"}
+========================================
+ERROR: undefined
+URL: POST /api/payment/create-order
+BODY: {
+  "amount": 662,
+  "userId": 4,
+  "cartTotal": 662
+}
+STATUS: 401
+========================================
+Razorpay order creation failed: undefined
+Razorpay status: 401
+Razorpay error: {"description":"Authentication failed","code":"BAD_REQUEST_ERROR"}
+========================================
+ERROR: undefined
+URL: POST /api/payment/create-order
+BODY: {
+  "amount": 662,
+  "userId": 4,
+  "cartTotal": 662
+}
+STATUS: 401
+========================================
+Razorpay order creation failed: undefined
+Razorpay status: 401
+Razorpay error: {"code":"BAD_REQUEST_ERROR","description":"Authentication failed"}
+========================================
+ERROR: undefined
+URL: POST /api/payment/create-order
+BODY: {
+  "amount": 662,
+  "userId": 4,
+  "cartTotal": 662
+}
+STATUS: 401
+========================================
+Razorpay order creation failed: undefined
+Razorpay status: 401
+Razorpay error: {"description":"Authentication failed","code":"BAD_REQUEST_ERROR"}
+========================================
+ERROR: undefined
+URL: POST /api/payment/create-order
+BODY: {
+  "amount": 662,
+  "userId": 4,
+  "cartTotal": 662
+}
+STATUS: 401
+========================================
+Uncaught Exception: Error: listen EADDRINUSE: address already in use :::5000
     at Server.setupListenHandle [as _listen2] (node:net:2008:16)
     at listenInCluster (node:net:2065:12)
     at Server.listen (node:net:2170:7)
     at app.listen (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\express\lib\application.js:635:24)
-    at start (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/index.js:65:9)
+    at start (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/index.js:131:9)
     at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
   code: 'EADDRINUSE',
   errno: -4091,
@@ -11,3 +113,114 @@ Uncaught exception: Error: listen EADDRINUSE: address already in use :::5000
   address: '::',
   port: 5000
 }
+Uncaught Exception: Error: listen EADDRINUSE: address already in use :::5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at Server.listen (node:net:2170:7)
+    at app.listen (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\express\lib\application.js:635:24)
+    at start (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/index.js:131:9)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '::',
+  port: 5000
+}
+Uncaught Exception: Error: listen EADDRINUSE: address already in use :::5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at Server.listen (node:net:2170:7)
+    at app.listen (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\express\lib\application.js:635:24)
+    at start (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/index.js:131:9)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '::',
+  port: 5000
+}
+Uncaught Exception: Error: listen EADDRINUSE: address already in use :::5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at Server.listen (node:net:2170:7)
+    at app.listen (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\express\lib\application.js:635:24)
+    at start (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/index.js:131:9)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '::',
+  port: 5000
+}
+Razorpay order creation failed: undefined
+Razorpay status: 401
+Razorpay error: {"code":"BAD_REQUEST_ERROR","description":"Authentication failed"}
+========================================
+ERROR: undefined
+URL: POST /api/payment/create-order
+BODY: {
+  "amount": 662,
+  "userId": 4,
+  "cartTotal": 662
+}
+STATUS: 401
+========================================
+Razorpay order creation failed: undefined
+Razorpay status: 401
+Razorpay error: {"description":"Authentication failed","code":"BAD_REQUEST_ERROR"}
+========================================
+ERROR: undefined
+URL: POST /api/payment/create-order
+BODY: {
+  "amount": 662,
+  "userId": 4,
+  "cartTotal": 662
+}
+STATUS: 401
+========================================
+========================================
+ERROR: column "orders.created_at" must appear in the GROUP BY clause or be used in an aggregate function
+URL: GET /api/admin/analytics/revenue
+BODY: {}
+STACK: error: column "orders.created_at" must appear in the GROUP BY clause or be used in an aggregate function
+    at C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async salesSeries (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/controllers/adminController.js:440:20)
+    at async Promise.all (index 0)
+    at async getRevenueAnalytics (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/controllers/adminController.js:405:67)
+CODE: 42803
+========================================
+========================================
+ERROR: column "orders.created_at" must appear in the GROUP BY clause or be used in an aggregate function
+URL: GET /api/admin/analytics/revenue
+BODY: {}
+STACK: error: column "orders.created_at" must appear in the GROUP BY clause or be used in an aggregate function
+    at C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async salesSeries (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/controllers/adminController.js:440:20)
+    at async Promise.all (index 0)
+    at async getRevenueAnalytics (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/controllers/adminController.js:405:67)
+CODE: 42803
+========================================
+========================================
+ERROR: column "display_order" does not exist
+URL: GET /api/categories
+BODY: {}
+STACK: error: column "display_order" does not exist
+    at C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async Module.findAll (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/models/Category.js:37:20)
+    at async getCategories (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/controllers/categoryController.js:6:24)
+CODE: 42703
+========================================
+========================================
+ERROR: column "display_order" does not exist
+URL: GET /api/categories
+BODY: {}
+STACK: error: column "display_order" does not exist
+    at C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async Module.findAll (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/models/Category.js:37:20)
+    at async getCategories (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/controllers/categoryController.js:6:24)
+CODE: 42703
+========================================

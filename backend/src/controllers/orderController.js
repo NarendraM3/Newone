@@ -2,6 +2,7 @@ import Razorpay from 'razorpay';
 import * as Order from '../models/Order.js';
 import * as Cart from '../models/Cart.js';
 import * as Product from '../models/Product.js';
+import * as DeliveryPincode from '../models/DeliveryPincode.js';
 import { createShipment } from '../services/shippingPartner.js';
 import crypto from 'crypto';
 
@@ -17,11 +18,20 @@ function getRazorpay() {
 
 export async function createOrder(req, res, next) {
   try {
-    const { shippingAddress, paymentMethod, notes } = req.body;
+    const { shippingAddress, paymentMethod, notes, deliveryInstructions, promoCode, discountAmount } = req.body;
+
+    console.log("COD Order Request Body:", req.body);
 
     const cart = await Cart.findByUser(req.user.id);
     if (!cart || cart.items.length === 0) {
       return res.status(400).json({ message: 'Cart is empty' });
+    }
+
+    if (shippingAddress?.pincode) {
+      const pincodeRecord = await DeliveryPincode.checkPincode(shippingAddress.pincode);
+      if (!pincodeRecord) {
+        return res.status(400).json({ message: 'Delivery not available to this pincode' });
+      }
     }
 
     const items = cart.items.map(item => ({
@@ -33,14 +43,15 @@ export async function createOrder(req, res, next) {
     }));
 
     const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    const tax = Math.round(subtotal * 0.05 * 100) / 100;
-    const shippingCost = subtotal >= 999 ? 0 : 79;
+    const tax = Math.round(subtotal * 0.08 * 100) / 100;
+    const shippingCost = subtotal >= 500 ? 0 : 40;
     const total = Math.round((subtotal + tax + shippingCost) * 100) / 100;
 
-    console.log(`Order request: user=${req.user.id}, items=${items.length}, subtotal=${subtotal}, tax=${tax}, shipping=${shippingCost}, total=${total}`);
+    const isCod = paymentMethod === 'cod';
+    console.log(`Order request: user=${req.user.id}, items=${items.length}, subtotal=${subtotal}, tax=${tax}, shipping=${shippingCost}, total=${total}, paymentMethod=${paymentMethod}, isCod=${isCod}`);
 
     let razorpayOrder = null;
-    if (paymentMethod === 'razorpay') {
+    if (!isCod) {
       const rzp = getRazorpay();
       if (!rzp) {
         console.error('Razorpay not configured - missing RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET');
@@ -58,6 +69,8 @@ export async function createOrder(req, res, next) {
         if (rzpErr.error) console.error('Razorpay error details:', JSON.stringify(rzpErr.error));
         return res.status(502).json({ message: `Payment gateway error: ${rzpErr.message}. Check your RAZORPAY_KEY_SECRET in .env` });
       }
+    } else {
+      console.log("Processing COD order - skipping Razorpay order creation");
     }
 
     const order = await Order.create({
@@ -66,14 +79,17 @@ export async function createOrder(req, res, next) {
       shippingAddress,
       paymentMethod,
       paymentDetails: {
-        status: paymentMethod === 'cod' ? 'pending' : 'pending',
-        razorpayOrderId: razorpayOrder?.id,
+        status: isCod ? 'pending' : 'pending',
+        razorpayOrderId: razorpayOrder?.id || null,
       },
       subtotal,
       tax,
       shippingCost,
       total,
-      status: paymentMethod === 'cod' ? 'confirmed' : 'pending',
+      status: isCod ? 'placed' : 'pending',
+      deliveryInstructions: deliveryInstructions || '',
+      promoCode: promoCode || null,
+      discountAmount: discountAmount || 0,
       tracking: [{
         status: 'placed',
         label: 'Order Placed',
@@ -82,6 +98,8 @@ export async function createOrder(req, res, next) {
       }],
       notes,
     });
+
+    console.log(`Order created: id=${order.id}, status=${order.status}, paymentMethod=${order.paymentMethod}, paymentStatus=${order.paymentDetails?.status}`);
 
     await Cart.clearByUser(req.user.id);
 
@@ -104,12 +122,15 @@ export async function createOrder(req, res, next) {
       }
     }
 
-    res.status(201).json({
+    console.log(`COD Order Response: status=201, orderId=${order.id}, paymentMethod=${order.paymentMethod}`);
+
+    const response = {
       order,
-      razorpayOrder,
-      razorpayKeyId: process.env.RAZORPAY_KEY_ID,
-    });
+      ...(isCod ? {} : { razorpayOrder, razorpayKeyId: process.env.RAZORPAY_KEY_ID }),
+    };
+    res.status(201).json(response);
   } catch (error) {
+    console.error("COD Order Creation Error:", error.message, error.stack);
     next(error);
   }
 }
@@ -230,6 +251,7 @@ export async function updateOrderStatus(req, res, next) {
     const { status, description } = req.body;
 
     const statusLabels = {
+      placed: 'Order Placed',
       confirmed: 'Order Confirmed',
       processing: 'Processing',
       packed: 'Packed',

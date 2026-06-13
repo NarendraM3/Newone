@@ -3,8 +3,11 @@ import api from './api';
 export const orderService = {
   createOrder: (data: {
     shippingAddress: any;
-    paymentMethod: 'razorpay' | 'cod';
+    paymentMethod: 'cod' | 'upi' | 'credit-card' | 'debit-card' | 'net-banking';
     notes?: string;
+    deliveryInstructions?: string;
+    promoCode?: string;
+    discountAmount?: number;
   }) => api.post('/orders', data),
 
   createRazorpayOrder: (data: { amount: number; userId?: string; cartTotal?: number }) =>
@@ -21,8 +24,25 @@ export const orderService = {
     razorpayPaymentId: string;
     razorpaySignature: string;
     shippingAddress: any;
+    paymentMethod?: string;
     notes?: string;
+    deliveryInstructions?: string;
+    promoCode?: string;
+    discountAmount?: number;
   }) => api.post('/payment/verify', data),
+
+  recordPaymentStatus: (data: {
+    razorpayOrderId: string;
+    razorpayPaymentId?: string;
+    status: 'failed' | 'cancelled';
+    amount?: number;
+    reason?: string;
+  }) => api.post('/payment/status', data),
+
+  getPaymentConfig: () => api.get('/payment/config'),
+
+  validatePromoCode: (code: string, subtotal: number) =>
+    api.post('/payment/validate-promo', { code, subtotal }),
 
   getUserOrders: (params?: { page?: number; limit?: number; status?: string }) =>
     api.get('/orders', { params }),

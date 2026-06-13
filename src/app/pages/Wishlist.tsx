@@ -17,20 +17,20 @@ export function Wishlist() {
 
   return (
     <div className="bg-[#FFFDF7] min-h-full">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <button onClick={() => navigate(-1)} className="inline-flex items-center gap-2 text-sm font-bold text-[#8B4513] mb-6">
-          <ArrowLeft size={18} /> Back
+      <div className="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
+        <button onClick={() => navigate(-1)} className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#8B4513] mb-3 sm:mb-6">
+          <ArrowLeft size={15} /> Back
         </button>
-        <div className="flex items-end justify-between mb-6">
+        <div className="flex items-end justify-between mb-3 sm:mb-6">
           <div>
-            <p className="text-sm font-black uppercase tracking-[0.18em] text-[#D4A017]">Wishlist</p>
-            <h1 className="text-3xl sm:text-4xl font-black">Saved NutriDry Picks</h1>
+            <p className="text-[10px] sm:text-sm font-black uppercase tracking-[0.18em] text-[#D4A017]">Wishlist</p>
+            <h1 className="text-xl sm:text-4xl font-black">Saved Picks</h1>
           </div>
         </div>
 
         <AnimatePresence mode="popLayout">
           {wishlist.length > 0 ? (
-            <div className="grid gap-4">
+            <div className="grid gap-2 sm:gap-4">
               {wishlist.map((product) => (
                 <motion.div key={product.id || product._id} layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }}>
                   <ProductCard product={product} layout="list" />
@@ -38,13 +38,13 @@ export function Wishlist() {
               ))}
             </div>
           ) : (
-            <div className="bg-white rounded-[32px] border border-[#8B4513]/10 p-10 text-center shadow-sm">
-              <div className="w-24 h-24 rounded-full bg-[#f8f0df] mx-auto flex items-center justify-center text-[#8B4513] mb-5">
-                <Heart size={40} />
+            <div className="bg-white rounded-2xl sm:rounded-[32px] border border-[#8B4513]/10 p-6 sm:p-10 text-center shadow-sm">
+              <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-full bg-[#f8f0df] mx-auto flex items-center justify-center text-[#8B4513] mb-3 sm:mb-5">
+                <Heart size={28} />
               </div>
-              <h2 className="text-2xl font-black">Your wishlist is empty</h2>
-              <p className="text-[#6f5a48] mt-2">Save premium dry fruits and gift boxes for later.</p>
-              <button onClick={() => navigate('/home')} className="mt-6 bg-[#8B4513] text-white rounded-full px-8 py-4 font-black">Explore Products</button>
+              <h2 className="text-lg sm:text-2xl font-black">Your wishlist is empty</h2>
+              <p className="text-xs sm:text-sm text-[#6f5a48] mt-1 sm:mt-2">Save premium dry fruits and gift boxes for later.</p>
+              <button onClick={() => navigate('/home')} className="mt-4 sm:mt-6 bg-[#8B4513] text-white rounded-full px-6 sm:px-8 py-3 sm:py-4 font-black text-sm sm:text-base">Explore Products</button>
             </div>
           )}
         </AnimatePresence>

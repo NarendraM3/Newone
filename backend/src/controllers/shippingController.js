@@ -1,3 +1,5 @@
+import * as DeliveryPincode from '../models/DeliveryPincode.js';
+
 export async function checkPincode(req, res, next) {
   try {
     const { pincode } = req.params;
@@ -6,15 +8,23 @@ export async function checkPincode(req, res, next) {
       return res.status(400).json({ message: 'Invalid pincode format' });
     }
 
-    const serviceablePincodes = ['110001', '110002', '400001', '400002', '700001', '600001', '756922'];
-    const isServiceable = serviceablePincodes.includes(pincode);
+    const record = await DeliveryPincode.checkPincode(pincode);
 
-    res.json({
-      pincode,
-      serviceable: isServiceable,
-      estimatedDays: isServiceable ? Math.floor(Math.random() * 4) + 2 : null,
-      message: isServiceable ? 'Delivery available' : 'Sorry, we do not deliver to this pincode yet',
-    });
+    if (record) {
+      res.json({
+        pincode: record.pincode,
+        serviceable: true,
+        estimatedDays: Math.floor(Math.random() * 4) + 2,
+        message: 'Delivery available',
+      });
+    } else {
+      res.json({
+        pincode,
+        serviceable: false,
+        estimatedDays: null,
+        message: 'Sorry, we do not deliver to this pincode yet',
+      });
+    }
   } catch (error) {
     next(error);
   }

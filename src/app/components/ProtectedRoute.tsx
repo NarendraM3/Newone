@@ -7,7 +7,7 @@ export function ProtectedRoute({ children, adminOnly }: { children: React.ReactN
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-full min-h-screen">
+      <div className="flex items-center justify-center h-full min-h-screen bg-[#FFFDF7]">
         <div className="w-8 h-8 border-4 border-[#8B4513] border-t-transparent rounded-full animate-spin" />
       </div>
     );
@@ -17,17 +17,9 @@ export function ProtectedRoute({ children, adminOnly }: { children: React.ReactN
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  if (!user) {
-    return null;
-  }
-
-  if (adminOnly && user.role !== 'admin') {
-    return <Navigate to="/" replace />;
+  if (adminOnly && user?.role !== 'admin') {
+    return <Navigate to="/home" replace />;
   }
 
   return <>{children}</>;
-}
-
-export function AdminRoute({ children }: { children: React.ReactNode }) {
-  return <ProtectedRoute adminOnly>{children}</ProtectedRoute>;
 }

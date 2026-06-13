@@ -1,28 +1,9 @@
 
 > @figma/my-make-file@0.0.1 dev
-> vite --host 127.0.0.1
+> vite
 
 
-  [32m[1mVITE[22m v6.3.5[39m  [2mready in [0m[1m561[22m[2m[0m ms[22m
+  [32m[1mVITE[22m v6.3.5[39m  [2mready in [0m[1m1468[22m[2m[0m ms[22m
 
-  [32m➜[39m  [1mLocal[22m:   [36mhttp://127.0.0.1:[1m5174[22m/[39m
-[2m5:54:25 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/contexts/AuthContext.tsx, /src/styles/index.css[22m
-[2m5:54:26 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/app/contexts/AuthContext.tsx[22m Could not Fast Refresh ("useAuth" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
-[2m5:54:26 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/App.tsx, /src/styles/index.css, /src/app/contexts/CartContext.tsx, /src/app/components/ProtectedRoute.tsx, /src/app/components/AdminShell.tsx, /src/app/pages/Checkout.tsx, /src/app/pages/Login.tsx, /src/app/pages/Profile.tsx, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\MobileShell.tsx, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\ProfileDropdown.tsx[22m
-[2m5:54:27 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/app/contexts/CartContext.tsx[22m Could not Fast Refresh ("useCart" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
-[2m5:54:27 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/App.tsx, /src/styles/index.css, /src/app/pages/Checkout.tsx, /src/app/pages/Cart.tsx, /src/app/pages/ProductDetails.tsx, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\MobileShell.tsx, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\ProductCard.tsx, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\WebShell.tsx[22m
-[2m5:54:34 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/components/ProtectedRoute.tsx, /src/styles/index.css[22m
-[2m5:54:35 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/app/components/ProtectedRoute.tsx[22m Could not Fast Refresh (new export)
-[2m5:54:35 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/App.tsx, /src/styles/index.css[22m
-[2m5:54:41 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/App.tsx, /src/styles/index.css[22m
-[2m5:57:49 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/AdminProducts.tsx, /src/styles/index.css[22m
-[2m5:59:01 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/AdminProducts.tsx, /src/styles/index.css[22m
-[2m5:59:14 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/components/AdminShell.tsx, /src/styles/index.css[22m
-[2m5:59:26 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/components/AdminShell.tsx, /src/styles/index.css[22m
-[2m5:59:33 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/AdminDashboard.tsx, /src/styles/index.css[22m
-[2m6:00:29 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/AdminDashboard.tsx, /src/styles/index.css[22m
-[2m6:01:23 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\ProductCard.tsx, /src/styles/index.css[22m
-[2m6:01:46 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/Search.tsx, /src/styles/index.css[22m
-[2m6:01:53 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/Home.tsx, /src/styles/index.css[22m
-[2m6:02:11 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/Cart.tsx, /src/styles/index.css[22m
-[2m6:02:38 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\MobileShell.tsx, /src/styles/index.css[22m
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5174[22m/[39m
+  [32m➜[39m  [1mNetwork[22m: [36mhttp://192.168.1.40:[1m5174[22m/[39m

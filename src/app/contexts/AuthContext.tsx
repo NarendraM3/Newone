@@ -38,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   });
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() => !!localStorage.getItem('token'));
 
   const syncWishlistFromServer = useCallback(async () => {
     try {
@@ -72,10 +72,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         syncWishlistFromServer();
       })
       .catch(() => {
-        localStorage.removeItem('token');
-        localStorage.removeItem('refreshToken');
-        localStorage.removeItem('user');
-        setToken(null);
+        // Keep existing user data from localStorage on failure.
+        // The API interceptor handles token refresh on actual API calls.
+        // Only clear if we get a 401 that refresh couldn't resolve.
+        const storedUser = localStorage.getItem('user');
+        if (storedUser) {
+          try { setUser(JSON.parse(storedUser)); } catch { /* ignore */ }
+        }
       })
       .finally(() => setIsLoading(false));
 
@@ -86,8 +89,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setToken(null);
       setUser(null);
     };
+    const handleUnauthorized = () => {
+      localStorage.removeItem('token');
+      localStorage.removeItem('refreshToken');
+      localStorage.removeItem('user');
+      setToken(null);
+      setUser(null);
+    };
     window.addEventListener('auth:logout', handleLogout);
-    return () => window.removeEventListener('auth:logout', handleLogout);
+    window.addEventListener('auth:unauthorized', handleUnauthorized);
+    return () => {
+      window.removeEventListener('auth:logout', handleLogout);
+      window.removeEventListener('auth:unauthorized', handleUnauthorized);
+    };
   }, [token, syncWishlistFromServer]);
 
   const login = useCallback(async (email: string, password: string) => {

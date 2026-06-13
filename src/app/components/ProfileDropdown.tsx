@@ -5,6 +5,7 @@ import {
   CreditCard, MapPin, UserCheck, LogOut, User,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useAddressModal } from '../contexts/AddressModalContext';
 
 interface MenuItem {
   label: string;
@@ -32,6 +33,7 @@ export function ProfileDropdown() {
   const closeTimerRef = useRef<ReturnType<typeof setTimeout>>();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const { openAddressModal } = useAddressModal();
 
   useEffect(() => {
     return () => {
@@ -61,6 +63,10 @@ export function ProfileDropdown() {
 
   const handleNavigate = (path: string) => {
     setOpen(false);
+    if (path === '/addresses') {
+      openAddressModal();
+      return;
+    }
     navigate(path);
   };
 

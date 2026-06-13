@@ -9,6 +9,7 @@ function rowToCategory(row) {
     icon: row.icon,
     image: row.image,
     isActive: row.is_active,
+    displayOrder: row.display_order,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -29,8 +30,9 @@ export async function find(filter = {}) {
 
 export async function findAll(filter = {}, sort = {}) {
   const { sql: whereSql, values } = await find(filter);
-  let orderBy = 'ORDER BY name ASC';
+  let orderBy = 'ORDER BY display_order ASC, name ASC';
   if (sort.name) orderBy = sort.name === -1 ? 'ORDER BY name DESC' : 'ORDER BY name ASC';
+  if (sort.displayOrder) orderBy = sort.displayOrder === -1 ? 'ORDER BY display_order DESC' : 'ORDER BY display_order ASC';
 
   const { rows } = await pool.query(`${whereSql} ${orderBy}`, values);
   return rows.map(rowToCategory);
@@ -42,10 +44,10 @@ export async function findById(id) {
 }
 
 export async function create(data) {
-  const { name, icon, image } = data;
+  const { name, icon, image, displayOrder } = data;
   const { rows } = await pool.query(
-    'INSERT INTO categories (name, icon, image) VALUES ($1, $2, $3) RETURNING *',
-    [name, icon || '', image || '']
+    'INSERT INTO categories (name, icon, image, display_order) VALUES ($1, $2, $3, $4) RETURNING *',
+    [name, icon || '', image || '', displayOrder ?? 0]
   );
   return rowToCategory(rows[0]);
 }
@@ -55,7 +57,7 @@ export async function updateById(id, data) {
   const values = [];
   let idx = 1;
 
-  const map = { name: 'name', icon: 'icon', image: 'image', isActive: 'is_active' };
+  const map = { name: 'name', icon: 'icon', image: 'image', isActive: 'is_active', displayOrder: 'display_order' };
   for (const [key, value] of Object.entries(data)) {
     const col = map[key];
     if (col && value !== undefined) {

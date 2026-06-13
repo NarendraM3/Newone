@@ -17,29 +17,29 @@ export function AdminNotifications() {
   }, []);
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-5">
+    <div className="p-3 sm:p-4 lg:p-6 space-y-2">
       <div>
-        <h1 className="text-2xl font-black text-gray-950">Notification Center</h1>
-        <p className="text-sm text-gray-500 mt-1">New orders, stock alerts, and customer registrations</p>
+        <h1 className="text-xl font-black text-[#FFFDF7] drop-shadow">Notification Center</h1>
+        <p className="text-xs text-white/70">New orders, stock alerts, and customer registrations</p>
       </div>
 
       <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden divide-y divide-gray-100">
         {notifications.map(notification => {
           const Icon = icons[notification.type] || Bell;
           return (
-            <div key={notification.id} className="p-4 flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
-                <Icon size={18} className="text-gray-700" />
+            <div key={notification.id} className="p-2.5 flex items-start gap-2">
+              <div className="w-8 h-8 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
+                <Icon size={15} className="text-gray-700" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-black text-gray-950">{notification.title}</p>
-                <p className="text-sm text-gray-500 mt-1">{notification.message}</p>
-                {notification.createdAt && <p className="text-[11px] text-gray-400 mt-2">{new Date(notification.createdAt).toLocaleString('en-IN')}</p>}
+                <p className="text-xs font-black text-gray-950">{notification.title}</p>
+                <p className="text-xs text-gray-500">{notification.message}</p>
+                {notification.createdAt && <p className="text-[10px] text-gray-400 mt-0.5">{new Date(notification.createdAt).toLocaleString('en-IN')}</p>}
               </div>
             </div>
           );
         })}
-        {!notifications.length && <p className="p-8 text-center text-sm text-gray-400">No notifications</p>}
+        {!notifications.length && <p className="p-6 text-center text-xs text-gray-400">No notifications</p>}
       </div>
     </div>
   );

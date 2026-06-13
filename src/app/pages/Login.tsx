@@ -215,7 +215,7 @@ export function Login() {
     } catch (err: any) {
       const msg = err.response?.data?.message || 'Something went wrong. Please try again.';
       toast.error(msg);
-      if (err.response?.data?.errors) {
+      if (Array.isArray(err.response?.data?.errors)) {
         const serverErrors: Record<string, string> = {};
         err.response.data.errors.forEach((e: string) => {
           serverErrors.password = e;

@@ -1,5 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, type ReactNode } from 'react';
 import { cartService } from '../services/cartService';
+import { productService } from '../services/productService';
+import { normalizeProduct } from '../lib/utils';
 import { useAuth } from './AuthContext';
 
 interface CartItem {
@@ -38,6 +40,23 @@ function saveCart(items: any[]) {
   }
 }
 
+function getStoredProductId(item: any) {
+  return String(item.productId || item._id || item.product?._id || item.product?.id || '');
+}
+
+function mapStoredItems(items: any[]): CartItem[] {
+  return items
+    .filter((item: any) => getStoredProductId(item))
+    .map((item: any) => {
+      const product = normalizeProduct(item.product || {});
+      return {
+        _id: `cart_${getStoredProductId(item)}`,
+        product: product || { id: getStoredProductId(item), _id: getStoredProductId(item) },
+        quantity: item.quantity || 1,
+      };
+    });
+}
+
 const CartContext = createContext<CartContextType | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
@@ -45,31 +64,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(true);
   const isLoggedIn = !!user;
-
-  // Load cart from localStorage on mount
-  useEffect(() => {
-    const stored = loadCart();
-    setItems(
-      stored.map((item: any) => ({
-        _id: `cart_${item.productId || item._id || item.product?._id || item.product?.id}`,
-        product: item.product || {},
-        quantity: item.quantity || 1,
-      }))
-    );
-    setLoading(false);
-  }, []);
-
-  // When login state changes, try to sync localStorage cart to server
-  useEffect(() => {
-    if (isLoggedIn) {
-      const stored = loadCart();
-      if (stored.length > 0) {
-        syncToServer(stored);
-      }
-      // Also try to fetch server cart and merge with local
-      fetchServerCart();
-    }
-  }, [isLoggedIn]);
 
   const fetchServerCart = useCallback(async () => {
     if (!isLoggedIn) return;
@@ -91,13 +85,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           }
         }
         saveCart(stored);
-        setItems(
-          stored.map((item: any) => ({
-            _id: `cart_${item.productId || item._id || item.product?._id || item.product?.id}`,
-            product: item.product || {},
-            quantity: item.quantity || 1,
-          }))
-        );
+        setItems(mapStoredItems(stored));
       }
     } catch {
       // Server cart fetch skipped
@@ -117,6 +105,63 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const reconcileCartWithCatalog = useCallback(async () => {
+    const stored = loadCart();
+    if (stored.length === 0) {
+      setItems([]);
+      return;
+    }
+
+    try {
+      const res = await productService.getProducts({ limit: 500 });
+      const activeProducts = (res.data.products || []).map(normalizeProduct).filter(Boolean);
+      const productMap = new Map(activeProducts.map((product: any) => [String(product.id || product._id), product]));
+      const reconciled = stored
+        .map((item: any) => {
+          const productId = getStoredProductId(item);
+          const product = productMap.get(productId);
+          if (!product) return null;
+          return { productId, product, quantity: item.quantity || 1 };
+        })
+        .filter(Boolean);
+
+      saveCart(reconciled);
+      setItems(mapStoredItems(reconciled));
+      if (isLoggedIn) syncToServer(reconciled);
+    } catch {
+      setItems(mapStoredItems(stored));
+    }
+  }, [isLoggedIn, syncToServer]);
+
+  // Load cart from localStorage on mount
+  useEffect(() => {
+    const stored = loadCart();
+    setItems(mapStoredItems(stored));
+    setLoading(false);
+    reconcileCartWithCatalog();
+  }, [reconcileCartWithCatalog]);
+
+  // When login state changes, try to sync localStorage cart to server
+  useEffect(() => {
+    if (isLoggedIn) {
+      const stored = loadCart();
+      if (stored.length > 0) {
+        syncToServer(stored);
+      }
+      fetchServerCart();
+    }
+  }, [isLoggedIn, syncToServer, fetchServerCart]);
+
+  useEffect(() => {
+    const handler = () => reconcileCartWithCatalog();
+    window.addEventListener('catalog:refresh', handler);
+    window.addEventListener('focus', handler);
+    return () => {
+      window.removeEventListener('catalog:refresh', handler);
+      window.removeEventListener('focus', handler);
+    };
+  }, [reconcileCartWithCatalog]);
+
   const addToCart = useCallback(
     async (productId: string, product?: any, quantity = 1) => {
 
@@ -132,12 +177,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
 
       saveCart(stored);
-      const mapped = stored.map((item: any) => ({
-        _id: `cart_${item.productId || item._id || item.product?._id || item.product?.id}`,
-        product: item.product || {},
-        quantity: item.quantity || 1,
-      }));
-      setItems(mapped);
+      setItems(mapStoredItems(stored));
 
       // Best-effort server sync for logged-in users
       if (isLoggedIn) {
@@ -167,13 +207,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
 
       saveCart(stored);
-      setItems(
-        stored.map((item: any) => ({
-          _id: `cart_${item.productId || item._id || item.product?._id || item.product?.id}`,
-          product: item.product || {},
-          quantity: item.quantity || 1,
-        }))
-      );
+      setItems(mapStoredItems(stored));
 
       if (isLoggedIn) {
         syncToServer(stored);
@@ -194,13 +228,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       );
 
       saveCart(filtered);
-      setItems(
-        filtered.map((item: any) => ({
-          _id: `cart_${item.productId || item._id || item.product?._id || item.product?.id}`,
-          product: item.product || {},
-          quantity: item.quantity || 1,
-        }))
-      );
+      setItems(mapStoredItems(filtered));
 
       if (isLoggedIn) {
         syncToServer(filtered);

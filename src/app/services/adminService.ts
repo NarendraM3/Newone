@@ -5,9 +5,43 @@ export const adminService = {
   getStats: () => api.get('/admin/stats'),
   getProducts: (params?: { page?: number; limit?: number; search?: string; status?: string }) =>
     api.get('/admin/products', { params }),
-  createProduct: (data: any) => api.post('/admin/products', data),
-  updateProduct: (id: string, data: any) => api.put(`/admin/products/${id}`, data),
+
+  createProduct: async (data: any, files?: File[]) => {
+    if (files && files.length > 0) {
+      const formData = new FormData();
+      for (const [key, value] of Object.entries(data)) {
+        if (key === 'imageData' || key === 'imageFileName' || key === 'imageMimeType') continue;
+        if (value !== undefined && value !== null) {
+          formData.append(key, String(value));
+        }
+      }
+      files.forEach(file => formData.append('images', file));
+      return api.post('/admin/products', formData);
+    }
+    return api.post('/admin/products', data);
+  },
+
+  updateProduct: async (id: string, data: any, files?: File[]) => {
+    if (files && files.length > 0) {
+      const formData = new FormData();
+      for (const [key, value] of Object.entries(data)) {
+        if (key === 'imageData' || key === 'imageFileName' || key === 'imageMimeType') continue;
+        if (value !== undefined && value !== null) {
+          formData.append(key, String(value));
+        }
+      }
+      files.forEach(file => formData.append('images', file));
+      return api.put(`/admin/products/${id}`, formData);
+    }
+    return api.put(`/admin/products/${id}`, data);
+  },
+
   deleteProduct: (id: string) => api.delete(`/admin/products/${id}`),
+  toggleProductPopular: (id: string) => api.put(`/admin/products/${id}/popular`),
+  reorderPopularProducts: (items: { id: string; order: number }[]) => api.put('/admin/products/popular/reorder', { items }),
+  getPopularSettings: () => api.get('/admin/popular/settings'),
+  updatePopularSettings: (enabled: boolean) => api.put('/admin/popular/settings', { enabled }),
+  getCategories: () => api.get('/categories'),
   getOrders: (params?: { page?: number; limit?: number; status?: string }) =>
     api.get('/admin/orders', { params }),
   updateOrderStatus: (id: string, status: string, description?: string) =>

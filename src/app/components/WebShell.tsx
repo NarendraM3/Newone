@@ -1,155 +1,38 @@
-import { useState, useEffect, useRef } from 'react';
-import { Outlet, useNavigate, useLocation } from 'react-router';
-import { Heart, Search, ShoppingCart, BadgePercent, MapPin, ChevronDown, X, Loader2 } from 'lucide-react';
+import { Outlet, useNavigate } from 'react-router';
+import { Heart, Search, ShoppingCart, BadgePercent, MapPin, ChevronDown, Loader2 } from 'lucide-react';
 import { useCart } from '../contexts/CartContext';
 import { ProfileDropdown } from './ProfileDropdown';
-import { cn } from '../lib/utils';
-
-const NOMINATIM_BASE = 'https://nominatim.openstreetmap.org';
+import { useLocationAccess } from '../contexts/LocationContext';
+import { useAddressModal } from '../contexts/AddressModalContext';
 
 function LocationSelector() {
-  const [location, setLocation] = useState<{ city: string; state: string; pincode: string } | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [manualOpen, setManualOpen] = useState(false);
-  const [manualInput, setManualInput] = useState('');
-  const [suggestions, setSuggestions] = useState<string[]>([]);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!navigator.geolocation) {
-      setLoading(false);
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        try {
-          const res = await fetch(
-            `${NOMINATIM_BASE}/reverse?format=json&lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&addressdetails=1`,
-            { headers: { 'User-Agent': 'NutDelightApp/1.0' } }
-          );
-          const data = await res.json();
-          const addr = data.address || {};
-          setLocation({
-            city: addr.city || addr.town || addr.village || addr.county || addr.state_district || '',
-            state: addr.state || '',
-            pincode: addr.postcode || '',
-          });
-        } catch {
-          setLocation(null);
-        } finally {
-          setLoading(false);
-        }
-      },
-      () => {
-        setLoading(false);
-      },
-      { timeout: 10000, enableHighAccuracy: false }
-    );
-  }, []);
-
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setManualOpen(false);
-        setSuggestions([]);
-      }
-    }
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, []);
-
-  const handleManualSearch = async (query: string) => {
-    setManualInput(query);
-    if (query.trim().length < 3) {
-      setSuggestions([]);
-      return;
-    }
-    try {
-      const res = await fetch(
-        `${NOMINATIM_BASE}/search?format=json&q=${encodeURIComponent(query)}&addressdetails=1&limit=5&countrycodes=in`,
-        { headers: { 'User-Agent': 'NutDelightApp/1.0' } }
-      );
-      const data = await res.json();
-      setSuggestions(
-        data.map((item: any) => {
-          const a = item.address || {};
-          return [a.city || a.town || a.village || a.county || '', a.state || '', a.postcode || ''].filter(Boolean).join(', ');
-        }).filter(Boolean)
-      );
-    } catch {
-      setSuggestions([]);
-    }
-  };
-
-  const selectSuggestion = (s: string) => {
-    const parts = s.split(', ');
-    const pincode = parts[parts.length - 1]?.match(/^\d{6}$/) ? parts.pop()! : '';
-    const state = parts.length > 1 ? parts.pop()! : '';
-    const city = parts.join(', ');
-    setLocation({ city, state, pincode });
-    setManualOpen(false);
-    setManualInput('');
-    setSuggestions([]);
-  };
+  const { openAddressModal } = useAddressModal();
+  const { selectedLocation, isDetecting } = useLocationAccess();
 
   return (
-    <div ref={dropdownRef} className="relative shrink-0">
+    <div className="relative shrink-0">
       <button
-        onClick={() => setManualOpen(!manualOpen)}
+        onClick={openAddressModal}
         className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-[#8B4513]/8 transition-all text-left max-w-[180px]"
       >
         <MapPin size={14} className="text-[#8B4513] shrink-0" />
-        {loading ? (
+        {isDetecting ? (
           <Loader2 size={12} className="animate-spin text-[#7b6a58]" />
-        ) : location ? (
+        ) : selectedLocation ? (
           <span className="text-[11px] font-semibold text-[#24160c] truncate">
-            {location.city}, {location.state} {location.pincode}
+            {selectedLocation.city}, {selectedLocation.state} {selectedLocation.pincode}
           </span>
         ) : (
           <span className="text-[11px] font-semibold text-[#7b6a58]">Select Location</span>
         )}
         <ChevronDown size={12} className="text-[#7b6a58] shrink-0" />
       </button>
-
-      {manualOpen && (
-        <div className="absolute top-full left-0 mt-1 w-72 bg-white rounded-2xl border border-[#8B4513]/10 shadow-xl p-3 z-50">
-          <div className="relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#7b6a58]" />
-            <input
-              type="text"
-              placeholder="Search city or pincode..."
-              value={manualInput}
-              onChange={(e) => handleManualSearch(e.target.value)}
-              className="w-full rounded-xl border border-[#8B4513]/12 bg-[#FFFDF7] pl-9 pr-3 py-2 text-xs outline-none focus:ring-2 focus:ring-[#D4A017]/30"
-              autoFocus
-            />
-          </div>
-          {suggestions.length > 0 && (
-            <div className="mt-2 space-y-0.5 max-h-48 overflow-y-auto">
-              {suggestions.map((s) => (
-                <button
-                  key={s}
-                  onClick={() => selectSuggestion(s)}
-                  className="w-full text-left px-3 py-2 rounded-xl text-xs text-[#5c3a22] hover:bg-[#f8f0df] transition-all"
-                >
-                  <MapPin size={12} className="inline mr-1.5 text-[#8B4513]" />
-                  {s}
-                </button>
-              ))}
-            </div>
-          )}
-          {manualInput.trim().length >= 3 && suggestions.length === 0 && (
-            <p className="text-[10px] text-[#9a8c7f] mt-2 px-1">No locations found. Try a different search.</p>
-          )}
-        </div>
-      )}
     </div>
   );
 }
 
 export function WebShell() {
   const navigate = useNavigate();
-  const location = useLocation();
   const { itemCount } = useCart();
 
   return (

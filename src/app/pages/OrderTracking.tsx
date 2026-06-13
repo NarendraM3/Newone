@@ -34,7 +34,7 @@ export function OrderTracking() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full min-h-screen">
-        <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-4 border-[#8B4513] border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -45,7 +45,7 @@ export function OrderTracking() {
         <Package size={48} className="text-gray-300 mb-4" />
         <h2 className="text-lg font-bold text-gray-900 mb-2">No order selected</h2>
         <p className="text-gray-500 text-sm mb-6">Select an order from your order history</p>
-        <button onClick={() => navigate('/orders')} className="bg-blue-600 text-white font-semibold rounded-xl py-3 px-8">
+        <button onClick={() => navigate('/orders')} className="bg-[#8B4513] text-white font-semibold rounded-xl py-3 px-8">
           View Orders
         </button>
       </div>
@@ -77,7 +77,7 @@ export function OrderTracking() {
     return `${time}, ${date}`;
   }
 
-  const displayId = `ORD-${order._id.slice(-6).toUpperCase()}`;
+  const displayId = `ORD-${String(order._id).slice(-6).toUpperCase()}`;
 
   return (
     <div className="min-h-full flex flex-col bg-gray-50">
@@ -91,7 +91,7 @@ export function OrderTracking() {
       <div className="flex-1 px-6 py-6 overflow-y-auto">
         <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 mb-6">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center">
+            <div className="w-12 h-12 bg-[#f8f0df] text-[#8B4513] rounded-xl flex items-center justify-center">
               <Package size={24} />
             </div>
             <div className="flex-1">
@@ -119,12 +119,12 @@ export function OrderTracking() {
               <div key={step.status} className="flex gap-4 mb-8 last:mb-0 relative">
                 <div className={cn(
                   "w-8 h-8 rounded-full flex items-center justify-center z-10 relative transition-all",
-                  step.completed ? "bg-blue-600 text-white" : step.current ? "bg-blue-100 border-2 border-blue-600 text-blue-600" : "bg-gray-100 text-gray-400"
+                  step.completed ? "bg-[#8B4513] text-white" : step.current ? "bg-[#f8f0df] border-2 border-[#8B4513] text-[#8B4513]" : "bg-gray-100 text-gray-400"
                 )}>
                   {step.completed ? (
                     <CheckCircle2 size={16} />
                   ) : step.current ? (
-                    <div className="w-3 h-3 bg-blue-600 rounded-full animate-pulse" />
+                    <div className="w-3 h-3 bg-[#8B4513] rounded-full animate-pulse" />
                   ) : (
                     <Clock size={14} />
                   )}

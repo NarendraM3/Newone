@@ -10,18 +10,32 @@ import {
   getInventory,
   getNotifications,
   getRevenueAnalytics,
+  toggleProductPopular,
+  reorderPopularProducts,
+  updatePopularSettings,
+  getPopularSettings,
   updateAdminOrderStatus,
   updateAdminProduct,
 } from '../controllers/adminController.js';
+import {
+  getPincodes,
+  getPincode,
+  createPincode,
+  bulkCreatePincodes,
+  updatePincode,
+  deletePincode,
+  togglePincodeStatus,
+} from '../controllers/pincodeController.js';
 import { protectAdmin } from '../middleware/auth.js';
+import { uploadProductImages } from '../middleware/upload.js';
 
 const router = Router();
 
 router.get('/me', protectAdmin, getAdminProfile);
 router.get('/stats', protectAdmin, getDashboardStats);
 router.get('/products', protectAdmin, getAdminProducts);
-router.post('/products', protectAdmin, createAdminProduct);
-router.put('/products/:id', protectAdmin, updateAdminProduct);
+router.post('/products', protectAdmin, uploadProductImages, createAdminProduct);
+router.put('/products/:id', protectAdmin, uploadProductImages, updateAdminProduct);
 router.delete('/products/:id', protectAdmin, deleteAdminProduct);
 router.get('/orders', protectAdmin, getAdminOrders);
 router.put('/orders/:id/status', protectAdmin, updateAdminOrderStatus);
@@ -29,5 +43,18 @@ router.get('/customers', protectAdmin, getCustomers);
 router.get('/analytics/revenue', protectAdmin, getRevenueAnalytics);
 router.get('/inventory', protectAdmin, getInventory);
 router.get('/notifications', protectAdmin, getNotifications);
+
+router.get('/pincodes', protectAdmin, getPincodes);
+router.get('/pincodes/:id', protectAdmin, getPincode);
+router.post('/pincodes', protectAdmin, createPincode);
+router.post('/pincodes/bulk', protectAdmin, bulkCreatePincodes);
+router.put('/pincodes/:id', protectAdmin, updatePincode);
+router.patch('/pincodes/:id/toggle', protectAdmin, togglePincodeStatus);
+router.delete('/pincodes/:id', protectAdmin, deletePincode);
+
+router.put('/products/:id/popular', protectAdmin, toggleProductPopular);
+router.put('/products/popular/reorder', protectAdmin, reorderPopularProducts);
+router.get('/popular/settings', protectAdmin, getPopularSettings);
+router.put('/popular/settings', protectAdmin, updatePopularSettings);
 
 export default router;

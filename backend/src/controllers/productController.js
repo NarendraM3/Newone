@@ -1,4 +1,5 @@
 import * as Product from '../models/Product.js';
+import pool from '../config/db.js';
 
 export async function getProducts(req, res, next) {
   try {
@@ -37,6 +38,19 @@ export async function getProducts(req, res, next) {
         pages: Math.ceil(result.total / Number(limit)),
       },
     });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getPopularProducts(req, res, next) {
+  try {
+    const limit = parseInt(req.query.limit, 10) || 20;
+    const { rows } = await pool.query("SELECT value FROM settings WHERE key = 'popular_products_enabled'");
+    const enabled = rows.length > 0 ? rows[0].value === 'true' : true;
+    if (!enabled) return res.json({ products: [] });
+    const products = await Product.findPopular(limit);
+    res.json({ products });
   } catch (error) {
     next(error);
   }
@@ -81,6 +95,7 @@ export async function deleteProduct(req, res, next) {
     if (!product) {
       return res.status(404).json({ message: 'Product not found' });
     }
+    await pool.query('DELETE FROM cart_items WHERE product_id = $1', [req.params.id]);
     res.json({ message: 'Product deleted' });
   } catch (error) {
     next(error);

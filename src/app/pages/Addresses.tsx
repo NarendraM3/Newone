@@ -1,59 +1,78 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router';
-import { ChevronLeft, Plus, MapPin, Home, Briefcase, MoreHorizontal, Pencil, Trash2, Star, Zap } from 'lucide-react';
-import { addressService } from '../services/addressService';
-import { toast } from 'sonner';
+import { useEffect, useState } from 'react';
+import {
+  Briefcase, Crosshair, Home, Loader2, LocateFixed, MapPin,
+  MoreHorizontal, Pencil, Plus, Star, Trash2, X, ArrowLeft,
+} from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { toast } from 'sonner';
+import { addressService, type Address } from '../services/addressService';
 import { LocationPicker } from '../components/LocationPicker';
-
-interface Address {
-  _id: string;
-  fullName: string;
-  phone: string;
-  houseNo?: string;
-  apartment?: string;
-  street?: string;
-  area?: string;
-  addressLine1: string;
-  addressLine2?: string;
-  city: string;
-  state: string;
-  pincode: string;
-  landmark?: string;
-  isDefault: boolean;
-  label: 'home' | 'work' | 'other';
-  location?: {
-    type: string;
-    coordinates: [number, number];
-  };
-}
+import { useLocationAccess } from '../contexts/LocationContext';
+import { useAddressModal } from '../contexts/AddressModalContext';
 
 const emptyForm = {
-  fullName: '', phone: '', addressLine1: '', addressLine2: '',
-  houseNo: '', apartment: '', street: '', area: '',
-  city: '', state: '', pincode: '', landmark: '', isDefault: false, label: 'home' as const,
+  fullName: '',
+  phone: '',
+  houseNo: '',
+  apartment: '',
+  street: '',
+  area: '',
+  addressLine1: '',
+  addressLine2: '',
+  city: '',
+  state: '',
+  pincode: '',
+  landmark: '',
+  isDefault: false,
+  label: 'home' as const,
   latitude: undefined as number | undefined,
   longitude: undefined as number | undefined,
 };
 
+const labelConfig = {
+  home: { icon: Home, bg: 'bg-[#e8f1ff] text-[#2563eb]' },
+  work: { icon: Briefcase, bg: 'bg-[#fff5d8] text-[#b7791f]' },
+  other: { icon: MapPin, bg: 'bg-[#f0f7ed] text-[#4CAF50]' },
+};
+
 export function Addresses() {
-  const navigate = useNavigate();
+  const { isOpen, closeAddressModal } = useAddressModal();
+  const {
+    selectedLocation,
+    isDetecting,
+    deliveryQuote,
+    requestCurrentLocation,
+    selectMapLocation,
+    selectAddress,
+    refreshDeliveryQuote,
+  } = useLocationAccess();
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [showMap, setShowMap] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
-  const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchAddresses();
-  }, []);
+    if (isOpen) fetchAddresses();
+  }, [isOpen]);
+
+  useEffect(() => {
+    refreshDeliveryQuote();
+  }, [selectedLocation?.pincode]);
 
   async function fetchAddresses() {
+    setLoading(true);
+    if (!localStorage.getItem('token')) {
+      setAddresses([]);
+      setLoading(false);
+      return;
+    }
     try {
       const res = await addressService.getAddresses();
-      setAddresses(res.data);
+      setAddresses(res.data || []);
     } catch {
       toast.error('Failed to load addresses');
     } finally {
@@ -61,43 +80,10 @@ export function Addresses() {
     }
   }
 
-  const [showMap, setShowMap] = useState(false);
-
   function openAddForm() {
     setForm(emptyForm);
     setEditingId(null);
     setShowForm(true);
-  }
-
-  function handleUseLocation() {
-    setShowMap(true);
-  }
-
-  function handleConfirmMap(location: {
-    latitude: number;
-    longitude: number;
-    addressLine1: string;
-    addressLine2: string;
-    city: string;
-    state: string;
-    pincode: string;
-  }) {
-    setForm({
-      ...emptyForm,
-      addressLine1: location.addressLine1,
-      houseNo: location.addressLine1,
-      addressLine2: location.addressLine2,
-      apartment: location.addressLine2,
-      city: location.city,
-      state: location.state,
-      pincode: location.pincode,
-      label: 'other',
-      latitude: location.latitude,
-      longitude: location.longitude,
-    });
-    setShowMap(false);
-    setShowForm(true);
-    toast.success('Location detected from map!');
   }
 
   function openEditForm(addr: Address) {
@@ -116,23 +102,84 @@ export function Addresses() {
       landmark: addr.landmark || '',
       isDefault: addr.isDefault,
       label: addr.label,
-      latitude: addr.location?.coordinates?.[1],
-      longitude: addr.location?.coordinates?.[0],
+      latitude: addr.latitude || addr.location?.coordinates?.[1],
+      longitude: addr.longitude || addr.location?.coordinates?.[0],
     });
     setEditingId(addr._id);
     setShowForm(true);
   }
 
+  async function handleUseCurrentLocation() {
+    const location = await requestCurrentLocation();
+    if (!location) return;
+    setForm({
+      ...emptyForm,
+      addressLine1: location.addressLine1 || '',
+      houseNo: location.addressLine1 || '',
+      addressLine2: location.addressLine2 || '',
+      apartment: location.addressLine2 || '',
+      city: location.city,
+      state: location.state,
+      pincode: location.pincode,
+      latitude: location.latitude,
+      longitude: location.longitude,
+      label: 'other',
+    });
+    setShowForm(true);
+  }
+
+  function handleConfirmMap(location: {
+    latitude: number;
+    longitude: number;
+    addressLine1: string;
+    addressLine2: string;
+    city: string;
+    state: string;
+    pincode: string;
+  }) {
+    selectMapLocation({ ...location, source: 'map' });
+    setForm({
+      ...emptyForm,
+      addressLine1: location.addressLine1,
+      houseNo: location.addressLine1,
+      addressLine2: location.addressLine2,
+      apartment: location.addressLine2,
+      city: location.city,
+      state: location.state,
+      pincode: location.pincode,
+      label: 'other',
+      latitude: location.latitude,
+      longitude: location.longitude,
+    });
+    setShowMap(false);
+    setShowForm(true);
+  }
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    if (!/^[6-9]\d{9}$/.test(form.phone)) {
+      toast.error('Enter a valid 10-digit mobile number');
+      return;
+    }
+    if (!/^\d{6}$/.test(form.pincode)) {
+      toast.error('Enter a valid 6-digit pincode');
+      return;
+    }
+
     setSaving(true);
     try {
+      const payload = {
+        ...form,
+        addressLine1: form.houseNo || form.addressLine1,
+        addressLine2: form.apartment || form.addressLine2,
+      };
       if (editingId) {
-        await addressService.updateAddress(editingId, form);
-        toast.success('Address updated');
+        await addressService.updateAddress(editingId, payload);
+        toast.success('Address updated successfully.');
       } else {
-        await addressService.createAddress(form);
-        toast.success('Address added');
+        const res = await addressService.createAddress(payload);
+        toast.success(`Delivery address set to: ${payload.label}`);
+        selectAddress(res.data);
       }
       setShowForm(false);
       await fetchAddresses();
@@ -146,7 +193,7 @@ export function Addresses() {
   async function handleDelete(id: string) {
     try {
       await addressService.deleteAddress(id);
-      toast.success('Address deleted');
+      toast.success('Address removed successfully.');
       setMenuOpenId(null);
       await fetchAddresses();
     } catch {
@@ -159,205 +206,286 @@ export function Addresses() {
       await addressService.setDefaultAddress(id);
       setMenuOpenId(null);
       await fetchAddresses();
-      toast.success('Default address updated');
+      toast.success('Address updated successfully.');
     } catch {
       toast.error('Failed to set default');
     }
   }
 
-  const labelConfig = {
-    home: { icon: Home, bg: 'bg-blue-50 text-blue-600' },
-    work: { icon: Briefcase, bg: 'bg-amber-50 text-amber-600' },
-    other: { icon: MapPin, bg: 'bg-gray-50 text-gray-600' },
-  };
+  function handleClose() {
+    closeAddressModal();
+  }
+
+  if (!isOpen) return null;
+
+  const headerTitle = showForm
+    ? editingId ? 'Edit Address' : 'Add New Address'
+    : 'Delivery Location';
 
   return (
-    <div className="min-h-full flex flex-col bg-gray-50">
-      <div className="bg-white pt-12 pb-4 px-6 sticky top-0 z-30 lg:pt-0 border-b border-gray-100 flex items-center justify-between">
-        <div className="flex items-center">
-          <button onClick={() => navigate(-1)} className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-gray-900">
-            <ChevronLeft size={24} />
-          </button>
-          <h1 className="text-xl font-bold text-gray-900 ml-2">Shipping Addresses</h1>
-        </div>
-        <button onClick={openAddForm} className="w-10 h-10 bg-blue-600 text-white rounded-full flex items-center justify-center shadow-sm">
-          <Plus size={20} />
-        </button>
-      </div>
-
-      <div className="flex-1 px-6 py-6 space-y-4 overflow-y-auto">
-        <button
-          onClick={handleUseLocation}
-          className="w-full bg-white p-4 rounded-2xl border border-dashed border-blue-300 flex items-center justify-center gap-2 text-blue-600 font-bold hover:bg-blue-50 transition-colors shadow-sm"
-        >
-          <Zap size={18} className="fill-blue-600" /> Use Current Location
-        </button>
-
-        {loading ? (
-          <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" /></div>
-        ) : addresses.length === 0 ? (
-          <div className="text-center py-12">
-            <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <MapPin size={36} className="text-gray-400" />
+    <AnimatePresence>
+      {isOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            onClick={handleClose}
+          />
+          <motion.div
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+            className="relative w-full md:max-w-[750px] md:w-[90%] max-h-[92vh] md:max-h-[85vh] overflow-y-auto rounded-t-2xl md:rounded-2xl bg-[#FFFDF7] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sticky top-0 z-30 bg-[#FFFDF7] border-b border-[#8B4513]/10 px-4 py-3.5 flex items-center justify-between">
+              <div className="flex items-center gap-2 min-w-0">
+                {showForm && (
+                  <button
+                    onClick={() => setShowForm(false)}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-[#8B4513]/8"
+                    aria-label="Back"
+                  >
+                    <ArrowLeft size={18} className="text-[#24160c]" />
+                  </button>
+                )}
+                <h2 className="text-base md:text-lg font-black text-[#24160c] truncate">
+                  {headerTitle}
+                </h2>
+              </div>
+              <button
+                onClick={handleClose}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-[#8B4513]/8"
+                aria-label="Close"
+              >
+                <X size={18} className="text-[#6f5a48]" />
+              </button>
             </div>
-            <h2 className="text-lg font-bold text-gray-900 mb-2">No addresses saved</h2>
-            <p className="text-gray-500 text-sm mb-6">Add your first shipping address</p>
-            <button onClick={openAddForm} className="bg-blue-600 text-white font-semibold rounded-xl py-3 px-8 hover:bg-blue-700 transition-colors">
-              Add Address
-            </button>
-          </div>
-        ) : (
-          <AnimatePresence>
-            {addresses.map((addr) => {
-              const cfg = labelConfig[addr.label] || labelConfig.other;
-              const Icon = cfg.icon;
-              return (
-                <motion.div key={addr._id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 relative">
-                  <div className="flex items-start gap-3">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${cfg.bg}`}>
-                      <Icon size={20} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-0.5">
-                        <span className="font-semibold text-gray-900 capitalize">{addr.label}</span>
-                        {addr.isDefault && (
-                          <span className="flex items-center gap-0.5 text-[10px] font-bold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded-sm">
-                            <Star size={10} /> DEFAULT
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-sm font-medium text-gray-900">{addr.fullName}</p>
-                      <p className="text-sm text-gray-500 leading-relaxed">
-                        {addr.houseNo || addr.addressLine1}{addr.apartment || addr.addressLine2 ? `, ${addr.apartment || addr.addressLine2}` : ''}
-                        {addr.street ? `, ${addr.street}` : ''}{addr.area ? `, ${addr.area}` : ''}<br />
-                        {addr.city}, {addr.state} - {addr.pincode}
-                        {addr.landmark ? <><br />Landmark: {addr.landmark}</> : ''}
-                      </p>
-                      <p className="text-sm text-gray-400 mt-1">Phone: {addr.phone}</p>
-                    </div>
-                    <div className="relative">
-                      <button onClick={() => setMenuOpenId(menuOpenId === addr._id ? null : addr._id)} className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:bg-gray-100">
-                        <MoreHorizontal size={18} />
-                      </button>
-                      {menuOpenId === addr._id && (
-                        <>
-                          <div className="fixed inset-0 z-10" onClick={() => setMenuOpenId(null)} />
-                          <div className="absolute right-0 top-10 bg-white rounded-xl shadow-xl border border-gray-100 py-2 z-20 w-40">
-                            <button onClick={() => { openEditForm(addr); setMenuOpenId(null); }} className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
-                              <Pencil size={16} /> Edit
-                            </button>
-                            {!addr.isDefault && (
-                              <button onClick={() => handleSetDefault(addr._id)} className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
-                                <Star size={16} /> Set as Default
-                              </button>
-                            )}
-                            <button onClick={() => handleDelete(addr._id)} className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50">
-                              <Trash2 size={16} /> Delete
-                            </button>
-                          </div>
-                        </>
-                      )}
+
+            {showForm ? (
+              <div className="px-4 py-4">
+                <form onSubmit={handleSave} className="space-y-3.5">
+                  <div>
+                    <p className="mb-1.5 text-[11px] font-black uppercase text-[#6f5a48] tracking-wide">Address Type</p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {(['home', 'work', 'other'] as const).map((label) => {
+                        const cfg = labelConfig[label];
+                        const Icon = cfg.icon;
+                        return (
+                          <button key={label} type="button" onClick={() => setForm({ ...form, label })}
+                            className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 py-2.5 text-[11px] font-black capitalize transition-all ${form.label === label ? 'border-[#8B4513] bg-[#FFFDF7]' : 'border-[#8B4513]/10 hover:border-[#8B4513]/25'}`}>
+                            <Icon size={17} className={form.label === label ? 'text-[#8B4513]' : 'text-[#9a8c7f]'} />
+                            {label}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
-        )}
-      </div>
 
-      {showMap && (
-        <LocationPicker onConfirm={handleConfirmMap} onClose={() => setShowMap(false)} />
-      )}
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      ['Full Name', 'fullName', 'text', true],
+                      ['Mobile Number', 'phone', 'tel', true],
+                      ['House / Flat / Apt.', 'houseNo', 'text', true],
+                      ['Street / Area', 'street', 'text', true],
+                      ['Landmark (Optional)', 'landmark', 'text', false],
+                      ['City', 'city', 'text', true],
+                      ['State', 'state', 'text', true],
+                      ['Pincode', 'pincode', 'text', true],
+                    ].map(([label, key, type, required]) => (
+                      <div key={key as string}>
+                        <label className="text-[11px] font-bold text-[#5c3a22]">{label as string}</label>
+                        <input
+                          type={type as string}
+                          required={required as boolean}
+                          value={(form as any)[key as string]}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            setForm((current) => ({
+                              ...current,
+                              [key as string]: value,
+                              ...(key === 'houseNo' ? { addressLine1: value } : {}),
+                              ...(key === 'street' ? { area: value } : {}),
+                            }));
+                          }}
+                          className="mt-1 w-full rounded-xl border border-[#8B4513]/15 bg-[#FFFDF7] px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#D4A017]/35"
+                        />
+                      </div>
+                    ))}
+                  </div>
 
-      {showForm && (
-        <div className="fixed inset-0 z-50 flex items-end md:items-center md:justify-center">
-          <div className="fixed inset-0 bg-black/40" onClick={() => setShowForm(false)} />
-          <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} transition={{ type: 'spring', damping: 30, stiffness: 300 }} className="relative bg-white w-full md:max-w-[393px] rounded-t-3xl md:rounded-3xl max-h-[85vh] overflow-y-auto p-6 pb-10">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-bold text-gray-900">{editingId ? 'Edit Address' : 'Add Address'}</h2>
-              <button onClick={() => setShowForm(false)} className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500">
-                <span className="text-lg leading-none">✕</span>
-              </button>
-            </div>
+                  <label className="flex items-center gap-2.5">
+                    <input type="checkbox" checked={form.isDefault} onChange={(e) => setForm({ ...form, isDefault: e.target.checked })} className="h-4 w-4 accent-[#8B4513]" />
+                    <span className="text-sm font-bold text-[#5c3a22]">Mark as Default</span>
+                  </label>
 
-            <form onSubmit={handleSave} className="space-y-4">
-              <div className="flex gap-3">
-                {(['home', 'work', 'other'] as const).map((lbl) => {
-                  const cfg = labelConfig[lbl];
-                  const Icon = cfg.icon;
-                  return (
-                    <button key={lbl} type="button" onClick={() => setForm({ ...form, label: lbl })} className={`flex-1 flex flex-col items-center gap-1.5 py-3 rounded-xl border-2 transition-all ${form.label === lbl ? 'border-blue-600 bg-blue-50' : 'border-gray-200'}`}>
-                      <Icon size={20} className={form.label === lbl ? 'text-blue-600' : 'text-gray-400'} />
-                      <span className={`text-xs font-medium capitalize ${form.label === lbl ? 'text-blue-600' : 'text-gray-500'}`}>{lbl}</span>
+                  <div className="grid grid-cols-2 gap-3 pt-1">
+                    <button type="submit" disabled={saving} className="min-h-11 rounded-full bg-[#8B4513] text-sm font-black text-white transition-all hover:bg-[#6f3610] disabled:opacity-60">
+                      {saving ? 'Saving...' : 'Save Address'}
                     </button>
-                  );
-                })}
+                    <button type="button" onClick={() => setShowForm(false)} className="min-h-11 rounded-full border border-[#8B4513]/15 text-sm font-bold text-[#5c3a22] transition-all hover:bg-[#FFFDF7]">
+                      Cancel
+                    </button>
+                  </div>
+                </form>
               </div>
+            ) : (
+              <div className="px-4 py-4 space-y-4">
+                <div className="grid gap-2.5 md:grid-cols-2">
+                  <button
+                    onClick={handleUseCurrentLocation}
+                    disabled={isDetecting}
+                    className="flex items-start gap-3 rounded-xl border border-[#8B4513]/12 bg-white p-3.5 text-left shadow-sm transition-all hover:border-[#8B4513]/25 disabled:opacity-70"
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#8B4513] text-white">
+                      {isDetecting ? <Loader2 size={18} className="animate-spin" /> : <LocateFixed size={18} />}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-bold">{isDetecting ? 'Detecting Location...' : 'Use Current Location'}</span>
+                      <span className="mt-0.5 block text-xs leading-5 text-[#6f5a48]">Auto-detect using GPS.</span>
+                    </span>
+                  </button>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
-                  <input type="text" required value={form.fullName} onChange={e => setForm({ ...form, fullName: e.target.value })} className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl py-3 px-4 focus:ring-2 focus:ring-blue-600 outline-none transition-all" />
+                  <button
+                    onClick={() => setShowMap(true)}
+                    className="flex items-start gap-3 rounded-xl border border-[#8B4513]/12 bg-white p-3.5 text-left shadow-sm transition-all hover:border-[#8B4513]/25"
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#D4A017] text-[#24160c]">
+                      <Crosshair size={18} />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-bold">Locate on Map</span>
+                      <span className="mt-0.5 block text-xs leading-5 text-[#6f5a48]">Pin your exact location on the map.</span>
+                    </span>
+                  </button>
                 </div>
+
+                {selectedLocation && (
+                  <div className="rounded-xl border border-[#4CAF50]/20 bg-[#f4fbf1] p-3.5">
+                    <div className="flex items-start gap-2.5">
+                      <MapPin size={16} className="mt-0.5 shrink-0 text-[#4CAF50]" />
+                      <div>
+                        <p className="text-sm font-bold text-[#225b2b]">Location detected successfully.</p>
+                        <p className="mt-0.5 text-xs text-[#3e6b45]">
+                          {[selectedLocation.city, selectedLocation.state, selectedLocation.pincode].filter(Boolean).join(', ')}
+                        </p>
+                        {deliveryQuote && (
+                          <p className="mt-1.5 text-xs font-bold text-[#225b2b]">{deliveryQuote.availabilityMessage}</p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
-                  <input type="tel" required value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl py-3 px-4 focus:ring-2 focus:ring-blue-600 outline-none transition-all" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Pincode</label>
-                  <input type="text" required value={form.pincode} onChange={e => setForm({ ...form, pincode: e.target.value })} className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl py-3 px-4 focus:ring-2 focus:ring-blue-600 outline-none transition-all" />
+                  <div className="mb-2.5 flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-[#24160c]">Saved Addresses</h3>
+                    <button onClick={openAddForm} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#8B4513] px-3.5 text-xs font-bold text-white transition-all hover:bg-[#6f3610]">
+                      <Plus size={14} /> Add New
+                    </button>
+                  </div>
+
+                  {loading ? (
+                    <div className="flex justify-center py-8">
+                      <Loader2 size={22} className="animate-spin text-[#8B4513]" />
+                    </div>
+                  ) : addresses.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-[#8B4513]/20 bg-white px-4 py-8 text-center">
+                      <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#f8f0df]">
+                        <MapPin size={22} className="text-[#8B4513]" />
+                      </div>
+                      <p className="text-sm font-bold text-[#24160c]">No saved addresses found.</p>
+                      <button onClick={openAddForm} className="mt-3 rounded-full bg-[#8B4513] px-5 py-2 text-xs font-bold text-white transition-all hover:bg-[#6f3610]">
+                        Add New Address
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      <AnimatePresence>
+                        {addresses.map((addr) => {
+                          const cfg = labelConfig[addr.label] || labelConfig.other;
+                          const Icon = cfg.icon;
+                          return (
+                            <motion.div
+                              key={addr._id}
+                              layout
+                              initial={{ opacity: 0, y: 6 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              className="relative rounded-xl border border-[#8B4513]/10 bg-white p-3.5 shadow-sm"
+                            >
+                              <button onClick={() => selectAddress(addr)} className="w-full text-left">
+                                <div className="flex items-start gap-2.5">
+                                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${cfg.bg}`}>
+                                    <Icon size={16} />
+                                  </span>
+                                  <span className="min-w-0 flex-1">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      <span className="text-sm font-bold capitalize text-[#24160c]">{addr.label}</span>
+                                      {addr.isDefault && (
+                                        <span className="inline-flex items-center gap-0.5 rounded-full bg-[#D4A017]/12 px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#9c6b00]">
+                                          <Star size={9} /> Default
+                                        </span>
+                                      )}
+                                    </div>
+                                    <p className="mt-0.5 text-sm font-semibold text-[#24160c]">{addr.fullName}</p>
+                                    <p className="mt-0.5 text-xs leading-5 text-[#6f5a48]">
+                                      {addr.addressLine1}{addr.addressLine2 ? `, ${addr.addressLine2}` : ''}
+                                      {addr.street ? `, ${addr.street}` : ''}{addr.area ? `, ${addr.area}` : ''}, {addr.city}, {addr.state} - {addr.pincode}
+                                      {addr.landmark ? `, Landmark: ${addr.landmark}` : ''}
+                                    </p>
+                                    <p className="mt-0.5 text-[11px] text-[#9a8c7f]">Mobile: {addr.phone}</p>
+                                  </span>
+                                </div>
+                              </button>
+
+                              <div className="absolute right-2.5 top-2.5">
+                                <button onClick={() => setMenuOpenId(menuOpenId === addr._id ? null : addr._id)} className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-[#f8f0df]" aria-label="Address actions">
+                                  <MoreHorizontal size={15} />
+                                </button>
+                                {menuOpenId === addr._id && (
+                                  <>
+                                    <div className="fixed inset-0 z-10" onClick={() => setMenuOpenId(null)} />
+                                    <div className="absolute right-0 top-8 z-20 w-40 rounded-xl border border-[#8B4513]/10 bg-white py-1.5 shadow-xl">
+                                      <button onClick={() => { openEditForm(addr); setMenuOpenId(null); }} className="flex w-full items-center gap-2 px-3.5 py-2 text-xs font-bold text-[#24160c] hover:bg-[#f8f0df]">
+                                        <Pencil size={13} /> Edit
+                                      </button>
+                                      {!addr.isDefault && (
+                                        <button onClick={() => handleSetDefault(addr._id)} className="flex w-full items-center gap-2 px-3.5 py-2 text-xs font-bold text-[#24160c] hover:bg-[#f8f0df]">
+                                          <Star size={13} /> Mark Default
+                                        </button>
+                                      )}
+                                      <button onClick={() => handleDelete(addr._id)} className="flex w-full items-center gap-2 px-3.5 py-2 text-xs font-bold text-[#d4183d] hover:bg-red-50">
+                                        <Trash2 size={13} /> Delete
+                                      </button>
+                                    </div>
+                                  </>
+                                )}
+                              </div>
+                            </motion.div>
+                          );
+                        })}
+                      </AnimatePresence>
+                    </div>
+                  )}
                 </div>
               </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">House No</label>
-                <input type="text" required value={form.houseNo} onChange={e => setForm({ ...form, houseNo: e.target.value, addressLine1: e.target.value })} placeholder="House/Flat No." className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl py-3 px-4 focus:ring-2 focus:ring-blue-600 outline-none transition-all" />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Apartment</label>
-                <input type="text" value={form.apartment} onChange={e => setForm({ ...form, apartment: e.target.value, addressLine2: e.target.value })} placeholder="Apartment / Building" className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl py-3 px-4 focus:ring-2 focus:ring-blue-600 outline-none transition-all" />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Street</label>
-                  <input type="text" value={form.street} onChange={e => setForm({ ...form, street: e.target.value })} className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl py-3 px-4 focus:ring-2 focus:ring-blue-600 outline-none transition-all" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Area</label>
-                  <input type="text" value={form.area} onChange={e => setForm({ ...form, area: e.target.value })} className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl py-3 px-4 focus:ring-2 focus:ring-blue-600 outline-none transition-all" />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">City</label>
-                  <input type="text" required value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl py-3 px-4 focus:ring-2 focus:ring-blue-600 outline-none transition-all" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">State</label>
-                  <input type="text" required value={form.state} onChange={e => setForm({ ...form, state: e.target.value })} className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl py-3 px-4 focus:ring-2 focus:ring-blue-600 outline-none transition-all" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Landmark</label>
-                  <input type="text" value={form.landmark} onChange={e => setForm({ ...form, landmark: e.target.value })} className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl py-3 px-4 focus:ring-2 focus:ring-blue-600 outline-none transition-all" />
-                </div>
-              </div>
-
-              <label className="flex items-center gap-3 py-2">
-                <input type="checkbox" checked={form.isDefault} onChange={e => setForm({ ...form, isDefault: e.target.checked })} className="w-5 h-5 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
-                <span className="text-sm font-medium text-gray-700">Set as default address</span>
-              </label>
-
-              <button type="submit" disabled={saving} className="w-full bg-blue-600 text-white font-semibold rounded-xl py-3.5 hover:bg-blue-700 transition-colors disabled:opacity-60">
-                {saving ? 'Saving...' : editingId ? 'Update Address' : 'Save Address'}
-              </button>
-            </form>
+            )}
           </motion.div>
+
+          {showMap && (
+            <LocationPicker
+              onConfirm={handleConfirmMap}
+              onClose={() => setShowMap(false)}
+              initialLat={selectedLocation?.latitude}
+              initialLng={selectedLocation?.longitude}
+            />
+          )}
         </div>
       )}
-    </div>
+    </AnimatePresence>
   );
 }

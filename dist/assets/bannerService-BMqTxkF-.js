@@ -1,0 +1,1 @@
+import{F as n}from"./index-DnSeg81Y.js";const t={getBanners:e=>n.get("/banners",{params:e}),createBanner:e=>n.post("/banners",e),updateBanner:(e,a)=>n.put(`/banners/${e}`,a),deleteBanner:e=>n.delete(`/banners/${e}`)};export{t as b};

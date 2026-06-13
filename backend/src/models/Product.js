@@ -26,6 +26,8 @@ function rowToProduct(row) {
     weight: row.weight || '',
     status: row.is_active ? 'active' : 'inactive',
     isActive: row.is_active,
+    isPopular: Boolean(row.is_popular),
+    popularOrder: row.popular_order != null ? Number(row.popular_order) : 0,
     colors: row.colors || [],
     sizes: row.sizes || [],
     tags: row.tags || [],
@@ -165,12 +167,15 @@ export async function updateById(id, data) {
     originalPrice: 'original_price', discountPrice: 'original_price', images: 'images', category: 'category_id',
     stock: 'stock', rating: 'rating', reviewsCount: 'reviews_count',
     stockQuantity: 'stock', featured: 'featured', discount: 'discount', weight: 'weight', tags: 'tags', isActive: 'is_active',
+    isPopular: 'is_popular', popularOrder: 'popular_order',
     colors: 'colors', sizes: 'sizes',
   };
 
   for (const [key, value] of Object.entries(data)) {
     const col = map[key];
-    if (col && value !== undefined && value !== null && value !== '') {
+    if (col && value !== undefined && value !== null) {
+      if (key === 'images' && Array.isArray(value) && value.length === 0) continue;
+      if (key !== 'images' && value === '') continue;
       const normalized = key === 'category' ? Number(value) : value;
       fields.push(`${col} = $${idx++}`);
       values.push(key === 'colors' || key === 'sizes' ? JSON.stringify(value) : normalized);
@@ -216,6 +221,14 @@ export async function findLowStock(threshold = 5, limit = 10) {
   const { rows } = await pool.query(
     `SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.is_active = true AND p.stock <= $1 LIMIT $2`,
     [threshold, limit]
+  );
+  return rows.map(rowToProduct);
+}
+
+export async function findPopular(limit = 20) {
+  const { rows } = await pool.query(
+    `SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.is_active = true AND p.is_popular = true ORDER BY p.popular_order ASC, p.name ASC LIMIT $1`,
+    [limit]
   );
   return rows.map(rowToProduct);
 }

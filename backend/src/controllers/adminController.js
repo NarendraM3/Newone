@@ -11,7 +11,7 @@ import { fileURLToPath } from 'url';
 const LOW_STOCK_THRESHOLD = Number(process.env.LOW_STOCK_THRESHOLD || 5);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const PRODUCT_UPLOAD_DIR = path.resolve(__dirname, '..', 'uploads', 'products');
+const PRODUCT_UPLOAD_DIR = path.resolve(__dirname, '..', '..', 'uploads', 'products');
 
 function stockStatus(stock) {
   const value = Number(stock || 0);
@@ -111,35 +111,93 @@ export async function getAdminProducts(req, res, next) {
 
 export async function createAdminProduct(req, res, next) {
   try {
-    const normalized = await normalizeProductInput(req.body);
+    console.log('=== CREATE ADMIN PRODUCT ===');
+    console.log('BODY:', JSON.stringify(safePayloadForLog(req.body), null, 2));
+    console.log('CONTENT-TYPE:', req.headers['content-type']);
+    console.log('FILES count:', req.files?.length || 0);
+    if (req.files?.length) {
+      console.log('FILES:', req.files.map(f => ({ originalname: f.originalname, mimetype: f.mimetype, size: f.size, fieldname: f.fieldname })));
+    }
+
+    const body = normalizeFormData(req.body);
+    const normalized = await normalizeProductInput(body, req.files);
     const validationMessage = validateProductInput(normalized);
     if (validationMessage) {
-      return res.status(400).json({ success: false, message: validationMessage });
+      console.log('VALIDATION FAILED:', validationMessage);
+      console.log('NORMALIZED:', JSON.stringify(normalized, null, 2));
+      return res.status(400).json({
+        success: false,
+        error: validationMessage,
+        validationErrors: validationMessage,
+        hasFiles: !!(req.files?.length),
+        fileCount: req.files?.length || 0,
+        contentType: req.headers['content-type'],
+        body: safePayloadForLog(body),
+        files: req.files?.map(f => ({ originalname: f.originalname, mimetype: f.mimetype, size: f.size, path: f.path, fieldname: f.fieldname })) || [],
+      });
     }
+
+    console.log('INSERTING PRODUCT:', JSON.stringify(normalized, null, 2));
     const product = await Product.create(normalized);
-    res.status(201).json({ success: true, product });
+    console.log('PRODUCT CREATED:', product.id);
+    res.status(201).json({
+      success: true,
+      message: 'Product created successfully',
+      product,
+    });
   } catch (error) {
     console.error('PRODUCT CREATE ERROR:', error.message);
     console.error('PRODUCT CREATE STACK:', error.stack);
     if (error.code) console.error('PRODUCT CREATE SQL CODE:', error.code);
     if (error.detail) console.error('PRODUCT CREATE SQL DETAIL:', error.detail);
-    res.status(500).json({ success: false, message: error.message || 'Failed to create product' });
+    const status = error.statusCode || 500;
+    res.status(status).json({
+      success: false,
+      error: error.message,
+      message: error.message || 'Failed to create product',
+      body: safePayloadForLog(req.body),
+      files: req.files?.map(f => ({ originalname: f.originalname, mimetype: f.mimetype, size: f.size })) || [],
+    });
   }
 }
 
 export async function updateAdminProduct(req, res, next) {
   try {
-    const normalized = await normalizeProductInput(req.body);
-    const validationMessage = validateProductInput(normalized);
-    if (validationMessage) {
-      return res.status(400).json({ success: false, message: validationMessage });
+    console.log('=== UPDATE ADMIN PRODUCT ===');
+    console.log('BODY:', JSON.stringify(safePayloadForLog(req.body), null, 2));
+    console.log('CONTENT-TYPE:', req.headers['content-type']);
+    console.log('FILES count:', req.files?.length || 0);
+    if (req.files?.length) {
+      console.log('FILES:', req.files.map(f => ({ originalname: f.originalname, mimetype: f.mimetype, size: f.size, fieldname: f.fieldname })));
     }
+
+    const body = normalizeFormData(req.body);
+    const normalized = await normalizeProductInput(body, req.files);
+    const validationMessage = validateProductInput(normalized, true);
+    if (validationMessage) {
+      console.log('VALIDATION FAILED:', validationMessage);
+      return res.status(400).json({
+        success: false,
+        error: validationMessage,
+        validationErrors: validationMessage,
+        body: safePayloadForLog(body),
+        files: req.files?.map(f => ({ originalname: f.originalname, mimetype: f.mimetype, size: f.size, path: f.path })) || [],
+      });
+    }
+
     const product = await Product.updateById(req.params.id, normalized);
     if (!product) return res.status(404).json({ success: false, message: 'Product not found' });
-    res.json({ success: true, product });
+    console.log('PRODUCT UPDATED:', product.id);
+    res.json({ success: true, message: 'Product updated successfully', product });
   } catch (error) {
     console.error('PRODUCT UPDATE ERROR:', error.message);
-    res.status(500).json({ success: false, message: error.message || 'Failed to update product' });
+    console.error('PRODUCT UPDATE STACK:', error.stack);
+    const status = error.statusCode || 500;
+    res.status(status).json({
+      success: false,
+      error: error.message,
+      message: error.message || 'Failed to update product',
+    });
   }
 }
 
@@ -147,17 +205,86 @@ export async function deleteAdminProduct(req, res, next) {
   try {
     const product = await Product.updateById(req.params.id, { isActive: false });
     if (!product) return res.status(404).json({ message: 'Product not found' });
+    await pool.query('DELETE FROM cart_items WHERE product_id = $1', [req.params.id]);
     res.json({ message: 'Product removed from storefront', product });
   } catch (error) {
     next(error);
   }
 }
 
+export async function toggleProductPopular(req, res, next) {
+  try {
+    const product = await Product.findById(req.params.id);
+    if (!product) return res.status(404).json({ message: 'Product not found' });
+
+    const updated = await Product.updateById(req.params.id, { isPopular: !product.isPopular });
+    res.json({
+      success: true,
+      message: updated.isPopular ? 'Product marked as popular' : 'Product removed from popular',
+      product: updated,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function reorderPopularProducts(req, res, next) {
+  try {
+    const { items } = req.body;
+    if (!Array.isArray(items)) {
+      return res.status(400).json({ message: 'items array is required' });
+    }
+    for (const item of items) {
+      await Product.updateById(item.id, { popularOrder: item.order });
+    }
+    res.json({ success: true, message: 'Popular products reordered' });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updatePopularSettings(req, res, next) {
+  try {
+    const { enabled } = req.body;
+    await pool.query('UPDATE settings SET value = $1 WHERE key = $2', [enabled ? 'true' : 'false', 'popular_products_enabled']);
+    res.json({ success: true, enabled });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getPopularSettings(req, res, next) {
+  try {
+    const { rows } = await pool.query("SELECT value FROM settings WHERE key = 'popular_products_enabled'");
+    const enabled = rows.length > 0 ? rows[0].value === 'true' : true;
+    res.json({ enabled });
+  } catch (error) {
+    next(error);
+  }
+}
+
 function safePayloadForLog(body) {
-  return {
-    ...body,
-    imageData: body.imageData ? `[base64 ${String(body.imageData).length} chars]` : undefined,
-  };
+  if (!body || typeof body !== 'object') return body;
+  const sanitized = { ...body };
+  if (sanitized.imageData) sanitized.imageData = `[base64 ${String(sanitized.imageData).length} chars]`;
+  return sanitized;
+}
+
+function normalizeFormData(body) {
+  if (!body || typeof body !== 'object') return body || {};
+  const result = { ...body };
+  for (const [key, value] of Object.entries(result)) {
+    if (value === 'true') result[key] = true;
+    else if (value === 'false') result[key] = false;
+    else if (value === 'null') result[key] = null;
+    else if (value === 'undefined') result[key] = undefined;
+  }
+  return result;
+}
+
+function getImagePathsFromFiles(files) {
+  if (!files || !Array.isArray(files) || files.length === 0) return [];
+  return files.map(f => `/uploads/products/${f.filename}`);
 }
 
 async function saveUploadedProductImage(body) {
@@ -196,48 +323,72 @@ async function saveUploadedProductImage(body) {
   return `/uploads/products/${filename}`;
 }
 
-async function normalizeProductInput(body) {
-  const uploadedImage = await saveUploadedProductImage(body);
-  const image = uploadedImage || String(body.image || '').trim();
+async function normalizeProductInput(body, files) {
+  let images = [];
 
-  let categoryValue = body.category || body.categoryId || null;
-  if (categoryValue && isNaN(Number(categoryValue))) {
-    const catResult = await pool.query('SELECT id FROM categories WHERE LOWER(name) = LOWER($1)', [String(categoryValue).trim()]);
-    if (catResult.rows.length > 0) {
-      categoryValue = catResult.rows[0].id;
+  if (files && files.length > 0) {
+    images = getImagePathsFromFiles(files);
+  }
+
+  if (images.length === 0) {
+    const uploadedImage = await saveUploadedProductImage(body);
+    const image = uploadedImage || String(body.image || '').trim();
+    if (image) images = [image];
+  }
+
+  let categoryValue = body.category ?? body.categoryId ?? null;
+  if (categoryValue !== null && categoryValue !== undefined && categoryValue !== '') {
+    const catId = Number(categoryValue);
+    if (!isNaN(catId) && catId > 0) {
+      categoryValue = catId;
+    } else {
+      const catResult = await pool.query('SELECT id FROM categories WHERE LOWER(name) = LOWER($1)', [String(categoryValue).trim()]);
+      if (catResult.rows.length > 0) {
+        categoryValue = catResult.rows[0].id;
+      } else {
+        const newCat = await Category.create({ name: String(categoryValue).trim() });
+        categoryValue = newCat.id;
+      }
     }
   }
 
+  const price = Number(body.price) || 0;
+  const rawOriginalPrice = body.originalPrice !== undefined && body.originalPrice !== null && body.originalPrice !== ''
+    ? Number(body.originalPrice)
+    : null;
+  const originalPrice = rawOriginalPrice !== null && !isNaN(rawOriginalPrice) ? rawOriginalPrice : null;
+
   return {
     name: String(body.name || '').trim(),
-    category: categoryValue ? Number(categoryValue) : null,
+    category: categoryValue,
     description: body.description || '',
-    price: Number(body.price || 0),
-    originalPrice: body.originalPrice === '' || body.originalPrice === null || body.originalPrice === undefined ? null : Number(body.originalPrice),
-    images: image ? [image] : [],
+    price,
+    originalPrice,
+    images,
     stock: Number(body.stock ?? 0),
     rating: Number(body.rating ?? 0),
-    featured: Boolean(body.featured),
-    weight: body.weight || '',
+    featured: body.featured === true || body.featured === 'true',
+    weight: String(body.weight || ''),
     discount: body.discount || '',
-    status: body.status || (body.isActive === false ? 'inactive' : 'active'),
-    isActive: body.isActive,
+    status: body.status || (body.isActive === false || body.isActive === 'false' ? 'inactive' : 'active'),
+    isActive: body.isActive !== undefined ? (body.isActive === true || body.isActive === 'true') : undefined,
   };
 }
 
-function validateProductInput(product) {
+function validateProductInput(product, isUpdate = false) {
   if (!product.name) return 'Product Name is required';
   if (!product.description?.trim()) return 'Description is required';
-  if (!product.category) return 'Category is required';
-  if (!Number.isInteger(product.category) || product.category <= 0) return 'Category must be a valid category ID';
+  if (!product.category && product.category !== 0) return 'Category is required';
+  if (typeof product.category === 'number' && (isNaN(product.category) || product.category <= 0)) return 'Category must be a valid category ID';
   if (!Number.isFinite(product.price) || product.price <= 0) return 'Price is required';
-  if (product.originalPrice === null || !Number.isFinite(product.originalPrice) || product.originalPrice < product.price) {
-    return 'Original Price is required and must be greater than or equal to price';
+  if (product.originalPrice !== null && product.originalPrice !== undefined) {
+    if (!Number.isFinite(product.originalPrice) || product.originalPrice < 0) {
+      return 'Original Price must be a valid positive number';
+    }
   }
   if (!Number.isFinite(product.stock) || product.stock < 0) return 'Stock is required';
-  if (!product.images?.[0]) return 'Product image is required';
+  if (!isUpdate && !product.images?.length && !product.image) return 'Product image is required';
   if (!Number.isFinite(product.rating) || product.rating < 0 || product.rating > 5) return 'Rating must be between 0 and 5';
-  if (typeof product.featured !== 'boolean') return 'Featured is required';
   return '';
 }
 

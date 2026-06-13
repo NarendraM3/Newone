@@ -14,6 +14,9 @@ export const productService = {
   getProductById: (id: string) =>
     api.get(`/products/${id}`),
 
+  getPopularProducts: (limit?: number) =>
+    api.get('/products/popular', { params: { limit } }),
+
   createProduct: (data: any) =>
     api.post('/products', data),
 

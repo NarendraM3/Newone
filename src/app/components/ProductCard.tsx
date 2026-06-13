@@ -3,7 +3,7 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { motion } from 'motion/react';
 import { toast } from 'sonner';
-import { normalizeProduct, getProductImage } from '../lib/utils';
+import { normalizeProduct, getProductImage, formatINR } from '../lib/utils';
 import { useCart } from '../contexts/CartContext';
 
 interface ProductCardProps {
@@ -11,30 +11,50 @@ interface ProductCardProps {
   layout?: 'grid' | 'list';
 }
 
-const formatINR = (value: number) => `₹${Math.round(value).toLocaleString('en-IN')}`;
-
 export const ProductCard = memo(function ProductCard({ product: raw, layout = 'grid' }: ProductCardProps) {
   const navigate = useNavigate();
   const { addToCart } = useCart();
-  const product = normalizeProduct(raw);
+  const product = normalizeProduct(raw) || {};
   const [isWishlist, setIsWishlist] = useState(false);
   const [imgError, setImgError] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
 
   const displaySrc = getProductImage(product);
+  const hasImage = Boolean(displaySrc && !imgError);
 
   const handleImgError = useCallback(() => {
     if (imgError) return;
     setImgError(true);
   }, [imgError]);
 
-  useEffect(() => {
-    const saved = localStorage.getItem('user_wishlist');
-    const wishlist = saved ? JSON.parse(saved) : [];
-    setIsWishlist(wishlist.some((p: any) => (p.id || p._id) === (product.id || product._id)));
-  }, [product.id, product._id]);
+  const imgContent = hasImage ? (
+    <img
+      ref={imgRef}
+      src={displaySrc!}
+      alt={product.name}
+      loading="lazy"
+      onError={handleImgError}
+      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+    />
+  ) : (
+    <div className="w-full h-full flex items-center justify-center bg-[#f8f0df] text-[#c9b9a6]">
+      <div className="text-center p-4">
+        <div className="w-8 h-8 mx-auto rounded-full bg-[#e8dccc] flex items-center justify-center text-[#a9927a] text-lg font-bold">
+          {product.name?.charAt(0) || 'P'}
+        </div>
+      </div>
+    </div>
+  );
 
-  if (!displaySrc || imgError) return null;
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('user_wishlist');
+      const wishlist = saved ? JSON.parse(saved) : [];
+      setIsWishlist(Array.isArray(wishlist) && wishlist.some((p: any) => (p.id || p._id) === (product.id || product._id)));
+    } catch {
+      setIsWishlist(false);
+    }
+  }, [product.id, product._id]);
 
   const handleAddToCart = async (event: React.MouseEvent) => {
     event.stopPropagation();
@@ -53,8 +73,14 @@ export const ProductCard = memo(function ProductCard({ product: raw, layout = 'g
 
   const handleToggleWishlist = (event: React.MouseEvent) => {
     event.stopPropagation();
-    const saved = localStorage.getItem('user_wishlist');
-    let wishlist = saved ? JSON.parse(saved) : [];
+    let wishlist: any[] = [];
+    try {
+      const saved = localStorage.getItem('user_wishlist');
+      wishlist = saved ? JSON.parse(saved) : [];
+      if (!Array.isArray(wishlist)) wishlist = [];
+    } catch {
+      wishlist = [];
+    }
     const exists = wishlist.some((p: any) => (p.id || p._id) === (product.id || product._id));
 
     wishlist = exists
@@ -79,7 +105,13 @@ export const ProductCard = memo(function ProductCard({ product: raw, layout = 'g
         className="bg-white rounded-2xl p-3 flex gap-3 shadow-sm border border-[#8B4513]/10 relative overflow-hidden hover:shadow-lg transition-all duration-300 min-h-[132px]"
       >
         <div className="w-28 h-28 rounded-xl bg-[#f8f0df] flex-shrink-0 relative overflow-hidden">
-          <img ref={imgRef} src={displaySrc} alt={product.name} loading="lazy" onError={handleImgError} className="w-full h-full object-cover" />
+          {hasImage ? (
+            <img ref={imgRef} src={displaySrc!} alt={product.name} loading="lazy" onError={handleImgError} className="w-full h-full object-cover" />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-[#c9b9a6] text-lg font-bold bg-[#f8f0df]">
+              {product.name?.charAt(0) || 'P'}
+            </div>
+          )}
           {off && <span className="absolute top-1.5 left-1.5 bg-[#D4A017] text-[#24160c] text-[9px] font-bold px-1.5 py-0.5 rounded-full">{off} OFF</span>}
         </div>
         <div className="flex-1 min-w-0 flex flex-col">
@@ -109,85 +141,77 @@ export const ProductCard = memo(function ProductCard({ product: raw, layout = 'g
   }
 
   return (
-    <motion.div
-      whileHover={{ y: -8 }}
-      whileTap={{ scale: 0.97 }}
-      onClick={() => navigate(`/product/${product.id}`)}
-      className="group bg-white rounded-2xl overflow-hidden shadow-sm border border-[#8B4513]/8 flex flex-col max-sm:flex-row max-sm:min-h-[148px] relative cursor-pointer transition-all duration-300 hover:shadow-lg hover:shadow-[#8B4513]/10 active:scale-[0.98]"
-    >
-      <div className="relative w-full aspect-square max-sm:w-[42%] max-sm:min-w-[136px] max-sm:aspect-auto bg-[#f8f0df] overflow-hidden">
-        <img
-          ref={imgRef}
-          src={displaySrc}
-          alt={product.name}
-          loading="lazy"
-          onError={handleImgError}
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-        />
-        {off && (
-          <span className="absolute top-2 left-2 bg-[#D4A017] text-[#24160c] text-[9px] font-bold px-2 py-0.5 rounded-full shadow-sm z-10">
-            {off} OFF
-          </span>
-        )}
-        <button
-          onClick={handleToggleWishlist}
-          className="absolute top-2 right-2 w-7 h-7 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center text-[#8B4513] shadow-sm opacity-100 sm:opacity-0 group-hover:opacity-100 transition-all duration-300 z-10 hover:bg-white"
-          aria-label="Toggle wishlist"
-        >
-          <Heart size={14} className={isWishlist ? 'fill-red-500 text-red-500' : ''} />
-        </button>
-        <button
-          onClick={(e) => { e.stopPropagation(); navigate(`/product/${product.id}`); }}
-          className="hidden sm:flex absolute top-10 right-2 w-7 h-7 bg-white/90 backdrop-blur-sm rounded-full items-center justify-center text-[#8B4513] shadow-sm opacity-0 group-hover:opacity-100 transition-all duration-300 delay-75 hover:bg-white z-10"
-          aria-label="Quick view"
-        >
-          <Eye size={14} />
-        </button>
-        <button
-          onClick={handleAddToCart}
-          className="hidden sm:flex absolute bottom-2 right-2 w-8 h-8 bg-[#8B4513] text-white rounded-full items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-300 hover:bg-[#6f3610] z-10"
-          aria-label="Add to cart"
-        >
-          <Plus size={17} />
-        </button>
-      </div>
-
-      <div className="p-3 flex flex-col gap-1.5 flex-1 bg-white min-w-0">
-        <h3 className="font-bold text-[#24160c] text-sm sm:text-[13px] leading-tight line-clamp-2 min-h-[36px] max-sm:min-h-0">{product.name}</h3>
-
-        {product.rating && (
-          <div className="flex items-center gap-1">
-            <div className="flex">
-              {[1, 2, 3, 4, 5].map((star) => (
-                <Star
-                  key={star}
-                  size={10}
-                  className={star <= Math.round(product.rating) ? 'fill-[#D4A017] text-[#D4A017]' : 'text-[#e0d5c8]'}
-                />
-              ))}
-            </div>
-            <span className="text-[10px] font-semibold text-[#24160c]">{product.rating}</span>
-            <span className="text-[9px] text-[#7b6a58]">({product.reviews || 0})</span>
-          </div>
-        )}
-
-        <div className="flex items-end justify-between gap-2 mt-auto pt-1">
-          <div className="flex flex-col">
-            {originalPrice > price && (
-              <span className="text-[10px] text-[#9a8c7f] line-through">{formatINR(originalPrice)}</span>
-            )}
-            <span className="font-extrabold text-[#8B4513] text-sm sm:text-base leading-none">{formatINR(price)}</span>
-          </div>
+      <motion.div
+        whileTap={{ scale: 0.97 }}
+        onClick={() => navigate(`/product/${product.id}`)}
+        className="group bg-white rounded-xl overflow-hidden shadow-sm border border-[#8B4513]/8 flex flex-col relative cursor-pointer transition-all duration-300 hover:shadow-lg hover:shadow-[#8B4513]/10 active:scale-[0.98]"
+      >
+        <div className="relative w-full aspect-square bg-[#f8f0df] overflow-hidden">
+          {imgContent}
+          {off && (
+            <span className="absolute top-1.5 left-1.5 bg-[#D4A017] text-[#24160c] text-[8px] font-bold px-1.5 py-0.5 rounded-full shadow-sm z-10">
+              {off} OFF
+            </span>
+          )}
+          <button
+            onClick={handleToggleWishlist}
+            className="absolute top-1.5 right-1.5 w-6 h-6 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center text-[#8B4513] shadow-sm z-10 hover:bg-white"
+            aria-label="Toggle wishlist"
+          >
+            <Heart size={11} className={isWishlist ? 'fill-red-500 text-red-500' : ''} />
+          </button>
+          <button
+            onClick={(e) => { e.stopPropagation(); navigate(`/product/${product.id}`); }}
+            className="hidden sm:flex absolute top-9 right-1.5 w-6 h-6 bg-white/90 backdrop-blur-sm rounded-full items-center justify-center text-[#8B4513] shadow-sm opacity-0 group-hover:opacity-100 transition-all duration-300 delay-75 hover:bg-white z-10"
+            aria-label="Quick view"
+          >
+            <Eye size={11} />
+          </button>
           <button
             onClick={handleAddToCart}
-            className="bg-[#8B4513] text-white rounded-full px-3 py-2 text-[10px] font-bold flex items-center justify-center gap-1 hover:bg-[#6f3610] transition-all active:scale-95 shadow-sm hover:shadow-md shrink-0 min-w-[68px]"
+            className="hidden sm:flex absolute bottom-2 right-2 w-7 h-7 bg-[#8B4513] text-white rounded-full items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-300 hover:bg-[#6f3610] z-10"
             aria-label="Add to cart"
           >
-            <Plus size={12} />
-            <span>Add</span>
+            <Plus size={14} />
           </button>
         </div>
-      </div>
-    </motion.div>
+
+        <div className="p-2.5 flex flex-col gap-1 flex-1 bg-white min-w-0">
+          <h3 className="font-bold text-[#24160c] text-[11px] sm:text-[13px] leading-tight line-clamp-2">{product.name}</h3>
+
+          {product.rating && (
+            <div className="flex items-center gap-1">
+              <div className="flex">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <Star
+                    key={star}
+                    size={8}
+                    className={star <= Math.round(product.rating) ? 'fill-[#D4A017] text-[#D4A017]' : 'text-[#e0d5c8]'}
+                  />
+                ))}
+              </div>
+              <span className="text-[9px] sm:text-[10px] font-semibold text-[#24160c]">{product.rating}</span>
+              <span className="text-[8px] sm:text-[9px] text-[#7b6a58]">({product.reviews || 0})</span>
+            </div>
+          )}
+
+          <div className="flex items-end justify-between gap-1 mt-auto pt-1">
+            <div className="flex flex-col">
+              {originalPrice > price && (
+                <span className="text-[8px] sm:text-[10px] text-[#9a8c7f] line-through">{formatINR(originalPrice)}</span>
+              )}
+              <span className="font-extrabold text-[#8B4513] text-xs sm:text-base leading-none">{formatINR(price)}</span>
+            </div>
+            <button
+              onClick={handleAddToCart}
+              className="bg-[#8B4513] text-white rounded-full px-2 sm:px-3 py-1.5 sm:py-2 text-[8px] sm:text-[10px] font-bold flex items-center justify-center gap-0.5 sm:gap-1 hover:bg-[#6f3610] transition-all active:scale-95 shadow-sm hover:shadow-md shrink-0 min-w-[52px] sm:min-w-[68px]"
+              aria-label="Add to cart"
+            >
+              <Plus size={10} />
+              <span>Add</span>
+            </button>
+          </div>
+        </div>
+      </motion.div>
   );
 });

@@ -3,19 +3,26 @@
   "appName": "Dry Fruits Shop",
   "webDir": "dist",
   "server": {
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "allowNavigation": [
+      "localhost:5000",
+      "10.0.2.2:5000",
+      "*.ngrok.io",
+      "*.netlify.app"
+    ],
+    "cleartext": true
   },
   "plugins": {
     "SplashScreen": {
       "launchAutoHide": true,
-      "backgroundColor": "#ffffff",
+      "backgroundColor": "#8B4513",
       "androidSplashResourceName": "splash",
       "showSpinner": false,
-      "launchShowDuration": 2000
+      "launchShowDuration": 0
     },
     "StatusBar": {
       "style": "DARK",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#8B4513"
     },
     "Keyboard": {
       "resize": "body",

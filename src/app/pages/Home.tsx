@@ -10,35 +10,44 @@ import {
   PackageCheck,
   Truck,
 } from 'lucide-react';
-import { motion } from 'motion/react';
-import { products, categories } from '../data/mock';
+import { motion, AnimatePresence } from 'motion/react';
 import { ProductCard } from '../components/ProductCard';
-import { cn } from '../lib/utils';
+import { cn, resolveImageUrl, normalizeProduct } from '../lib/utils';
+import { useCatalog } from '../hooks/useCatalog';
+import { bannerService } from '../services/bannerService';
+import { productService } from '../services/productService';
 
-const quickCategoryNames = ['Cashews', 'Walnuts', 'Dates', 'Figs', 'Dry Berries'];
-const byName = (names: string[]) => names.map((name) => products.find((product) => product.name === name)).filter(Boolean) as typeof products;
+const defaultSlides = [
+  { title: 'Premium Dry Fruits Delivered Across India', subtitle: 'Luxury natural snacking', text: 'Fresh, healthy and naturally sourced dry fruits for daily snacking.', buttonText: 'Shop Now', buttonLink: '/search', image: '/Dry.jpg' },
+  { title: 'Festive Gift Boxes Ready To Ship', subtitle: 'Curated premium hampers', text: 'Curated premium hampers for family, teams, weddings and celebrations.', buttonText: 'Shop Now', buttonLink: '/search', image: '/Dry.jpg' },
+  { title: 'Healthy Snacks For Every Home', subtitle: 'Quality checked freshness', text: 'Quality checked nuts, dates, raisins and mixes packed for freshness.', buttonText: 'Explore Collection', buttonLink: '/dry-fruits', image: '/Dry.jpg' },
+];
 
 function HeroBannerSlider() {
   const navigate = useNavigate();
-  const slides = [
-    { title: 'Premium Dry Fruits Delivered Across India', text: 'Fresh, healthy and naturally sourced dry fruits for daily snacking.' },
-    { title: 'Festive Gift Boxes Ready To Ship', text: 'Curated premium hampers for family, teams, weddings and celebrations.' },
-    { title: 'Healthy Snacks For Every Home', text: 'Quality checked nuts, dates, raisins and mixes packed for freshness.' },
-  ];
+  const [banners, setBanners] = useState<any[]>([]);
+  const slides = banners.length > 0 ? banners : defaultSlides;
   const [active, setActive] = useState(0);
   const touchStart = useRef<number | null>(null);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setActive((index) => (index + 1) % slides.length), 4500);
+    bannerService.getBanners().then(res => {
+      const data = res.data || [];
+      if (data.length > 0) setBanners(data);
+    }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setActive((index) => (index + 1) % slides.length), 2000);
     return () => window.clearInterval(timer);
   }, [slides.length]);
 
   const move = (direction: 1 | -1) => setActive((index) => (index + direction + slides.length) % slides.length);
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+    <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-2 sm:pt-4">
       <div
-        className="relative overflow-hidden rounded-[24px] sm:rounded-[28px] h-[200px] sm:h-[280px] lg:h-[360px] bg-[#24160c]"
+        className="relative overflow-hidden rounded-[16px] sm:rounded-[28px] min-h-[200px] sm:min-h-[280px] lg:min-h-[360px] bg-[#24160c]"
         onTouchStart={(event) => { touchStart.current = event.touches[0].clientX; }}
         onTouchEnd={(event) => {
           if (touchStart.current === null) return;
@@ -47,67 +56,118 @@ function HeroBannerSlider() {
           touchStart.current = null;
         }}
       >
-        <img src="/Dry.jpg" alt="Assorted premium dry fruits" loading="eager" className="absolute inset-0 w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#24160c]/95 via-[#24160c]/65 to-[#24160c]/10" />
-        <motion.div
-          key={active}
-          initial={{ opacity: 0, x: 16 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.35 }}
-          className="relative z-10 h-full flex flex-col justify-center px-5 sm:px-8 lg:px-12 max-w-xl text-white"
-        >
-          <div className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/10 border border-white/20 px-3 py-1 text-[10px] font-bold mb-3">
-            <Leaf size={12} className="text-[#D4A017]" />
-            Luxury natural snacking
-          </div>
-          <h1 className="text-2xl sm:text-4xl lg:text-[40px] font-extrabold leading-tight">{slides[active].title}</h1>
-          <p className="mt-2 text-xs sm:text-base text-white/80 max-w-md">{slides[active].text}</p>
-          <div className="flex gap-2.5 mt-4">
-            <button onClick={() => navigate('/search')} className="bg-[#D4A017] text-[#24160c] font-bold rounded-full px-4 sm:px-5 py-2 text-xs sm:text-sm shadow-md">
-              Shop Now
-            </button>
-            <button onClick={() => navigate('/dry-fruits')} className="border border-white/35 text-white font-semibold rounded-full px-4 sm:px-5 py-2 text-xs sm:text-sm bg-white/5">
-              Explore Collection
-            </button>
-          </div>
-        </motion.div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={active}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.5 }}
+            className="absolute inset-0"
+          >
+            <img src={resolveImageUrl(slides[active].image) || '/Dry.jpg'} alt={slides[active].title} loading="eager" className="absolute inset-0 w-full h-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#24160c]/95 via-[#24160c]/65 to-[#24160c]/10" />
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: 0.15 }}
+              className="relative z-10 h-full flex flex-col justify-center px-4 sm:px-8 lg:px-12 max-w-xl text-white py-3 sm:py-0 overflow-hidden"
+            >
+              <div className="inline-flex w-fit items-center gap-1 rounded-full bg-white/10 border border-white/20 px-2 py-0.5 sm:px-3 sm:py-1 text-[10px] sm:text-[11px] font-bold mb-2 sm:mb-3">
+                <Leaf size={9} className="text-[#D4A017]" />
+                {slides[active].subtitle || 'Luxury natural snacking'}
+              </div>
+              <h1 className="text-xl sm:text-3xl lg:text-[40px] font-extrabold leading-tight line-clamp-2">{slides[active].title}</h1>
+              {slides[active].description || slides[active].text ? (
+                <p className="mt-1 sm:mt-2 text-xs sm:text-sm lg:text-base text-white/80 max-w-md line-clamp-1 sm:line-clamp-none">
+                  {slides[active].description || slides[active].text}
+                </p>
+              ) : null}
+              <div className="flex flex-row gap-2 mt-2 sm:mt-5">
+                <button
+                  onClick={() => navigate(slides[active].buttonLink || '/search')}
+                  className="bg-[#D4A017] text-[#24160c] font-bold rounded-full px-4 py-1.5 sm:px-4 sm:py-2 text-sm sm:text-sm shadow-md w-auto text-center whitespace-nowrap"
+                >
+                  {slides[active].buttonText || 'Shop Now'}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        </AnimatePresence>
 
-        <button onClick={() => move(-1)} className="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 text-[#8B4513] items-center justify-center" aria-label="Previous banner">
-          <ArrowLeft size={18} />
-        </button>
-        <button onClick={() => move(1)} className="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 text-[#8B4513] items-center justify-center" aria-label="Next banner">
-          <ArrowRight size={18} />
-        </button>
-        <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5">
-          {slides.map((slide, index) => (
-            <button
-              key={slide.title}
-              onClick={() => setActive(index)}
-              className={cn('h-1.5 rounded-full transition-all', active === index ? 'w-6 bg-[#D4A017]' : 'w-1.5 bg-white/55')}
-              aria-label={`Go to banner ${index + 1}`}
-            />
-          ))}
-        </div>
+        {slides.length > 1 && (
+          <>
+            <button onClick={() => move(-1)} className="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 text-[#8B4513] items-center justify-center" aria-label="Previous banner">
+              <ArrowLeft size={18} />
+            </button>
+            <button onClick={() => move(1)} className="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 text-[#8B4513] items-center justify-center" aria-label="Next banner">
+              <ArrowRight size={18} />
+            </button>
+          </>
+        )}
+        {slides.length > 1 && (
+          <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5">
+            {slides.map((slide, index) => (
+              <button
+                key={index}
+                onClick={() => setActive(index)}
+                className={cn('h-1.5 rounded-full transition-all', active === index ? 'w-6 bg-[#D4A017]' : 'w-1.5 bg-white/55')}
+                aria-label={`Go to banner ${index + 1}`}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
 }
 
-function QuickCategories() {
+function QuickCategories({ categories }: { categories: any[] }) {
   const navigate = useNavigate();
-  const items = quickCategoryNames.map((name) => categories.find((category) => category.name === name)).filter(Boolean) as typeof categories;
+
+  if (!categories.length) return null;
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
-      <div className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar lg:grid lg:grid-cols-8 lg:overflow-visible">
-        {items.map((category) => (
+    <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5">
+      <div className="flex items-center justify-between gap-3 mb-2 sm:mb-3">
+        <h2 className="text-sm sm:text-xl font-extrabold text-[#24160c]">Shop by Category</h2>
+        <button onClick={() => navigate('/search')} className="text-[10px] sm:text-xs font-bold text-[#8B4513] flex items-center gap-0.5">
+          View All <ChevronRight size={12} />
+        </button>
+      </div>
+      <div className="flex gap-2 sm:gap-3 overflow-x-auto pb-1 sm:pb-2 no-scrollbar snap-x snap-mandatory lg:grid lg:grid-cols-6 lg:overflow-visible">
+        {categories.map((category) => (
           <button
             key={category.id}
             onClick={() => navigate(`/search?category=${category.id}`)}
-            className="shrink-0 min-w-[92px] lg:min-w-0 bg-white border border-[#8B4513]/10 rounded-2xl p-2.5 text-center shadow-sm hover:border-[#D4A017]/40 hover:shadow-md transition-all"
+            className="snap-start shrink-0 w-[90px] sm:w-[130px] lg:w-auto bg-white border border-[#8B4513]/10 rounded-xl sm:rounded-2xl p-2 sm:p-3 text-center shadow-sm hover:border-[#D4A017]/40 hover:shadow-md transition-all group"
           >
-            <img src={category.image} alt={category.name} className="w-12 h-12 rounded-full object-cover mx-auto bg-[#f8f0df]" />
-            <span className="block text-xs font-bold text-[#24160c] mt-2 truncate">{category.name}</span>
+            <div className="w-12 h-12 sm:w-16 sm:h-16 mx-auto rounded-xl sm:rounded-2xl bg-[#f8f0df] overflow-hidden flex items-center justify-center group-hover:scale-105 transition-transform">
+              {category.image ? (
+                <img
+                  src={category.image}
+                  alt={category.name}
+                  className="w-full h-full object-cover"
+                  onError={(e) => {
+                    const img = e.target as HTMLImageElement;
+                    img.style.display = 'none';
+                    const parent = img.parentElement;
+                    if (parent) {
+                      const fallback = document.createElement('span');
+                      fallback.className = 'text-base sm:text-xl font-black text-[#8B4513]';
+                      fallback.textContent = category.name.charAt(0);
+                      parent.appendChild(fallback);
+                    }
+                  }}
+                />
+              ) : (
+                <span className="text-base sm:text-xl font-black text-[#8B4513]">{category.name.charAt(0)}</span>
+              )}
+            </div>
+            <span className="block text-[10px] sm:text-xs font-bold text-[#24160c] mt-1 sm:mt-2 truncate">{category.name}</span>
+            <span className="text-[8px] sm:text-[10px] font-semibold text-[#9a8c7f]">
+              {category.count || category.productCount || 0} items
+            </span>
           </button>
         ))}
       </div>
@@ -117,20 +177,20 @@ function QuickCategories() {
 
 function FeatureCards() {
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-5">
-      <div className="flex sm:grid sm:grid-cols-3 gap-3 overflow-x-auto sm:overflow-visible pb-1 no-scrollbar">
+    <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pb-3 sm:pb-5">
+      <div className="flex sm:grid sm:grid-cols-3 gap-2 sm:gap-3 overflow-x-auto sm:overflow-visible pb-1 no-scrollbar">
         {[
           [Truck, 'Pan India Delivery', 'Fresh packs delivered across India'],
           [BadgeCheck, 'Quality Checked', 'Handpicked and hygienically packed'],
           [Gift, 'Festive Ready', 'Premium gift boxes for every occasion'],
         ].map(([Icon, title, text]: any) => (
-          <div key={title} className="min-w-[250px] sm:min-w-0 flex items-center gap-3 bg-white rounded-2xl border border-[#8B4513]/10 p-3.5 shadow-sm">
-            <div className="w-10 h-10 rounded-xl bg-[#4CAF50]/10 text-[#4CAF50] flex items-center justify-center shrink-0">
-              <Icon size={20} />
+          <div key={title} className="min-w-[200px] sm:min-w-0 flex items-center gap-2 sm:gap-3 bg-white rounded-xl sm:rounded-2xl border border-[#8B4513]/10 p-2.5 sm:p-3.5 shadow-sm">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-[#4CAF50]/10 text-[#4CAF50] flex items-center justify-center shrink-0">
+              <Icon size={16} />
             </div>
             <div className="min-w-0">
-              <h3 className="font-bold text-sm text-[#24160c]">{title}</h3>
-              <p className="text-xs text-[#7b6a58] mt-0.5 line-clamp-1 sm:line-clamp-2">{text}</p>
+              <h3 className="font-bold text-xs sm:text-sm text-[#24160c]">{title}</h3>
+              <p className="text-[10px] sm:text-xs text-[#7b6a58] mt-0 sm:mt-0.5 line-clamp-1 sm:line-clamp-2">{text}</p>
             </div>
           </div>
         ))}
@@ -144,17 +204,17 @@ function ProductShelf({ title, items, tone = 'light' }: { title: string; items: 
   if (!items.length) return null;
 
   return (
-    <section className={cn('py-5', tone === 'warm' && 'bg-[#f8f0df] border-y border-[#8B4513]/8')}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-3 mb-3">
-          <h2 className="text-lg sm:text-2xl font-extrabold text-[#24160c]">{title}</h2>
-          <button onClick={() => navigate('/search')} className="flex items-center gap-1 text-xs font-bold text-[#8B4513]">
-            View All <ChevronRight size={14} />
+    <section className={cn('py-3 sm:py-5', tone === 'warm' && 'bg-[#f8f0df] border-y border-[#8B4513]/8')}>
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between gap-3 mb-2 sm:mb-3">
+          <h2 className="text-sm sm:text-2xl font-extrabold text-[#24160c]">{title}</h2>
+          <button onClick={() => navigate('/search')} className="flex items-center gap-1 text-[10px] sm:text-xs font-bold text-[#8B4513]">
+            View All <ChevronRight size={12} />
           </button>
         </div>
-        <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 no-scrollbar">
+        <div className="flex gap-2 sm:gap-3 overflow-x-auto snap-x snap-mandatory pb-1 sm:pb-2 no-scrollbar">
           {items.map((product) => (
-            <div key={product.id || product._id} className="snap-start shrink-0 w-[88%] sm:w-[180px] md:w-[190px] lg:w-[180px] xl:w-[190px]">
+            <div key={product.id || product._id} className="snap-start shrink-0 w-[75%] sm:w-[180px] md:w-[190px] lg:w-[180px] xl:w-[190px]">
               <ProductCard product={product} />
             </div>
           ))}
@@ -164,31 +224,31 @@ function ProductShelf({ title, items, tone = 'light' }: { title: string; items: 
   );
 }
 
-function AppFooter() {
+function AppFooter({ categories }: { categories: any[] }) {
   return (
-    <footer className="bg-[#24160c] text-[#FFFDF7] mt-6 pb-8 md:pb-0">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid gap-5 md:grid-cols-[1.4fr_1fr_1fr]">
+    <footer className="bg-[#24160c] text-[#FFFDF7] mt-4 sm:mt-6 pb-24 sm:pb-0">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 grid gap-4 sm:gap-5 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
-          <div className="flex items-center gap-2.5 mb-3">
-            <div className="w-9 h-9 rounded-full bg-[#D4A017] text-[#24160c] flex items-center justify-center font-black text-sm">ND</div>
+          <div className="flex items-center gap-2 mb-2 sm:mb-3">
+            <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-[#D4A017] text-[#24160c] flex items-center justify-center font-black text-[10px] sm:text-sm">ND</div>
             <div>
-              <h2 className="text-lg font-black">Nut Delight</h2>
-              <p className="text-xs text-white/65">Premium Dry Fruits</p>
+              <h2 className="text-sm sm:text-lg font-black">Nut Delight</h2>
+              <p className="text-[10px] sm:text-xs text-white/65">Premium Dry Fruits</p>
             </div>
           </div>
-          <p className="text-xs text-white/70 max-w-md leading-5">
+          <p className="text-[10px] sm:text-xs text-white/70 max-w-md leading-4 sm:leading-5">
             Premium dry fruits, healthy snacks and festive gifting delivered across India.
           </p>
         </div>
         <div>
-          <h3 className="font-bold text-[#D4A017] text-xs uppercase tracking-wider mb-3">Shop</h3>
-          <div className="grid grid-cols-2 gap-2 text-xs text-white/70">
-            {quickCategoryNames.map((name) => <span key={name}>{name}</span>)}
+          <h3 className="font-bold text-[#D4A017] text-[10px] sm:text-xs uppercase tracking-wider mb-2 sm:mb-3">Shop</h3>
+          <div className="grid grid-cols-2 gap-1 sm:gap-2 text-[10px] sm:text-xs text-white/70">
+            {categories.slice(0, 8).map((cat) => <span key={cat.id}>{cat.name}</span>)}
           </div>
         </div>
         <div>
-          <h3 className="font-bold text-[#D4A017] text-xs uppercase tracking-wider mb-3">Support</h3>
-          <div className="space-y-2 text-xs text-white/70">
+          <h3 className="font-bold text-[#D4A017] text-[10px] sm:text-xs uppercase tracking-wider mb-2 sm:mb-3">Support</h3>
+          <div className="space-y-1 sm:space-y-2 text-[10px] sm:text-xs text-white/70">
             <p>My Orders</p>
             <p>Saved Addresses</p>
             <p>Privacy Policy</p>
@@ -201,34 +261,61 @@ function AppFooter() {
 }
 
 export function Home() {
-  const bestSellers = useMemo(() => byName(['W180 Cashews', 'Roasted Masala Cashews', 'Kashmiri Walnuts', 'Medjool Dates', 'Turkish Figs']), []);
-  const popular = useMemo(() => byName(['California Walnuts', 'W240 Cashews', 'W240 Roasted Masala Cashews', 'Cranberries', 'Goji Berries']), []);
+  const { products, categories, loading } = useCatalog();
+  const [popularProducts, setPopularProducts] = useState<any[]>([]);
+  const [popularLoading, setPopularLoading] = useState(true);
+
+  const fetchPopular = () => {
+    setPopularLoading(true);
+    productService.getPopularProducts(8)
+      .then(res => setPopularProducts((res.data.products || []).map(normalizeProduct)))
+      .catch(() => setPopularProducts([]))
+      .finally(() => setPopularLoading(false));
+  };
+
+  useEffect(() => { fetchPopular(); }, []);
+
+  useEffect(() => {
+    const handler = () => fetchPopular();
+    window.addEventListener('catalog:refresh', handler);
+    return () => window.removeEventListener('catalog:refresh', handler);
+  }, []);
+
+  const bestSellers = useMemo(() => products.filter(p => p.featured).slice(0, 8), [products]);
+
+  if (loading && products.length === 0) {
+    return (
+      <div className="bg-[#FFFDF7] min-h-screen flex items-center justify-center">
+        <div className="w-9 h-9 border-4 border-[#8B4513] border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="bg-[#FFFDF7]">
       <HeroBannerSlider />
-      <QuickCategories />
+      {categories.length > 0 && <QuickCategories categories={categories} />}
       <FeatureCards />
 
-      <ProductShelf title="Best Sellers" items={bestSellers} tone="warm" />
-      <ProductShelf title="Popular Products" items={popular} />
+      {bestSellers.length > 0 && <ProductShelf title="Best Sellers" items={bestSellers} tone="warm" />}
+      {!popularLoading && popularProducts.length > 0 && <ProductShelf title="Popular Products" items={popularProducts} />}
 
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
         {[
           [BadgeCheck, 'Grade-A sourcing'],
           [PackageCheck, 'Airtight freshness packs'],
           [Leaf, 'Naturally sourced'],
           [Truck, 'Reliable shipping estimates'],
         ].map(([Icon, title]: any) => (
-          <div key={title} className="bg-white rounded-2xl p-4 border border-[#8B4513]/10 shadow-sm">
-            <Icon size={21} className="text-[#4CAF50] mb-2" />
-            <h3 className="font-bold text-[#24160c] text-sm">{title}</h3>
-            <p className="text-xs text-[#7b6a58] mt-1 leading-5">Built for daily snacking, family gifting and repeat ordering.</p>
+          <div key={title} className="bg-white rounded-xl sm:rounded-2xl p-2.5 sm:p-4 border border-[#8B4513]/10 shadow-sm">
+            <Icon size={16} className="text-[#4CAF50] mb-1 sm:mb-2" />
+            <h3 className="font-bold text-[#24160c] text-[11px] sm:text-sm">{title}</h3>
+            <p className="text-[9px] sm:text-xs text-[#7b6a58] mt-0.5 sm:mt-1 leading-4 sm:leading-5">Built for daily snacking, family gifting and repeat ordering.</p>
           </div>
         ))}
       </section>
 
-      <AppFooter />
+      <AppFooter categories={categories} />
     </div>
   );
 }
