@@ -216,6 +216,25 @@ ALTER TABLE products ADD COLUMN IF NOT EXISTS is_popular BOOLEAN DEFAULT false;
 ALTER TABLE products ADD COLUMN IF NOT EXISTS popular_order INTEGER DEFAULT 0;
 ALTER TABLE categories ADD COLUMN IF NOT EXISTS display_order INTEGER DEFAULT 0;
 
+CREATE TABLE IF NOT EXISTS product_weights (
+  id SERIAL PRIMARY KEY,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  weight VARCHAR(50) NOT NULL,
+  price DECIMAL(10,2) NOT NULL CHECK (price >= 0),
+  original_price DECIMAL(10,2) CHECK (original_price >= 0),
+  stock INTEGER DEFAULT 0 CHECK (stock >= 0),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (product_id, weight)
+);
+
+ALTER TABLE cart_items ADD COLUMN IF NOT EXISTS selected_weight VARCHAR(50) DEFAULT '';
+ALTER TABLE cart_items DROP CONSTRAINT IF EXISTS cart_items_user_id_product_id_key;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_cart_items_user_product_weight ON cart_items(user_id, product_id, COALESCE(selected_weight, ''));
+
+ALTER TABLE order_items ADD COLUMN IF NOT EXISTS selected_weight VARCHAR(50) DEFAULT '';
+ALTER TABLE order_items ADD COLUMN IF NOT EXISTS weight_label VARCHAR(50) DEFAULT '';
+
 CREATE TABLE IF NOT EXISTS banners (
   id SERIAL PRIMARY KEY,
   title VARCHAR(255) DEFAULT '',

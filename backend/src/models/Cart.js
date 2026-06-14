@@ -7,6 +7,7 @@ function rowToCartItem(row) {
     id: row.id,
     product: row.product_id,
     quantity: row.quantity,
+    selectedWeight: row.selected_weight || '',
   };
 }
 
@@ -28,27 +29,29 @@ export async function findByUser(userId) {
       id: row.id,
       product: product || { _id: row.product_id },
       quantity: row.quantity,
+      selectedWeight: row.selected_weight || '',
     });
   }
 
   return { items };
 }
 
-export async function upsertItem(userId, productId, quantity) {
+export async function upsertItem(userId, productId, quantity, selectedWeight) {
+  const weight = selectedWeight || '';
   const existing = await pool.query(
-    'SELECT * FROM cart_items WHERE user_id = $1 AND product_id = $2',
-    [userId, productId]
+    'SELECT * FROM cart_items WHERE user_id = $1 AND product_id = $2 AND COALESCE(selected_weight, \'\') = $3',
+    [userId, productId, weight]
   );
 
   if (existing.rows.length > 0) {
     await pool.query(
-      'UPDATE cart_items SET quantity = quantity + $1, updated_at = CURRENT_TIMESTAMP WHERE user_id = $2 AND product_id = $3',
-      [quantity, userId, productId]
+      'UPDATE cart_items SET quantity = quantity + $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
+      [quantity, existing.rows[0].id]
     );
   } else {
     await pool.query(
-      'INSERT INTO cart_items (user_id, product_id, quantity) VALUES ($1, $2, $3)',
-      [userId, productId, quantity]
+      'INSERT INTO cart_items (user_id, product_id, quantity, selected_weight) VALUES ($1, $2, $3, $4)',
+      [userId, productId, quantity, weight || null]
     );
   }
 
@@ -88,13 +91,14 @@ export async function mergeItems(userId, items) {
     if (!product || !product.isActive) continue;
 
     const qty = item.quantity || 1;
+    const weight = item.selectedWeight || '';
     try {
       await pool.query(
-        `INSERT INTO cart_items (user_id, product_id, quantity)
-         VALUES ($1, $2, $3)
-         ON CONFLICT (user_id, product_id)
+        `INSERT INTO cart_items (user_id, product_id, quantity, selected_weight)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (user_id, product_id, COALESCE(selected_weight, ''))
          DO UPDATE SET quantity = EXCLUDED.quantity, updated_at = CURRENT_TIMESTAMP`,
-        [userId, productId, qty]
+        [userId, productId, qty, weight || null]
       );
       merged++;
     } catch {

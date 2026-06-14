@@ -104,7 +104,7 @@ function OrderCard({ order, onClick, onTrack }: { order: any; onClick: () => voi
                 {items.length > 0 && (
                   <p className="text-xs text-gray-500 mt-0.5">
                     Qty: {items.reduce((s: number, i: any) => s + i.quantity, 0)} item{(items.reduce((s: number, i: any) => s + i.quantity, 0)) !== 1 ? 's' : ''}
-                    {firstItem?.weight ? ` · ${firstItem.weight}` : ''}
+                    {firstItem?.selectedWeight ? ` · ${firstItem.selectedWeight}` : firstItem?.weight ? ` · ${firstItem.weight}` : ''}
                   </p>
                 )}
                 {extraCount > 0 && (

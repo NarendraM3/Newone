@@ -66,7 +66,7 @@ export function ProductDetails() {
 
   const addProductToCart = async () => {
     try {
-      await addToCart(product.id, { ...product, weight: selectedWeight }, quantity);
+      await addToCart(product.id, { ...product, weight: selectedWeight, selectedWeight }, quantity);
       recentlyViewedService.add(product);
       toast.success(`${quantity} item${quantity > 1 ? 's' : ''} added to cart`);
     } catch (err: any) {
@@ -170,15 +170,20 @@ export function ProductDetails() {
             <div className="mt-5">
               <h3 className="font-bold text-xs mb-2">Select Weight</h3>
               <div className="grid grid-cols-4 gap-2">
-                {(product.weights || ['250g', '500g', '1kg', '2kg']).map((weight) => (
-                  <button
-                    key={weight}
-                    onClick={() => setSelectedWeight(weight)}
-                    className={cn('rounded-xl border px-3 py-2 text-xs font-bold transition-colors', selectedWeight === weight ? 'bg-[#8B4513] border-[#8B4513] text-white' : 'bg-white border-[#8B4513]/12 text-[#5c3a22]')}
-                  >
-                    {weight}
-                  </button>
-                ))}
+                {(() => {
+                  const weightOptions = product.weights && product.weights.length > 0
+                    ? product.weights.map((w: any) => w.weight || w)
+                    : (product.weight ? [product.weight] : ['250g', '500g', '1kg', '2kg']);
+                  return weightOptions.map((weight: any) => (
+                    <button
+                      key={typeof weight === 'string' ? weight : weight.weight || weight}
+                      onClick={() => setSelectedWeight(typeof weight === 'string' ? weight : weight.weight || weight)}
+                      className={cn('rounded-xl border px-3 py-2 text-xs font-bold transition-colors', selectedWeight === (typeof weight === 'string' ? weight : weight.weight || weight) ? 'bg-[#8B4513] border-[#8B4513] text-white' : 'bg-white border-[#8B4513]/12 text-[#5c3a22]')}
+                    >
+                      {typeof weight === 'string' ? weight : weight.weight || weight}
+                    </button>
+                  ));
+                })()}
               </div>
             </div>
 
@@ -235,7 +240,7 @@ export function ProductDetails() {
               <p className="text-xl font-extrabold text-[#8B4513]">{formatINR(totalBoughtTogether)}</p>
             </div>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 mt-5">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 mt-3 sm:mt-5">
             {[product, ...boughtTogether].map((item) => <ProductCard key={item.id} product={item} />)}
           </div>
         </section>
@@ -257,7 +262,7 @@ export function ProductDetails() {
         {related.length > 0 && (
           <section className="pb-8">
             <h2 className="text-xl font-extrabold mb-4">Related Products</h2>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
               {related.map((item) => <ProductCard key={item.id} product={item} />)}
             </div>
           </section>

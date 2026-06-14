@@ -86,15 +86,24 @@ export async function createRazorpayOrder(req, res, next) {
       return res.status(400).json({ message: 'Razorpay not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in .env' });
     }
 
-    const cart = await Cart.findByUser(req.user.id);
+    const { promoCode, discountAmount: reqDiscount, items: bodyItems } = req.body;
+    const discountAmount = Number(reqDiscount || 0);
+
+    let cart;
+    if (bodyItems && bodyItems.length > 0) {
+      cart = { items: bodyItems };
+    } else {
+      cart = await Cart.findByUser(req.user.id);
+    }
     if (!cart || cart.items.length === 0) {
       return res.status(400).json({ message: 'Cart is empty' });
     }
 
     const subtotal = cart.items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
-    const tax = Math.round(subtotal * 0.08 * 100) / 100;
+    const taxableAmount = Math.max(0, subtotal - discountAmount);
+    const tax = Math.round(taxableAmount * 0.08 * 100) / 100;
     const shippingCost = subtotal >= 500 ? 0 : 40;
-    const total = Math.round((subtotal + tax + shippingCost) * 100) / 100;
+    const total = Math.max(0, Math.round((subtotal - discountAmount + tax + shippingCost) * 100) / 100);
 
     const razorpayOrder = await rzp.orders.create({
       amount: Math.round(total * 100),
@@ -115,6 +124,7 @@ export async function createRazorpayOrder(req, res, next) {
       currency: razorpayOrder.currency,
       key: process.env.RAZORPAY_KEY_ID,
       razorpayKeyId: process.env.RAZORPAY_KEY_ID,
+      discountAmount,
     });
   } catch (error) {
     console.error('Razorpay order creation failed:', error.message);
@@ -165,6 +175,7 @@ export async function verifyAndCreateOrder(req, res, next) {
       deliveryInstructions,
       promoCode,
       discountAmount,
+      items: bodyItems,
     } = req.body;
     const verifiedOrderId = razorpayOrderId || razorpay_order_id;
     const verifiedPaymentId = razorpayPaymentId || razorpay_payment_id;
@@ -191,7 +202,12 @@ export async function verifyAndCreateOrder(req, res, next) {
 
     console.log(`Payment verified: ${verifiedPaymentId} for order ${verifiedOrderId}`);
 
-    const cart = await Cart.findByUser(req.user.id);
+    let cart;
+    if (bodyItems && bodyItems.length > 0) {
+      cart = { items: bodyItems };
+    } else {
+      cart = await Cart.findByUser(req.user.id);
+    }
     if (!cart || cart.items.length === 0) {
       return res.status(400).json({ message: 'Cart is empty' });
     }
@@ -212,11 +228,13 @@ export async function verifyAndCreateOrder(req, res, next) {
     }));
 
     const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    const tax = Math.round(subtotal * 0.08 * 100) / 100;
+    const discountVal = Number(discountAmount || 0);
+    const taxableAmount = Math.max(0, subtotal - discountVal);
+    const tax = Math.round(taxableAmount * 0.08 * 100) / 100;
     const shippingCost = subtotal >= 500 ? 0 : 40;
-    const total = Math.round((subtotal + tax + shippingCost) * 100) / 100;
+    const total = Math.max(0, Math.round((subtotal - discountVal + tax + shippingCost) * 100) / 100);
 
-    console.log(`Creating order for user ${req.user.id}: subtotal=${subtotal}, tax=${tax}, shipping=${shippingCost}, total=${total}`);
+    console.log(`Creating order for user ${req.user.id}: subtotal=${subtotal}, discount=${discountVal}, tax=${tax}, shipping=${shippingCost}, total=${total}`);
 
     const actualMethod = paymentMethod || 'razorpay';
     const order = await Order.create({
@@ -237,7 +255,7 @@ export async function verifyAndCreateOrder(req, res, next) {
       status: 'confirmed',
       deliveryInstructions: deliveryInstructions || '',
       promoCode: promoCode || null,
-      discountAmount: discountAmount || 0,
+      discountAmount: discountVal,
       tracking: [{
         status: 'placed',
         label: 'Order Placed',

@@ -126,6 +126,9 @@ export const ProductCard = memo(function ProductCard({ product: raw, layout = 'g
             <span className="text-[10px] font-semibold">{product.rating}</span>
             <span className="text-[10px] text-[#7b6a58]">({product.reviews})</span>
           </div>
+          {product.weight && (
+            <span className="text-[9px] sm:text-[11px] text-[#7b6a58]">{product.weight}</span>
+          )}
           <div className="flex items-end justify-between gap-2 mt-auto pt-2">
             <div className="flex items-baseline gap-1.5">
               <span className="font-extrabold text-[#8B4513] text-sm">{formatINR(price)}</span>
@@ -146,68 +149,72 @@ export const ProductCard = memo(function ProductCard({ product: raw, layout = 'g
         onClick={() => navigate(`/product/${product.id}`)}
         className="group bg-white rounded-xl overflow-hidden shadow-sm border border-[#8B4513]/8 flex flex-col relative cursor-pointer transition-all duration-300 hover:shadow-lg hover:shadow-[#8B4513]/10 active:scale-[0.98]"
       >
-        <div className="relative w-full aspect-square bg-[#f8f0df] overflow-hidden">
+        <div className="relative w-full h-36 sm:h-44 lg:aspect-square bg-[#f8f0df] overflow-hidden">
           {imgContent}
           {off && (
-            <span className="absolute top-1.5 left-1.5 bg-[#D4A017] text-[#24160c] text-[8px] font-bold px-1.5 py-0.5 rounded-full shadow-sm z-10">
+            <span className="absolute top-1.5 left-1.5 bg-[#D4A017] text-[#24160c] text-[7px] sm:text-[8px] font-bold px-1 py-0.5 rounded-full shadow-sm z-10">
               {off} OFF
             </span>
           )}
           <button
             onClick={handleToggleWishlist}
-            className="absolute top-1.5 right-1.5 w-6 h-6 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center text-[#8B4513] shadow-sm z-10 hover:bg-white"
+            className="absolute top-1.5 right-1.5 w-5 h-5 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center text-[#8B4513] shadow-sm z-10 hover:bg-white"
             aria-label="Toggle wishlist"
           >
-            <Heart size={11} className={isWishlist ? 'fill-red-500 text-red-500' : ''} />
+            <Heart size={10} className={isWishlist ? 'fill-red-500 text-red-500' : ''} />
           </button>
           <button
             onClick={(e) => { e.stopPropagation(); navigate(`/product/${product.id}`); }}
-            className="hidden sm:flex absolute top-9 right-1.5 w-6 h-6 bg-white/90 backdrop-blur-sm rounded-full items-center justify-center text-[#8B4513] shadow-sm opacity-0 group-hover:opacity-100 transition-all duration-300 delay-75 hover:bg-white z-10"
+            className="hidden sm:flex absolute top-8 right-1.5 w-5 h-5 bg-white/90 backdrop-blur-sm rounded-full items-center justify-center text-[#8B4513] shadow-sm opacity-0 group-hover:opacity-100 transition-all duration-300 delay-75 hover:bg-white z-10"
             aria-label="Quick view"
           >
-            <Eye size={11} />
+            <Eye size={10} />
           </button>
           <button
             onClick={handleAddToCart}
-            className="hidden sm:flex absolute bottom-2 right-2 w-7 h-7 bg-[#8B4513] text-white rounded-full items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-300 hover:bg-[#6f3610] z-10"
+            className="hidden sm:flex absolute bottom-2 right-2 w-6 h-6 bg-[#8B4513] text-white rounded-full items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-300 hover:bg-[#6f3610] z-10"
             aria-label="Add to cart"
           >
-            <Plus size={14} />
+            <Plus size={12} />
           </button>
         </div>
 
-        <div className="p-2.5 flex flex-col gap-1 flex-1 bg-white min-w-0">
+        <div className="p-2 flex flex-col gap-0.5 flex-1 bg-white min-w-0">
           <h3 className="font-bold text-[#24160c] text-[11px] sm:text-[13px] leading-tight line-clamp-2">{product.name}</h3>
 
           {product.rating && (
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-0.5">
               <div className="flex">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <Star
                     key={star}
-                    size={8}
+                    size={6}
                     className={star <= Math.round(product.rating) ? 'fill-[#D4A017] text-[#D4A017]' : 'text-[#e0d5c8]'}
                   />
                 ))}
               </div>
-              <span className="text-[9px] sm:text-[10px] font-semibold text-[#24160c]">{product.rating}</span>
-              <span className="text-[8px] sm:text-[9px] text-[#7b6a58]">({product.reviews || 0})</span>
+              <span className="text-[8px] sm:text-[10px] font-semibold text-[#24160c]">{product.rating}</span>
+              <span className="text-[7px] sm:text-[9px] text-[#7b6a58]">({product.reviews || 0})</span>
             </div>
           )}
 
-          <div className="flex items-end justify-between gap-1 mt-auto pt-1">
+          {product.weight && (
+            <span className="text-[9px] sm:text-[11px] text-[#7b6a58]">{product.weight}</span>
+          )}
+
+          <div className="flex items-end justify-between gap-0.5 mt-auto pt-0.5">
             <div className="flex flex-col">
               {originalPrice > price && (
-                <span className="text-[8px] sm:text-[10px] text-[#9a8c7f] line-through">{formatINR(originalPrice)}</span>
+                <span className="text-[7px] sm:text-[10px] text-[#9a8c7f] line-through">{formatINR(originalPrice)}</span>
               )}
-              <span className="font-extrabold text-[#8B4513] text-xs sm:text-base leading-none">{formatINR(price)}</span>
+              <span className="font-extrabold text-[#8B4513] text-[11px] sm:text-base leading-none">{formatINR(price)}</span>
             </div>
             <button
               onClick={handleAddToCart}
-              className="bg-[#8B4513] text-white rounded-full px-2 sm:px-3 py-1.5 sm:py-2 text-[8px] sm:text-[10px] font-bold flex items-center justify-center gap-0.5 sm:gap-1 hover:bg-[#6f3610] transition-all active:scale-95 shadow-sm hover:shadow-md shrink-0 min-w-[52px] sm:min-w-[68px]"
+              className="bg-[#8B4513] text-white rounded-full px-1.5 sm:px-3 py-1 sm:py-2 text-[7px] sm:text-[10px] font-bold flex items-center justify-center gap-0.5 hover:bg-[#6f3610] transition-all active:scale-95 shadow-sm hover:shadow-md shrink-0 min-w-[40px] sm:min-w-[68px]"
               aria-label="Add to cart"
             >
-              <Plus size={10} />
+              <Plus size={8} />
               <span>Add</span>
             </button>
           </div>

@@ -7,6 +7,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
+import XLSX from 'xlsx';
 
 const LOW_STOCK_THRESHOLD = Number(process.env.LOW_STOCK_THRESHOLD || 5);
 const __filename = fileURLToPath(import.meta.url);
@@ -263,6 +264,154 @@ export async function getPopularSettings(req, res, next) {
   }
 }
 
+export async function bulkCreateProducts(req, res, next) {
+  try {
+    const { products } = req.body;
+    if (!products || !Array.isArray(products) || products.length === 0) {
+      return res.status(400).json({ success: false, error: 'Products array is required' });
+    }
+
+    const results = [];
+    const errors = [];
+
+    for (let i = 0; i < products.length; i++) {
+      const data = products[i];
+      try {
+        const normalized = await normalizeProductInput(data, []);
+        const validationMessage = validateProductInput(normalized);
+        if (validationMessage) {
+          errors.push({ row: i + 1, error: validationMessage, data });
+          continue;
+        }
+        const product = await Product.create(normalized);
+        results.push(product);
+      } catch (err) {
+        errors.push({ row: i + 1, error: err.message, data });
+      }
+    }
+
+    res.status(201).json({
+      success: true,
+      message: `${results.length} product(s) created, ${errors.length} error(s)`,
+      products: results,
+      errors,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function excelUploadProducts(req, res, next) {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ success: false, error: 'Excel file is required' });
+    }
+
+    const workbook = XLSX.readFile(req.file.path);
+    const sheetName = workbook.SheetNames[0];
+    const rows = XLSX.utils.sheet_to_json(workbook.SheetNames[sheetName]);
+
+    if (!rows || rows.length === 0) {
+      return res.status(400).json({ success: false, error: 'Excel file is empty' });
+    }
+
+    // Map Excel columns to product fields
+    const mapField = (row, keys) => {
+      for (const key of keys) {
+        if (row[key] !== undefined && row[key] !== null && String(row[key]).trim() !== '') {
+          return String(row[key]).trim();
+        }
+      }
+      return '';
+    };
+
+    const mapped = rows.map((row, index) => {
+      const name = mapField(row, ['Product Name', 'product_name', 'name', 'ProductName']);
+      const price = parseFloat(mapField(row, ['Price', 'price']) || '0');
+      const originalPrice = parseFloat(mapField(row, ['Original Price', 'original_price', 'originalPrice', 'MRP']) || '0');
+      const discount = mapField(row, ['Discount', 'discount']);
+      const stock = parseInt(mapField(row, ['Stock', 'stock', 'quantity']) || '0', 10);
+      const categoryName = mapField(row, ['Category', 'category', 'Category Name']);
+      const weightsRaw = mapField(row, ['Weights', 'weights']);
+      const description = mapField(row, ['Description', 'description', 'desc']);
+      const image = mapField(row, ['Image URL', 'image_url', 'image', 'Image']);
+      const status = mapField(row, ['Status', 'status']).toLowerCase();
+      const featuredRaw = mapField(row, ['Featured Product', 'featured', 'featured_product', 'isFeatured']);
+
+      // Parse weights - can be comma-separated like "250g,500g,1kg"
+      let weights = [];
+      if (weightsRaw) {
+        weights = weightsRaw.split(',').map(w => {
+          w = w.trim();
+          if (!w) return null;
+          return { weight: w, price, originalPrice: originalPrice || null, stock };
+        }).filter(Boolean);
+      }
+
+      return {
+        name,
+        price,
+        originalPrice: originalPrice > 0 ? originalPrice : null,
+        discount,
+        stock: isNaN(stock) ? 0 : stock,
+        category: categoryName,
+        description,
+        image,
+        status: status === 'inactive' ? 'inactive' : 'active',
+        featured: featuredRaw === 'true' || featuredRaw === 'yes' || featuredRaw === '1',
+        weights,
+        weight: weights.length > 0 ? weights[0].weight : '',
+        rating: 0,
+        isActive: status !== 'inactive',
+      };
+    });
+
+    // Preview mode: return parsed data without saving
+    if (req.query.preview === 'true') {
+      await fs.unlink(req.file.path).catch(() => {});
+      return res.json({
+        success: true,
+        preview: true,
+        total: mapped.length,
+        products: mapped,
+      });
+    }
+
+    const results = [];
+    const errors = [];
+
+    for (let i = 0; i < mapped.length; i++) {
+      const data = mapped[i];
+      try {
+        const normalized = await normalizeProductInput(data, []);
+        const validationMessage = validateProductInput(normalized);
+        if (validationMessage) {
+          errors.push({ row: i + 1, error: validationMessage, name: data.name });
+          continue;
+        }
+        const product = await Product.create(normalized);
+        results.push(product);
+      } catch (err) {
+        errors.push({ row: i + 1, error: err.message, name: data.name });
+      }
+    }
+
+    await fs.unlink(req.file.path).catch(() => {});
+
+    res.json({
+      success: true,
+      message: `${results.length} product(s) imported, ${errors.length} error(s)`,
+      imported: results.length,
+      failed: errors.length,
+      total: mapped.length,
+      products: results,
+      errors,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 function safePayloadForLog(body) {
   if (!body || typeof body !== 'object') return body;
   const sanitized = { ...body };
@@ -358,6 +507,15 @@ async function normalizeProductInput(body, files) {
     : null;
   const originalPrice = rawOriginalPrice !== null && !isNaN(rawOriginalPrice) ? rawOriginalPrice : null;
 
+  let weights = [];
+  if (body.weights) {
+    if (typeof body.weights === 'string') {
+      try { weights = JSON.parse(body.weights); } catch { weights = []; }
+    } else if (Array.isArray(body.weights)) {
+      weights = body.weights;
+    }
+  }
+
   return {
     name: String(body.name || '').trim(),
     category: categoryValue,
@@ -372,6 +530,7 @@ async function normalizeProductInput(body, files) {
     discount: body.discount || '',
     status: body.status || (body.isActive === false || body.isActive === 'false' ? 'inactive' : 'active'),
     isActive: body.isActive !== undefined ? (body.isActive === true || body.isActive === 'true') : undefined,
+    weights,
   };
 }
 
@@ -454,7 +613,7 @@ export async function getCustomers(req, res, next) {
 export async function getRevenueAnalytics(req, res, next) {
   try {
     const [daily, weekly, monthly, yearly, summary, topSelling] = await Promise.all([
-      salesSeries("created_at >= CURRENT_DATE - INTERVAL '13 days'", "to_char(created_at, 'DD Mon')", 'created_at::date'),
+      salesSeries("created_at >= CURRENT_DATE - INTERVAL '13 days'", "to_char(created_at::date, 'DD Mon')", 'created_at::date'),
       salesSeries("created_at >= CURRENT_DATE - INTERVAL '11 weeks'", "to_char(date_trunc('week', created_at), 'DD Mon')", "date_trunc('week', created_at)"),
       salesSeries("created_at >= CURRENT_DATE - INTERVAL '11 months'", "to_char(date_trunc('month', created_at), 'Mon YYYY')", "date_trunc('month', created_at)"),
       salesSeries("created_at >= CURRENT_DATE - INTERVAL '4 years'", "to_char(date_trunc('year', created_at), 'YYYY')", "date_trunc('year', created_at)"),

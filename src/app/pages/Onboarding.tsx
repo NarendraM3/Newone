@@ -31,7 +31,7 @@ export function Onboarding() {
 
   const handleNext = () => {
     if (currentSlide === slides.length - 1) {
-      navigate('/login');
+      navigate('/home');
     } else {
       setCurrentSlide(prev => prev + 1);
     }
@@ -43,7 +43,7 @@ export function Onboarding() {
     <div className="flex flex-col h-full min-h-[100vh] bg-white pt-12 pb-8 px-6">
       <div className="flex justify-end">
         <button 
-          onClick={() => navigate('/login')}
+          onClick={() => navigate('/home')}
           className="text-gray-500 font-medium text-sm py-2 px-4 rounded-full hover:bg-gray-50 transition-colors"
         >
           Skip

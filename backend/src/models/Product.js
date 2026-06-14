@@ -24,6 +24,7 @@ function rowToProduct(row) {
     discount: row.discount,
     discountPrice: row.original_price ? parseFloat(row.original_price) : null,
     weight: row.weight || '',
+    weights: row.weights_data || [],
     status: row.is_active ? 'active' : 'inactive',
     isActive: row.is_active,
     isPopular: Boolean(row.is_popular),
@@ -112,19 +113,41 @@ export async function findAll(filter = {}, sort = {}, skip = 0, limit = 20) {
   const total = parseInt(countResult.rows[0].count, 10);
 
   const { rows } = await pool.query(
-    `SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE 1=1${conditionsSql} ${orderBy} OFFSET $${values.length + 1} LIMIT $${values.length + 2}`,
+    `SELECT p.*, c.name as category_name,
+      COALESCE(
+        (SELECT jsonb_agg(jsonb_build_object('id', pw.id, 'weight', pw.weight, 'price', pw.price, 'originalPrice', pw.original_price, 'stock', pw.stock) ORDER BY pw.id)
+         FROM product_weights pw WHERE pw.product_id = p.id),
+        '[]'::jsonb
+      ) as weights_data
+      FROM products p
+      LEFT JOIN categories c ON p.category_id = c.id
+      WHERE 1=1${conditionsSql} ${orderBy} OFFSET $${values.length + 1} LIMIT $${values.length + 2}`,
     [...values, skip, limit]
   );
 
   return {
-    products: rows.map(rowToProduct),
+    products: await Promise.all(rows.map(async (row) => {
+      const product = rowToProduct(row);
+      if (!product.weights || product.weights.length === 0) {
+        product.weights = [];
+      }
+      return product;
+    })),
     total,
   };
 }
 
 export async function findById(id) {
   const { rows } = await pool.query(
-    `SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.id = $1`,
+    `SELECT p.*, c.name as category_name,
+      COALESCE(
+        (SELECT jsonb_agg(jsonb_build_object('id', pw.id, 'weight', pw.weight, 'price', pw.price, 'originalPrice', pw.original_price, 'stock', pw.stock) ORDER BY pw.id)
+         FROM product_weights pw WHERE pw.product_id = p.id),
+        '[]'::jsonb
+      ) as weights_data
+      FROM products p
+      LEFT JOIN categories c ON p.category_id = c.id
+      WHERE p.id = $1`,
     [id]
   );
   return rowToProduct(rows[0]);
@@ -154,7 +177,33 @@ export async function create(data) {
      RETURNING *`,
     [name, description, price, originalPrice, images, category, stock, rating, reviewsCount, featured, discount, weight, active, tags, JSON.stringify(colors), sizes]
   );
-  return rowToProduct(rows[0]);
+  const product = rowToProduct(rows[0]);
+
+  // Insert product weights if provided
+  if (data.weights && Array.isArray(data.weights) && data.weights.length > 0) {
+    for (const w of data.weights) {
+      if (w.weight && w.weight.trim()) {
+        await pool.query(
+          `INSERT INTO product_weights (product_id, weight, price, original_price, stock)
+           VALUES ($1, $2, $3, $4, $5)
+           ON CONFLICT (product_id, weight) DO UPDATE SET price = EXCLUDED.price, original_price = EXCLUDED.original_price, stock = EXCLUDED.stock`,
+          [product.id, String(w.weight).trim(), Number(w.price) || 0, w.originalPrice != null ? Number(w.originalPrice) : null, Number(w.stock) || 0]
+        );
+      }
+    }
+  }
+
+  // If no weights provided but weight field exists, create a single weight entry
+  if ((!data.weights || !Array.isArray(data.weights) || data.weights.length === 0) && weight) {
+    await pool.query(
+      `INSERT INTO product_weights (product_id, weight, price, original_price, stock)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (product_id, weight) DO NOTHING`,
+      [product.id, weight, price, originalPrice, stock]
+    );
+  }
+
+  return findById(product.id);
 }
 
 export async function updateById(id, data) {
@@ -186,16 +235,33 @@ export async function updateById(id, data) {
     values.push(data.status === 'active');
   }
 
-  if (fields.length === 0) return findById(id);
+  if (fields.length === 0 && (!data.weights || !Array.isArray(data.weights))) return findById(id);
 
-  fields.push('updated_at = CURRENT_TIMESTAMP');
-  values.push(id);
+  if (fields.length > 0) {
+    fields.push('updated_at = CURRENT_TIMESTAMP');
+    values.push(id);
 
-  const { rows } = await pool.query(
-    `UPDATE products SET ${fields.join(', ')} WHERE id = $${idx} RETURNING *`,
-    values
-  );
-  return rowToProduct(rows[0]);
+    await pool.query(
+      `UPDATE products SET ${fields.join(', ')} WHERE id = $${idx}`,
+      values
+    );
+  }
+
+  // Update product weights if provided
+  if (data.weights && Array.isArray(data.weights)) {
+    await pool.query('DELETE FROM product_weights WHERE product_id = $1', [id]);
+    for (const w of data.weights) {
+      if (w.weight && w.weight.trim()) {
+        await pool.query(
+          `INSERT INTO product_weights (product_id, weight, price, original_price, stock)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [id, String(w.weight).trim(), Number(w.price) || 0, w.originalPrice != null ? Number(w.originalPrice) : null, Number(w.stock) || 0]
+        );
+      }
+    }
+  }
+
+  return findById(id);
 }
 
 export async function countDocuments(filter = {}) {
@@ -219,7 +285,15 @@ export async function updateStock(id, delta) {
 
 export async function findLowStock(threshold = 5, limit = 10) {
   const { rows } = await pool.query(
-    `SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.is_active = true AND p.stock <= $1 LIMIT $2`,
+    `SELECT p.*, c.name as category_name,
+      COALESCE(
+        (SELECT jsonb_agg(jsonb_build_object('id', pw.id, 'weight', pw.weight, 'price', pw.price, 'originalPrice', pw.original_price, 'stock', pw.stock) ORDER BY pw.id)
+         FROM product_weights pw WHERE pw.product_id = p.id),
+        '[]'::jsonb
+      ) as weights_data
+      FROM products p
+      LEFT JOIN categories c ON p.category_id = c.id
+      WHERE p.is_active = true AND p.stock <= $1 LIMIT $2`,
     [threshold, limit]
   );
   return rows.map(rowToProduct);
@@ -227,8 +301,39 @@ export async function findLowStock(threshold = 5, limit = 10) {
 
 export async function findPopular(limit = 20) {
   const { rows } = await pool.query(
-    `SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.is_active = true AND p.is_popular = true ORDER BY p.popular_order ASC, p.name ASC LIMIT $1`,
+    `SELECT p.*, c.name as category_name,
+      COALESCE(
+        (SELECT jsonb_agg(jsonb_build_object('id', pw.id, 'weight', pw.weight, 'price', pw.price, 'originalPrice', pw.original_price, 'stock', pw.stock) ORDER BY pw.id)
+         FROM product_weights pw WHERE pw.product_id = p.id),
+        '[]'::jsonb
+      ) as weights_data
+      FROM products p
+      LEFT JOIN categories c ON p.category_id = c.id
+      WHERE p.is_active = true AND p.is_popular = true ORDER BY p.popular_order ASC, p.name ASC LIMIT $1`,
     [limit]
   );
   return rows.map(rowToProduct);
+}
+
+export async function findWeightsByProduct(productId) {
+  const { rows } = await pool.query(
+    'SELECT id, weight, price, original_price, stock FROM product_weights WHERE product_id = $1 ORDER BY id',
+    [productId]
+  );
+  return rows.map(r => ({
+    id: r.id,
+    weight: r.weight,
+    price: parseFloat(r.price),
+    originalPrice: r.original_price ? parseFloat(r.original_price) : null,
+    stock: Number(r.stock),
+  }));
+}
+
+export async function createBulk(productsData) {
+  const created = [];
+  for (const data of productsData) {
+    const product = await create(data);
+    created.push(product);
+  }
+  return created;
 }

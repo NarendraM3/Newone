@@ -2,9 +2,9 @@ import api from './api';
 
 export const cartService = {
   getCart: () => api.get('/cart'),
-  addToCart: (productId: string, quantity?: number) =>
-    api.post('/cart/add', { productId, quantity }),
-  mergeCart: (items: { productId: string; quantity: number }[]) =>
+  addToCart: (productId: string, quantity?: number, selectedWeight?: string) =>
+    api.post('/cart/add', { productId, quantity, selectedWeight }),
+  mergeCart: (items: { productId: string; quantity: number; selectedWeight?: string }[]) =>
     api.post('/cart/merge', { items }),
   updateCartItem: (itemId: string, quantity: number) =>
     api.put(`/cart/${itemId}`, { quantity }),

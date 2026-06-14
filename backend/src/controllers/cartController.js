@@ -12,7 +12,7 @@ export async function getCart(req, res, next) {
 
 export async function addToCart(req, res, next) {
   try {
-    const { productId, quantity = 1 } = req.body;
+    const { productId, quantity = 1, selectedWeight } = req.body;
 
     if (!productId) {
       return res.status(400).json({ message: 'Product ID is required' });
@@ -23,7 +23,7 @@ export async function addToCart(req, res, next) {
       return res.status(404).json({ message: 'Product not found' });
     }
 
-    const cart = await Cart.upsertItem(req.user.id, productId, quantity);
+    const cart = await Cart.upsertItem(req.user.id, productId, quantity, selectedWeight);
     res.json(cart);
   } catch (error) {
     next(error);

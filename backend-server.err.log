@@ -1,226 +1,392 @@
-Failed to create tables: foreign key constraint "payment_attempts_user_id_fkey" cannot be implemented
-Failed to start server: error: foreign key constraint "payment_attempts_user_id_fkey" cannot be implemented
-    at C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\pg\lib\client.js:646:17
+--- SMTP Error ---
+Error code: EAUTH
+Error command: AUTH PLAIN
+Error response: 535-5.7.8 Username and Password not accepted. For more information, go to
+535 5.7.8  https://support.google.com/mail/?p=BadCredentials d2e1a72fcca58-8434acffd04sm7616212b3a.26 - gsmtp
+Error responseCode: 535
+Full error message: Invalid login: 535-5.7.8 Username and Password not accepted. For more information, go to
+535 5.7.8  https://support.google.com/mail/?p=BadCredentials d2e1a72fcca58-8434acffd04sm7616212b3a.26 - gsmtp
+Stack: Error: Invalid login: 535-5.7.8 Username and Password not accepted. For more information, go to
+535 5.7.8  https://support.google.com/mail/?p=BadCredentials d2e1a72fcca58-8434acffd04sm7616212b3a.26 - gsmtp
+    at SMTPConnection._formatError (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\nodemailer\lib\smtp-connection\index.js:905:19)
+    at SMTPConnection._actionAUTHComplete (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\nodemailer\lib\smtp-connection\index.js:1726:34)
+    at SMTPConnection.<anonymous> (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\nodemailer\lib\smtp-connection\index.js:644:26)
+    at SMTPConnection._processResponse (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\nodemailer\lib\smtp-connection\index.js:1099:20)
+    at SMTPConnection._onData (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\nodemailer\lib\smtp-connection\index.js:865:14)
+    at SMTPConnection._onSocketData (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\nodemailer\lib\smtp-connection\index.js:224:44)
+    at TLSSocket.emit (node:events:509:28)
+    at addChunk (node:internal/streams/readable:563:12)
+    at readableAddChunkPushByteMode (node:internal/streams/readable:514:3)
+    at Readable.push (node:internal/streams/readable:394:5)
+--------------------
+
+========================================
+[2026-06-14T17:45:20.195Z] ERROR: Email authentication failed. The Gmail App Password is incorrect or has expired. Generate a new App Password at https://myaccount.google.com/apppasswords and update EMAIL_PASSWORD in .env
+URL: POST /api/auth/send-email-otp
+BODY: {
+  "email": "test@example.com"
+}
+STACK: Error: Email authentication failed. The Gmail App Password is incorrect or has expired. Generate a new App Password at https://myaccount.google.com/apppasswords and update EMAIL_PASSWORD in .env
+    at sendEmailOtp (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/services/emailService.js:71:15)
     at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-    at async initDb (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/config/initDb.js:234:5)
-    at async start (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/index.js:129:5) {
-  length: 277,
-  severity: 'ERROR',
-  code: '42804',
-  detail: 'Key columns "user_id" of the referencing table and "id" of the referenced table are of incompatible types: uuid and integer.',
-  hint: undefined,
-  position: undefined,
-  internalPosition: undefined,
-  internalQuery: undefined,
-  where: undefined,
-  schema: undefined,
-  table: undefined,
-  column: undefined,
-  dataType: undefined,
-  constraint: undefined,
-  file: 'tablecmds.c',
-  line: '10439',
-  routine: 'ATAddForeignKeyConstraint'
-}
-Razorpay order creation failed: undefined
-Razorpay status: 401
-Razorpay error: {"code":"BAD_REQUEST_ERROR","description":"Authentication failed"}
+    at async sendEmailVerificationOtp (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/controllers/authController.js:164:5)
 ========================================
-ERROR: undefined
-URL: POST /api/payment/create-order
+========================================
+[2026-06-14T17:45:42.993Z] ERROR: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+URL: POST /api/auth/send-email-otp
+BODY: {}
+STACK: SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+    at JSON.parse (<anonymous>)
+    at parse (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\body-parser\lib\types\json.js:92:19)
+    at C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\body-parser\lib\read.js:128:18
+    at AsyncResource.runInAsyncScope (node:async_hooks:227:14)
+    at invokeCallback (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\raw-body\index.js:238:16)
+    at done (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\raw-body\index.js:227:7)
+    at IncomingMessage.onEnd (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\raw-body\index.js:287:7)
+    at IncomingMessage.emit (node:events:509:28)
+    at endReadableNT (node:internal/streams/readable:1729:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+STATUS: 400
+========================================
+========================================
+[2026-06-14T17:46:16.528Z] ERROR: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+URL: POST /api/auth/send-email-otp
+BODY: {}
+STACK: SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+    at JSON.parse (<anonymous>)
+    at parse (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\body-parser\lib\types\json.js:92:19)
+    at C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\body-parser\lib\read.js:128:18
+    at AsyncResource.runInAsyncScope (node:async_hooks:227:14)
+    at invokeCallback (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\raw-body\index.js:238:16)
+    at done (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\raw-body\index.js:227:7)
+    at IncomingMessage.onEnd (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\raw-body\index.js:287:7)
+    at IncomingMessage.emit (node:events:509:28)
+    at endReadableNT (node:internal/streams/readable:1729:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+STATUS: 400
+========================================
+========================================
+[2026-06-14T17:46:25.083Z] ERROR: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+URL: POST /api/auth/send-email-otp
+BODY: {}
+STACK: SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+    at JSON.parse (<anonymous>)
+    at parse (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\body-parser\lib\types\json.js:92:19)
+    at C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\body-parser\lib\read.js:128:18
+    at AsyncResource.runInAsyncScope (node:async_hooks:227:14)
+    at invokeCallback (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\raw-body\index.js:238:16)
+    at done (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\raw-body\index.js:227:7)
+    at IncomingMessage.onEnd (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\raw-body\index.js:287:7)
+    at IncomingMessage.emit (node:events:509:28)
+    at endReadableNT (node:internal/streams/readable:1729:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+STATUS: 400
+========================================
+--- SMTP Error ---
+Error code: EAUTH
+Error command: AUTH PLAIN
+Error response: 535-5.7.8 Username and Password not accepted. For more information, go to
+535 5.7.8  https://support.google.com/mail/?p=BadCredentials d9443c01a7336-2c42f7c5dd0sm99350825ad.20 - gsmtp
+Error responseCode: 535
+Full error message: Invalid login: 535-5.7.8 Username and Password not accepted. For more information, go to
+535 5.7.8  https://support.google.com/mail/?p=BadCredentials d9443c01a7336-2c42f7c5dd0sm99350825ad.20 - gsmtp
+Stack: Error: Invalid login: 535-5.7.8 Username and Password not accepted. For more information, go to
+535 5.7.8  https://support.google.com/mail/?p=BadCredentials d9443c01a7336-2c42f7c5dd0sm99350825ad.20 - gsmtp
+    at SMTPConnection._formatError (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\nodemailer\lib\smtp-connection\index.js:905:19)
+    at SMTPConnection._actionAUTHComplete (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\nodemailer\lib\smtp-connection\index.js:1726:34)
+    at SMTPConnection.<anonymous> (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\nodemailer\lib\smtp-connection\index.js:644:26)
+    at SMTPConnection._processResponse (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\nodemailer\lib\smtp-connection\index.js:1099:20)
+    at SMTPConnection._onData (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\nodemailer\lib\smtp-connection\index.js:865:14)
+    at SMTPConnection._onSocketData (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\nodemailer\lib\smtp-connection\index.js:224:44)
+    at TLSSocket.emit (node:events:509:28)
+    at addChunk (node:internal/streams/readable:563:12)
+    at readableAddChunkPushByteMode (node:internal/streams/readable:514:3)
+    at Readable.push (node:internal/streams/readable:394:5)
+--------------------
+
+========================================
+[2026-06-14T17:46:35.719Z] ERROR: Email authentication failed. The Gmail App Password is incorrect or has expired. Generate a new App Password at https://myaccount.google.com/apppasswords and update EMAIL_PASSWORD in .env
+URL: POST /api/auth/send-email-otp
 BODY: {
-  "amount": 604,
-  "userId": 4,
-  "cartTotal": 604
+  "email": "newuser@example.com"
 }
-STATUS: 401
+STACK: Error: Email authentication failed. The Gmail App Password is incorrect or has expired. Generate a new App Password at https://myaccount.google.com/apppasswords and update EMAIL_PASSWORD in .env
+    at sendEmailOtp (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/services/emailService.js:71:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async sendEmailVerificationOtp (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/controllers/authController.js:164:5)
 ========================================
-Razorpay order creation failed: undefined
-Razorpay status: 401
-Razorpay error: {"code":"BAD_REQUEST_ERROR","description":"Authentication failed"}
-========================================
-ERROR: undefined
-URL: POST /api/payment/create-order
-BODY: {
-  "amount": 604,
-  "userId": 4,
-  "cartTotal": 604
-}
-STATUS: 401
-========================================
-Razorpay order creation failed: undefined
-Razorpay status: 401
-Razorpay error: {"description":"Authentication failed","code":"BAD_REQUEST_ERROR"}
-========================================
-ERROR: undefined
-URL: POST /api/payment/create-order
-BODY: {
-  "amount": 662,
-  "userId": 4,
-  "cartTotal": 662
-}
-STATUS: 401
-========================================
-Razorpay order creation failed: undefined
-Razorpay status: 401
-Razorpay error: {"description":"Authentication failed","code":"BAD_REQUEST_ERROR"}
-========================================
-ERROR: undefined
-URL: POST /api/payment/create-order
-BODY: {
-  "amount": 662,
-  "userId": 4,
-  "cartTotal": 662
-}
-STATUS: 401
-========================================
-Razorpay order creation failed: undefined
-Razorpay status: 401
-Razorpay error: {"code":"BAD_REQUEST_ERROR","description":"Authentication failed"}
-========================================
-ERROR: undefined
-URL: POST /api/payment/create-order
-BODY: {
-  "amount": 662,
-  "userId": 4,
-  "cartTotal": 662
-}
-STATUS: 401
-========================================
-Razorpay order creation failed: undefined
-Razorpay status: 401
-Razorpay error: {"description":"Authentication failed","code":"BAD_REQUEST_ERROR"}
-========================================
-ERROR: undefined
-URL: POST /api/payment/create-order
-BODY: {
-  "amount": 662,
-  "userId": 4,
-  "cartTotal": 662
-}
-STATUS: 401
-========================================
-Uncaught Exception: Error: listen EADDRINUSE: address already in use :::5000
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
     at Server.setupListenHandle [as _listen2] (node:net:2008:16)
     at listenInCluster (node:net:2065:12)
-    at Server.listen (node:net:2170:7)
-    at app.listen (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\express\lib\application.js:635:24)
-    at start (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/index.js:131:9)
-    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
   code: 'EADDRINUSE',
   errno: -4091,
   syscall: 'listen',
-  address: '::',
+  address: '0.0.0.0',
   port: 5000
 }
-Uncaught Exception: Error: listen EADDRINUSE: address already in use :::5000
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
     at Server.setupListenHandle [as _listen2] (node:net:2008:16)
     at listenInCluster (node:net:2065:12)
-    at Server.listen (node:net:2170:7)
-    at app.listen (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\express\lib\application.js:635:24)
-    at start (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/index.js:131:9)
-    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
   code: 'EADDRINUSE',
   errno: -4091,
   syscall: 'listen',
-  address: '::',
+  address: '0.0.0.0',
   port: 5000
 }
-Uncaught Exception: Error: listen EADDRINUSE: address already in use :::5000
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
     at Server.setupListenHandle [as _listen2] (node:net:2008:16)
     at listenInCluster (node:net:2065:12)
-    at Server.listen (node:net:2170:7)
-    at app.listen (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\express\lib\application.js:635:24)
-    at start (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/index.js:131:9)
-    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
   code: 'EADDRINUSE',
   errno: -4091,
   syscall: 'listen',
-  address: '::',
+  address: '0.0.0.0',
   port: 5000
 }
-Uncaught Exception: Error: listen EADDRINUSE: address already in use :::5000
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
     at Server.setupListenHandle [as _listen2] (node:net:2008:16)
     at listenInCluster (node:net:2065:12)
-    at Server.listen (node:net:2170:7)
-    at app.listen (C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\express\lib\application.js:635:24)
-    at start (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/index.js:131:9)
-    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
   code: 'EADDRINUSE',
   errno: -4091,
   syscall: 'listen',
-  address: '::',
+  address: '0.0.0.0',
   port: 5000
 }
-Razorpay order creation failed: undefined
-Razorpay status: 401
-Razorpay error: {"code":"BAD_REQUEST_ERROR","description":"Authentication failed"}
-========================================
-ERROR: undefined
-URL: POST /api/payment/create-order
-BODY: {
-  "amount": 662,
-  "userId": 4,
-  "cartTotal": 662
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 5000
 }
-STATUS: 401
-========================================
-Razorpay order creation failed: undefined
-Razorpay status: 401
-Razorpay error: {"description":"Authentication failed","code":"BAD_REQUEST_ERROR"}
-========================================
-ERROR: undefined
-URL: POST /api/payment/create-order
-BODY: {
-  "amount": 662,
-  "userId": 4,
-  "cartTotal": 662
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 5000
 }
-STATUS: 401
-========================================
-========================================
-ERROR: column "orders.created_at" must appear in the GROUP BY clause or be used in an aggregate function
-URL: GET /api/admin/analytics/revenue
-BODY: {}
-STACK: error: column "orders.created_at" must appear in the GROUP BY clause or be used in an aggregate function
-    at C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\pg-pool\index.js:45:11
-    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-    at async salesSeries (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/controllers/adminController.js:440:20)
-    at async Promise.all (index 0)
-    at async getRevenueAnalytics (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/controllers/adminController.js:405:67)
-CODE: 42803
-========================================
-========================================
-ERROR: column "orders.created_at" must appear in the GROUP BY clause or be used in an aggregate function
-URL: GET /api/admin/analytics/revenue
-BODY: {}
-STACK: error: column "orders.created_at" must appear in the GROUP BY clause or be used in an aggregate function
-    at C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\pg-pool\index.js:45:11
-    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-    at async salesSeries (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/controllers/adminController.js:440:20)
-    at async Promise.all (index 0)
-    at async getRevenueAnalytics (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/controllers/adminController.js:405:67)
-CODE: 42803
-========================================
-========================================
-ERROR: column "display_order" does not exist
-URL: GET /api/categories
-BODY: {}
-STACK: error: column "display_order" does not exist
-    at C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\pg-pool\index.js:45:11
-    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-    at async Module.findAll (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/models/Category.js:37:20)
-    at async getCategories (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/controllers/categoryController.js:6:24)
-CODE: 42703
-========================================
-========================================
-ERROR: column "display_order" does not exist
-URL: GET /api/categories
-BODY: {}
-STACK: error: column "display_order" does not exist
-    at C:\Users\Narendra\Downloads\Ecommercemobileappui\backend\node_modules\pg-pool\index.js:45:11
-    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-    at async Module.findAll (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/models/Category.js:37:20)
-    at async getCategories (file:///C:/Users/Narendra/Downloads/Ecommercemobileappui/backend/src/controllers/categoryController.js:6:24)
-CODE: 42703
-========================================
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 5000
+}
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 5000
+}
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 5000
+}
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 5000
+}
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 5000
+}
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 5000
+}
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 5000
+}
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 5000
+}
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 5000
+}
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 5000
+}
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 5000
+}
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 5000
+}
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 5000
+}
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 5000
+}
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 5000
+}
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 5000
+}
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 5000
+}
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 5000
+}
+Uncaught Exception: Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 5000
+}

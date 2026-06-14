@@ -90,9 +90,6 @@ export function DryFruitsCatalog() {
             >
               <img src={category.image || ''} alt="" className="w-4 h-4 sm:w-6 sm:h-6 rounded-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
               {category.name}
-              <span className={cn('rounded-full px-1 sm:px-1.5 py-0.5 text-[8px] sm:text-[10px]', activeCategory === String(category.id) ? 'bg-white/15' : 'bg-[#f0e8d8]')}>
-                {category.count || category.productCount || 0}
-              </span>
             </button>
           ))}
         </div>

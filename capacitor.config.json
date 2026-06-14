@@ -4,12 +4,7 @@
   "webDir": "dist",
   "server": {
     "androidScheme": "https",
-    "allowNavigation": [
-      "localhost:5000",
-      "10.0.2.2:5000",
-      "*.ngrok.io",
-      "*.netlify.app"
-    ],
+    "allowNavigation": [],
     "cleartext": true
   },
   "plugins": {

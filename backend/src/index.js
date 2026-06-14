@@ -1,7 +1,14 @@
-import express from 'express';
-import cors from 'cors';
+import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+
+import express from 'express';
+import cors from 'cors';
 import { connectDB } from './config/db.js';
 import { initDb } from './config/initDb.js';
 import authRoutes from './routes/auth.js';
@@ -23,20 +30,24 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { rateLimit, sanitizeBody, securityHeaders } from './middleware/security.js';
 
 const app = express();
+const HOST = process.env.HOST || '0.0.0.0';
 const PORT = process.env.PORT || 5000;
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 const uploadsDir = path.resolve(__dirname, '..', 'uploads');
 
 /* ===========================
    CORS CONFIGURATION
 =========================== */
+const customOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',').map(s => s.trim()).filter(Boolean)
+  : [];
+const capacitorOrigins = [
+  'https://localhost',
+  'capacitor://localhost',
+  'http://localhost',
+];
+const corsOrigins = [...new Set([...customOrigins, ...capacitorOrigins])];
 app.use(cors({
-  origin: [
-    'http://localhost:5173',
-    'http://localhost:5174',
-    'http://localhost:5175'
-  ],
+  origin: corsOrigins,
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: [
@@ -75,6 +86,41 @@ app.get('/api/health', (req, res) => {
     timestamp: new Date().toISOString()
   });
 });
+
+app.post('/api/test-email', async (req, res) => {
+  try {
+    const { sendEmailOtp } = await import('./services/emailService.js');
+    const testEmail = req.body.email || process.env.EMAIL_USER;
+    const testOtp = '000000';
+    const result = await sendEmailOtp(testEmail, testOtp);
+    res.json({ success: true, provider: result.provider, message: `Test email sent to ${testEmail} via ${result.provider}` });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+/* ===========================
+   SERVICE STATUS
+=========================== */
+(() => {
+  const hasEmailHost = !!process.env.EMAIL_HOST;
+  const hasEmailUser = !!process.env.EMAIL_USER;
+  const hasEmailPass = !!process.env.EMAIL_PASSWORD;
+  const isPlaceholder = process.env.EMAIL_PASSWORD === 'replace_with_your_gmail_app_password';
+  const smtpReady = hasEmailHost && hasEmailUser && hasEmailPass && !isPlaceholder;
+
+  console.log('--- Email Service Status ---');
+  console.log(`  EMAIL_HOST:        ${process.env.EMAIL_HOST || '(not set)'}`);
+  console.log(`  EMAIL_PORT:        ${process.env.EMAIL_PORT || '587'}`);
+  console.log(`  EMAIL_USER:        ${process.env.EMAIL_USER || '(not set)'}`);
+  console.log(`  EMAIL_PASSWORD:    ${hasEmailPass ? (isPlaceholder ? '(placeholder — not set)' : '(set)') : '(not set)'}`);
+  console.log(`  EMAIL_FROM:        ${process.env.EMAIL_FROM || '(not set)'}`);
+  console.log(`  SMTP ready:        ${smtpReady ? 'YES' : 'NO'}`);
+  if (!smtpReady) {
+    console.log('  ⚠ Email OTP will fall back to console logging (no real emails sent)');
+  }
+  console.log('---------------------------');
+})();
 
 /* ===========================
    ROUTES
@@ -132,9 +178,10 @@ async function start() {
     await connectDB();
     await initDb({ closePool: false });
 
-    app.listen(PORT, () => {
-      console.log(`🚀 Server running on port ${PORT}`);
-      console.log(`Health Check: http://localhost:${PORT}/api/health`);
+    app.listen(PORT, HOST, () => {
+      console.log(`🚀 Server running on ${HOST}:${PORT}`);
+      console.log(`Health Check: http://${HOST}:${PORT}/api/health`);
+      console.log(`CORS origins: ${JSON.stringify(corsOrigins)}`);
     });
   } catch (error) {
     console.error('Failed to start server:', error);

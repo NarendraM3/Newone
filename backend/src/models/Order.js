@@ -76,6 +76,7 @@ async function getOrderItems(orderId) {
     quantity: r.quantity,
     image: r.image,
     weight: r.product_weight || '',
+    selectedWeight: r.selected_weight || r.weight_label || '',
   }));
 }
 
@@ -176,8 +177,8 @@ export async function create(data) {
 
   for (const item of items) {
     await pool.query(
-      'INSERT INTO order_items (order_id, product_id, name, price, quantity, image) VALUES ($1, $2, $3, $4, $5, $6)',
-      [orderRow.id, item.product, item.name, item.price, item.quantity, item.image || '']
+      'INSERT INTO order_items (order_id, product_id, name, price, quantity, image, selected_weight, weight_label) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
+      [orderRow.id, item.product, item.name, item.price, item.quantity, item.image || '', item.selectedWeight || null, item.weightLabel || '']
     );
   }
 

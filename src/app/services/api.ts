@@ -1,8 +1,8 @@
 import axios from 'axios';
 
 const IS_BROWSER = typeof window !== 'undefined';
-const IS_CAPACITOR = IS_BROWSER && !!(window as any).Capacitor;
-const API_BASE_URL = import.meta.env.VITE_API_URL || (IS_CAPACITOR ? 'http://10.0.2.2:5000/api' : '/api');
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
 const api = axios.create({
   baseURL: API_BASE_URL,

@@ -198,6 +198,19 @@ export function Checkout() {
 
     setPlacing(true);
 
+    const cartItems = items.map(item => ({
+      product: {
+        _id: item.product._id,
+        id: item.product.id,
+        name: item.product.name,
+        price: item.product.price,
+        images: item.product.images || [],
+        weight: item.product.weight || '',
+      },
+      quantity: item.quantity,
+      selectedWeight: item.selectedWeight || '',
+    }));
+
     const orderPayload = {
       shippingAddress: {
         fullName: selectedAddress.fullName,
@@ -212,6 +225,7 @@ export function Checkout() {
       deliveryInstructions: '',
       promoCode: appliedPromo?.code || undefined,
       discountAmount: discountAmount || 0,
+      items: cartItems,
     };
 
     if (codPayment) {
@@ -245,9 +259,16 @@ export function Checkout() {
     }
 
     try {
-      const orderRes = await orderService.createRazorpayOrder({ amount: total, userId: user?._id, cartTotal: total });
+      const orderRes = await orderService.createRazorpayOrder({
+        amount: total,
+        userId: user?._id,
+        cartTotal: total,
+        promoCode: appliedPromo?.code || undefined,
+        discountAmount: discountAmount || 0,
+        items: cartItems,
+      });
       const order = orderRes.data;
-      const key = order.razorpayKeyId || razorpayKey;
+      const key = order.key || order.razorpayKeyId || razorpayKey;
 
       if (!key) {
         toast.error('Failed to load payment gateway');
@@ -281,6 +302,7 @@ export function Checkout() {
               deliveryInstructions: '',
               promoCode: appliedPromo?.code,
               discountAmount: discountAmount || 0,
+              items: cartItems,
             });
             toast.success('Payment received');
             toast.success('Order placed');
@@ -315,7 +337,7 @@ export function Checkout() {
           contact: user?.phone || '',
         },
         theme: {
-          color: '#8B4513',
+          color: '#A65A18',
         },
       };
 
@@ -633,7 +655,7 @@ export function Checkout() {
                     />
                     <div className="flex-1 min-w-0">
                       <p className="text-[11px] sm:text-sm font-bold text-[#24160c] line-clamp-1">{item.product.name}</p>
-                      <p className="text-[9px] sm:text-xs text-[#6f5a48]">Qty {item.quantity}</p>
+                      <p className="text-[9px] sm:text-xs text-[#6f5a48]">Qty {item.quantity} {(item as any).selectedWeight ? `· ${(item as any).selectedWeight}` : ''}</p>
                     </div>
                     <p className="text-[11px] sm:text-sm font-black text-[#24160c] shrink-0">
                       {formatINR((item.product.price || 0) * item.quantity)}

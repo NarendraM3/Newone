@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import {
-  Package, Heart, Gift, Phone, Crown, Wallet, Tag,
+  Package, Heart, Gift,
   CreditCard, MapPin, UserCheck, LogOut, User,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -18,10 +18,6 @@ const menuItems: MenuItem[] = [
   { label: 'Orders', icon: Package, path: '/orders' },
   { label: 'Wishlist', icon: Heart, path: '/wishlist' },
   { label: 'Gift Cards', icon: Gift, path: '/gift-cards' },
-  { label: 'Contact Us', icon: Phone, path: '/contact' },
-  { label: 'Nut Delight Insider', icon: Crown, path: '/insider', badge: 'New' },
-  { label: 'My Credit', icon: Wallet, path: '/credit' },
-  { label: 'Coupons', icon: Tag, path: '/coupons' },
   { label: 'Saved Cards', icon: CreditCard, path: '/saved-cards' },
   { label: 'Saved Addresses', icon: MapPin, path: '/addresses' },
   { label: 'Edit Profile', icon: UserCheck, path: '/profile' },

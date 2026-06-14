@@ -8,9 +8,10 @@ export const orderService = {
     deliveryInstructions?: string;
     promoCode?: string;
     discountAmount?: number;
+    items?: any[];
   }) => api.post('/orders', data),
 
-  createRazorpayOrder: (data: { amount: number; userId?: string; cartTotal?: number }) =>
+  createRazorpayOrder: (data: { amount: number; userId?: string; cartTotal?: number; promoCode?: string; discountAmount?: number; items?: any[] }) =>
     api.post('/payment/create-order', data),
 
   verifyPayment: (data: {
@@ -29,6 +30,7 @@ export const orderService = {
     deliveryInstructions?: string;
     promoCode?: string;
     discountAmount?: number;
+    items?: any[];
   }) => api.post('/payment/verify', data),
 
   recordPaymentStatus: (data: {

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Edit3, ImagePlus, Plus, Search, Trash2, X } from 'lucide-react';
+import { Edit3, FileSpreadsheet, Grid3X3, ImagePlus, List, Plus, Search, Table2, Trash2, X, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminService } from '../services/adminService';
 import { cn } from '../lib/utils';
+import { BulkProductEntry } from './BulkProductEntry';
+import { ExcelUpload } from './ExcelUpload';
 
 const emptyForm = {
   name: '',
@@ -18,6 +20,7 @@ const emptyForm = {
   rating: '0',
   featured: false,
   weight: '',
+  weights: [{ weight: '', price: '', originalPrice: '', stock: '0' }],
   discount: '',
   status: 'active',
 };
@@ -38,6 +41,8 @@ export function AdminProducts() {
   const [form, setForm] = useState(emptyForm);
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
+  const [showAddOptions, setShowAddOptions] = useState(false);
+  const [addMode, setAddMode] = useState<'single' | 'bulk' | 'excel' | null>(null);
 
   const notifyCatalogRefresh = () => {
     window.dispatchEvent(new Event('catalog:refresh'));
@@ -59,6 +64,35 @@ export function AdminProducts() {
   const [imgPreviewError, setImgPreviewError] = useState(false);
   const previewImage = useMemo(() => form.imageData || form.image.trim(), [form.image, form.imageData]);
 
+  const addWeightRow = () => {
+    setForm(prev => ({ ...prev, weights: [...prev.weights, { weight: '', price: '', originalPrice: '', stock: '0' }] }));
+  };
+
+  const removeWeightRow = (index: number) => {
+    setForm(prev => ({ ...prev, weights: prev.weights.filter((_, i) => i !== index) }));
+  };
+
+  const updateWeightRow = (index: number, field: string, value: string) => {
+    setForm(prev => {
+      const weights = [...prev.weights];
+      weights[index] = { ...weights[index], [field]: value };
+      return { ...prev, weights };
+    });
+  };
+
+  // Close add options dropdown when clicking outside
+  useEffect(() => {
+    if (!showAddOptions) return;
+    const handler = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (!target.closest('.add-product-dropdown') && !target.closest('.add-product-btn')) {
+        setShowAddOptions(false);
+      }
+    };
+    document.addEventListener('click', handler);
+    return () => document.removeEventListener('click', handler);
+  }, [showAddOptions]);
+
   useEffect(() => {
     adminService.getCategories()
       .then(res => setCategories(res.data || []))
@@ -76,6 +110,15 @@ export function AdminProducts() {
     const catId = product.categoryId
       || (typeof product.category === 'object' && product.category ? product.category.id || product.category._id : '')
       || '';
+    const productWeights = (product.weights && product.weights.length > 0)
+      ? product.weights.map((w: any) => ({
+          weight: w.weight || '',
+          price: String(w.price ?? ''),
+          originalPrice: String(w.originalPrice ?? ''),
+          stock: String(w.stock ?? 0),
+        }))
+      : [{ weight: product.weight || '', price: String(product.price ?? ''), originalPrice: String(product.originalPrice ?? product.price ?? ''), stock: String(product.stockQuantity ?? product.stock ?? 0) }];
+
     setForm({
       name: product.name || '',
       category: String(catId),
@@ -90,6 +133,7 @@ export function AdminProducts() {
       rating: String(product.rating ?? 0),
       featured: Boolean(product.featured),
       weight: product.weight || '',
+      weights: productWeights,
       discount: product.discount || '',
       status: product.status || (product.isActive ? 'active' : 'inactive'),
     });
@@ -141,9 +185,15 @@ export function AdminProducts() {
       image: form.image.trim(),
       rating: String(form.rating || 0),
       featured: form.featured,
-      weight: form.weight,
+      weight: form.weight || (form.weights[0]?.weight || ''),
       discount: form.discount,
       status: form.status,
+      weights: form.weights.filter(w => w.weight.trim()).map(w => ({
+        weight: w.weight.trim(),
+        price: w.price || form.price,
+        originalPrice: w.originalPrice || form.originalPrice || '',
+        stock: w.stock || form.stock || 0,
+      })),
     };
 
     if (form.imageData) {
@@ -191,10 +241,28 @@ export function AdminProducts() {
           <h1 className="text-xl font-black text-[#FFFDF7] drop-shadow">Product Management</h1>
           <p className="text-xs text-white/70">Changes update the same products shown on the user website</p>
         </div>
-        <button onClick={openCreate} className="min-h-9 px-3 rounded-full bg-[#D4A017] text-[#24160c] text-sm font-black flex items-center justify-center gap-1.5 shadow-lg shadow-black/20">
-          <Plus size={16} />
-          Add Product
-        </button>
+        <div className="relative">
+          <button onClick={() => setShowAddOptions(!showAddOptions)} className="min-h-9 px-3 rounded-full bg-[#D4A017] text-[#24160c] text-sm font-black flex items-center justify-center gap-1.5 shadow-lg shadow-black/20">
+            <Plus size={16} />
+            Add Product
+          </button>
+          {showAddOptions && (
+            <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl shadow-xl border border-[#8B4513]/10 z-50 overflow-hidden">
+              <button onClick={() => { setShowAddOptions(false); setAddMode('single'); openCreate(); }} className="w-full flex items-center gap-3 px-4 py-3 hover:bg-[#f8f0df] text-left text-sm font-semibold text-[#24160c] border-b border-[#8B4513]/5">
+                <List size={18} className="text-[#D4A017]" />
+                <div><p className="font-bold">Single Product Entry</p><p className="text-[10px] text-[#6f5a48] font-normal">Add one product at a time</p></div>
+              </button>
+              <button onClick={() => { setShowAddOptions(false); setAddMode('bulk'); }} className="w-full flex items-center gap-3 px-4 py-3 hover:bg-[#f8f0df] text-left text-sm font-semibold text-[#24160c] border-b border-[#8B4513]/5">
+                <Table2 size={18} className="text-[#D4A017]" />
+                <div><p className="font-bold">Bulk Product Entry</p><p className="text-[10px] text-[#6f5a48] font-normal">Add multiple products at once</p></div>
+              </button>
+              <button onClick={() => { setShowAddOptions(false); setAddMode('excel'); }} className="w-full flex items-center gap-3 px-4 py-3 hover:bg-[#f8f0df] text-left text-sm font-semibold text-[#24160c]">
+                <Upload size={18} className="text-[#D4A017]" />
+                <div><p className="font-bold">Excel Upload</p><p className="text-[10px] text-[#6f5a48] font-normal">Import from .xlsx, .xls, or .csv</p></div>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="bg-white/95 border border-white/40 rounded-xl p-2 flex flex-col sm:flex-row gap-2 shadow-sm">
@@ -269,13 +337,33 @@ export function AdminProducts() {
                 ['Discount', 'discount'],
                 ['Stock', 'stock'],
                 ['Rating', 'rating'],
-                ['Weight', 'weight'],
               ].map(([label, key]) => (
                 <label key={key} className="block">
                   <span className="text-xs font-bold text-[#7b6a58] uppercase">{label}</span>
                   <input value={(form as any)[key]} onChange={e => setForm(prev => ({ ...prev, [key]: e.target.value }))} className="mt-1 w-full min-h-11 rounded-xl bg-[#FFFDF7] px-3 text-sm outline-none" />
                 </label>
               ))}
+              <div className="sm:col-span-2">
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-xs font-bold text-[#7b6a58] uppercase">Product Weights</span>
+                  <button type="button" onClick={addWeightRow} className="text-[10px] font-bold text-[#8B4513] hover:underline flex items-center gap-1">
+                    <Plus size={12} /> Add Weight
+                  </button>
+                </div>
+                {form.weights.map((w, i) => (
+                  <div key={i} className="flex gap-2 mb-2 items-start">
+                    <div className="flex-1 grid grid-cols-4 gap-1">
+                      <input value={w.weight} onChange={e => updateWeightRow(i, 'weight', e.target.value)} placeholder="e.g. 250g" className="min-h-9 rounded-lg bg-[#FFFDF7] px-2 text-xs outline-none border border-[#8B4513]/10" />
+                      <input value={w.price} onChange={e => updateWeightRow(i, 'price', e.target.value)} placeholder="Price" className="min-h-9 rounded-lg bg-[#FFFDF7] px-2 text-xs outline-none border border-[#8B4513]/10" />
+                      <input value={w.originalPrice} onChange={e => updateWeightRow(i, 'originalPrice', e.target.value)} placeholder="Orig. Price" className="min-h-9 rounded-lg bg-[#FFFDF7] px-2 text-xs outline-none border border-[#8B4513]/10" />
+                      <input value={w.stock} onChange={e => updateWeightRow(i, 'stock', e.target.value)} placeholder="Stock" type="number" className="min-h-9 rounded-lg bg-[#FFFDF7] px-2 text-xs outline-none border border-[#8B4513]/10" />
+                    </div>
+                    {form.weights.length > 1 && (
+                      <button onClick={() => removeWeightRow(i)} className="min-h-9 px-2 rounded-lg bg-red-50 text-red-500 text-xs font-bold"><X size={14} /></button>
+                    )}
+                  </div>
+                ))}
+              </div>
               <label className="block">
                 <span className="text-xs font-bold text-[#7b6a58] uppercase">Category</span>
                 <select value={form.category} onChange={e => setForm(prev => ({ ...prev, category: e.target.value }))} className="mt-1 w-full min-h-11 rounded-xl bg-[#FFFDF7] px-3 text-sm outline-none">
@@ -329,6 +417,21 @@ export function AdminProducts() {
             </div>
           </div>
         </div>
+      )}
+
+      {addMode === 'bulk' && (
+        <BulkProductEntry
+          categories={categories}
+          onClose={() => setAddMode(null)}
+          onSave={() => { setAddMode(null); fetchProducts(); notifyCatalogRefresh(); }}
+        />
+      )}
+
+      {addMode === 'excel' && (
+        <ExcelUpload
+          onClose={() => setAddMode(null)}
+          onSave={() => { setAddMode(null); fetchProducts(); notifyCatalogRefresh(); }}
+        />
       )}
     </div>
   );

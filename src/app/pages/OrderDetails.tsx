@@ -166,7 +166,7 @@ export function OrderDetails() {
                       <p className="text-sm font-semibold text-gray-900 truncate">{item.name}</p>
                       <p className="text-xs text-gray-500 mt-0.5">
                         Qty: {item.quantity}
-                        {item.weight ? ` \u00b7 ${item.weight}` : ''}
+                        {item.selectedWeight ? ` \u00b7 ${item.selectedWeight}` : item.weight ? ` \u00b7 ${item.weight}` : ''}
                       </p>
                     </div>
                     <p className="text-sm font-bold text-gray-900 shrink-0">{formatINR(Number(item.price) * item.quantity)}</p>

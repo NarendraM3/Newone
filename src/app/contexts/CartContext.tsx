@@ -8,6 +8,7 @@ interface CartItem {
   _id: string;
   product: any;
   quantity: number;
+  selectedWeight?: string;
 }
 
 interface CartContextType {
@@ -49,10 +50,13 @@ function mapStoredItems(items: any[]): CartItem[] {
     .filter((item: any) => getStoredProductId(item))
     .map((item: any) => {
       const product = normalizeProduct(item.product || {});
+      const pid = getStoredProductId(item);
+      const weight = item.selectedWeight || '';
       return {
-        _id: `cart_${getStoredProductId(item)}`,
-        product: product || { id: getStoredProductId(item), _id: getStoredProductId(item) },
+        _id: `cart_${pid}${weight ? '_' + weight.replace(/\s+/g, '') : ''}`,
+        product: product || { id: pid, _id: pid },
         quantity: item.quantity || 1,
+        selectedWeight: weight,
       };
     });
 }
@@ -98,6 +102,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         localItems.map((item: any) => ({
           productId: item.productId || item._id || item.product?._id || item.product?.id,
           quantity: item.quantity || 1,
+          selectedWeight: item.selectedWeight || '',
         }))
       );
     } catch {
@@ -164,16 +169,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const addToCart = useCallback(
     async (productId: string, product?: any, quantity = 1) => {
-
+      const selectedWeight = product?.selectedWeight || product?.weight || '';
       const stored = loadCart();
       const existingIndex = stored.findIndex(
-        (item: any) => (item.productId || item._id || item.product?._id || item.product?.id) === productId
+        (item: any) => {
+          const id = item.productId || item._id || item.product?._id || item.product?.id;
+          const itemWeight = item.selectedWeight || '';
+          return String(id) === String(productId) && itemWeight === selectedWeight;
+        }
       );
 
       if (existingIndex > -1) {
         stored[existingIndex].quantity += quantity;
       } else {
-        stored.push({ productId, product, quantity });
+        stored.push({ productId, product, quantity, selectedWeight });
       }
 
       saveCart(stored);
@@ -192,10 +201,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const stored = loadCart();
       const idToMatch = itemId.replace('cart_', '');
       const index = stored.findIndex(
-        (item: any) =>
-          `cart_${item.productId || item._id || item.product?._id || item.product?.id}` === itemId ||
-          item.productId === idToMatch ||
-          item._id === idToMatch
+        (item: any) => {
+          const pid = item.productId || item._id || item.product?._id || item.product?.id;
+          const weight = item.selectedWeight || '';
+          const cartId = `cart_${pid}${weight ? '_' + weight.replace(/\s+/g, '') : ''}`;
+          return cartId === itemId || item.productId === idToMatch || item._id === idToMatch;
+        }
       );
 
       if (index === -1) return;
@@ -221,10 +232,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const stored = loadCart();
       const idToMatch = itemId.replace('cart_', '');
       const filtered = stored.filter(
-        (item: any) =>
-          `cart_${item.productId || item._id || item.product?._id || item.product?.id}` !== itemId &&
-          item.productId !== idToMatch &&
-          item._id !== idToMatch
+        (item: any) => {
+          const pid = item.productId || item._id || item.product?._id || item.product?.id;
+          const weight = item.selectedWeight || '';
+          const cartId = `cart_${pid}${weight ? '_' + weight.replace(/\s+/g, '') : ''}`;
+          return cartId !== itemId && item.productId !== idToMatch && item._id !== idToMatch;
+        }
       );
 
       saveCart(filtered);

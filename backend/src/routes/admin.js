@@ -16,6 +16,8 @@ import {
   getPopularSettings,
   updateAdminOrderStatus,
   updateAdminProduct,
+  bulkCreateProducts,
+  excelUploadProducts,
 } from '../controllers/adminController.js';
 import {
   getPincodes,
@@ -28,6 +30,9 @@ import {
 } from '../controllers/pincodeController.js';
 import { protectAdmin } from '../middleware/auth.js';
 import { uploadProductImages } from '../middleware/upload.js';
+import multer from 'multer';
+
+const excelUpload = multer({ dest: 'uploads/excel/', limits: { fileSize: 5 * 1024 * 1024 } }).single('file');
 
 const router = Router();
 
@@ -35,6 +40,8 @@ router.get('/me', protectAdmin, getAdminProfile);
 router.get('/stats', protectAdmin, getDashboardStats);
 router.get('/products', protectAdmin, getAdminProducts);
 router.post('/products', protectAdmin, uploadProductImages, createAdminProduct);
+router.post('/products/bulk', protectAdmin, bulkCreateProducts);
+router.post('/products/excel-upload', protectAdmin, excelUpload, excelUploadProducts);
 router.put('/products/:id', protectAdmin, uploadProductImages, updateAdminProduct);
 router.delete('/products/:id', protectAdmin, deleteAdminProduct);
 router.get('/orders', protectAdmin, getAdminOrders);

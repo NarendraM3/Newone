@@ -145,9 +145,14 @@ export function Login() {
         navigate('/', { replace: true });
       }
     } catch (err: any) {
-      const msg = err.response?.data?.message || 'Invalid email/mobile or password';
-      setLoginError(msg);
-      toast.error(msg);
+      if (!err.response) {
+        setLoginError('Cannot connect to server');
+        toast.error('Cannot connect to server');
+      } else {
+        const msg = err.response?.data?.message || 'Invalid email/mobile or password';
+        setLoginError(msg);
+        toast.error(msg);
+      }
     } finally {
       setLoading(false);
     }

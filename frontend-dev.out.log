@@ -1,9 +1,79 @@
 
-> @figma/my-make-file@0.0.1 dev
-> vite
-
-
-  [32m[1mVITE[22m v6.3.5[39m  [2mready in [0m[1m1468[22m[2m[0m ms[22m
+  [32m[1mVITE[22m v6.3.5[39m  [2mready in [0m[1m832[22m[2m[0m ms[22m
 
   [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5174[22m/[39m
   [32m➜[39m  [1mNetwork[22m: [36mhttp://192.168.1.40:[1m5174[22m/[39m
+[2m11:06:28 pm[22m [36m[1m[vite][22m[39m [32m.env changed, restarting server...[39m
+[2m11:06:28 pm[22m [36m[1m[vite][22m[39m server restarted.
+[2m11:26:05 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/Home.tsx, /src/styles/index.css[22m
+[2m11:26:05 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/Home.tsx, /src/styles/index.css[22m
+[2m11:26:12 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\ProductCard.tsx, /src/styles/index.css[22m
+[2m11:26:22 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\ProductCard.tsx, /src/styles/index.css[22m
+[2m11:26:45 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/Home.tsx, /src/styles/index.css[22m
+[2m11:28:52 pm[22m [36m[1m[vite][22m[39m [32m.env changed, restarting server...[39m
+[2m11:28:52 pm[22m [36m[1m[vite][22m[39m [32m.env changed, restarting server...[39m
+[2m11:28:53 pm[22m [36m[1m[vite][22m[39m server restarted.
+[2m11:38:43 pm[22m [36m[1m[vite][22m[39m [32mvite.config.ts changed, restarting server...[39m
+[2m11:38:43 pm[22m [36m[1m[vite][22m[39m [32mvite.config.ts changed, restarting server...[39m
+[2m11:38:59 pm[22m [36m[1m[vite][22m[39m [32mvite.config.ts changed, restarting server...[39m
+[2m11:39:00 pm[22m [36m[1m[vite][22m[39m server restarted.
+[2m11:39:36 pm[22m [36m[1m[vite][22m[39m [32m.env changed, restarting server...[39m
+[2m11:39:36 pm[22m [36m[1m[vite][22m[39m [32m.env changed, restarting server...[39m
+[2m11:39:36 pm[22m [36m[1m[vite][22m[39m server restarted.
+[2m11:40:40 pm[22m [36m[1m[vite][22m[39m [32mvite.config.ts changed, restarting server...[39m
+[2m11:40:40 pm[22m [36m[1m[vite][22m[39m [32mvite.config.ts changed, restarting server...[39m
+[2m11:40:40 pm[22m [36m[1m[vite][22m[39m server restarted.
+[2m11:57:59 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/styles/index.css, /src/app/contexts/CartContext.tsx[22m
+[2m11:57:59 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/styles/index.css, /src/app/contexts/CartContext.tsx[22m
+[2m11:58:02 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/app/contexts/CartContext.tsx[22m Could not Fast Refresh ("useCart" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m11:58:02 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/App.tsx, /src/styles/index.css, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\WebShell.tsx, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\MobileShell.tsx, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\ProductCard.tsx, /src/app/pages/Cart.tsx, /src/app/pages/Checkout.tsx[22m
+[2m11:59:03 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/styles/index.css, /src/app/pages/AdminDashboard.tsx, /src/app/pages/AdminProducts.tsx, /src/app/pages/AdminPopularProducts.tsx, /src/app/pages/AdminOrders.tsx[22m
+[2m11:59:10 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/contexts/CartContext.tsx, /src/styles/index.css[22m
+[2m11:59:10 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/app/contexts/CartContext.tsx[22m Could not Fast Refresh ("useCart" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m11:59:10 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/App.tsx, /src/styles/index.css, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\WebShell.tsx, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\MobileShell.tsx, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\ProductCard.tsx, /src/app/pages/Cart.tsx, /src/app/pages/Checkout.tsx[22m
+[2m11:59:18 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/contexts/CartContext.tsx, /src/styles/index.css[22m
+[2m11:59:18 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/app/contexts/CartContext.tsx[22m Could not Fast Refresh ("useCart" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m11:59:18 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/App.tsx, /src/styles/index.css, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\WebShell.tsx, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\MobileShell.tsx, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\ProductCard.tsx, /src/app/pages/Cart.tsx, /src/app/pages/Checkout.tsx[22m
+[2m11:59:26 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/contexts/CartContext.tsx, /src/styles/index.css[22m
+[2m11:59:27 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/app/contexts/CartContext.tsx[22m Could not Fast Refresh ("useCart" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m11:59:27 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/App.tsx, /src/styles/index.css, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\WebShell.tsx, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\MobileShell.tsx, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\ProductCard.tsx, /src/app/pages/Cart.tsx, /src/app/pages/Checkout.tsx[22m
+[2m11:59:33 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/contexts/CartContext.tsx, /src/styles/index.css[22m
+[2m11:59:33 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/app/contexts/CartContext.tsx[22m Could not Fast Refresh ("useCart" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m11:59:33 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/App.tsx, /src/styles/index.css, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\WebShell.tsx, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\MobileShell.tsx, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\ProductCard.tsx, /src/app/pages/Cart.tsx, /src/app/pages/Checkout.tsx[22m
+[2m11:59:42 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/contexts/CartContext.tsx, /src/styles/index.css[22m
+[2m11:59:42 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/app/contexts/CartContext.tsx[22m Could not Fast Refresh ("useCart" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m11:59:42 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/App.tsx, /src/styles/index.css, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\WebShell.tsx, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\MobileShell.tsx, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\ProductCard.tsx, /src/app/pages/Cart.tsx, /src/app/pages/Checkout.tsx[22m
+[2m11:59:49 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/contexts/CartContext.tsx, /src/styles/index.css[22m
+[2m11:59:50 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/app/contexts/CartContext.tsx[22m Could not Fast Refresh ("useCart" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m11:59:50 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/App.tsx, /src/styles/index.css, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\WebShell.tsx, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\MobileShell.tsx, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\ProductCard.tsx, /src/app/pages/Cart.tsx, /src/app/pages/Checkout.tsx[22m
+[2m11:59:56 pm[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/AdminProducts.tsx, /src/styles/index.css[22m
+[2m12:00:03 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/AdminProducts.tsx, /src/styles/index.css[22m
+[2m12:00:15 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/AdminProducts.tsx, /src/styles/index.css[22m
+[2m12:00:22 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/AdminProducts.tsx, /src/styles/index.css[22m
+[2m12:00:31 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/AdminProducts.tsx, /src/styles/index.css[22m
+[2m12:00:41 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/AdminProducts.tsx, /src/styles/index.css[22m
+[2m12:00:48 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/AdminProducts.tsx, /src/styles/index.css[22m
+[2m12:00:55 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/AdminProducts.tsx, /src/styles/index.css[22m
+[2m12:01:03 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/AdminProducts.tsx, /src/styles/index.css[22m
+[2m12:01:22 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/App.tsx, /src/styles/index.css[22m
+[2m12:01:42 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/App.tsx, /src/styles/index.css[22m
+[2m12:02:06 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/Cart.tsx, /src/styles/index.css[22m
+[2m12:02:13 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/Checkout.tsx, /src/styles/index.css[22m
+[2m12:02:27 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/styles/index.css, /src/app/contexts/CartContext.tsx, /src/app/components/AdminShell.tsx, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\MobileShell.tsx, /src/app/pages/Home.tsx, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\ProductCard.tsx, /src/app/pages/DryFruitsCatalog.tsx, /src/app/pages/Search.tsx, /src/app/pages/AdminDashboard.tsx, /src/app/App.tsx, /src/app/pages/AdminPopularProducts.tsx, /src/app/pages/AdminOrders.tsx, /src/app/pages/AdminCategories.tsx, /src/app/pages/Cart.tsx, /src/app/pages/Checkout.tsx[22m
+[2m12:02:29 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/app/contexts/CartContext.tsx[22m Could not Fast Refresh ("useCart" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m12:02:29 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/App.tsx, /src/styles/index.css, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\WebShell.tsx, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\MobileShell.tsx, /@fs/C:\Users\Narendra\Downloads\Ecommercemobileappui\src\app\components\ProductCard.tsx, /src/app/pages/Cart.tsx, /src/app/pages/Checkout.tsx[22m
+[2m12:03:49 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/Search.tsx, /src/styles/index.css[22m
+[2m12:03:59 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/Search.tsx, /src/styles/index.css[22m
+[2m12:04:06 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/Search.tsx, /src/styles/index.css[22m
+[2m12:10:54 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/Checkout.tsx, /src/styles/index.css[22m
+[2m12:10:54 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/Checkout.tsx, /src/styles/index.css[22m
+[2m12:11:01 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/styles/index.css, /src/app/pages/Checkout.tsx[22m
+[2m12:14:16 am[22m [36m[1m[vite][22m[39m [32m.env changed, restarting server...[39m
+[2m12:14:16 am[22m [36m[1m[vite][22m[39m [32m.env changed, restarting server...[39m
+[2m12:14:17 am[22m [36m[1m[vite][22m[39m server restarted.
+[2m12:22:49 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/Checkout.tsx, /src/styles/index.css[22m
+[2m12:22:49 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/Checkout.tsx, /src/styles/index.css[22m
+[2m12:22:56 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/Checkout.tsx, /src/styles/index.css[22m
+[2m12:23:04 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/pages/Checkout.tsx, /src/styles/index.css[22m
+[2m12:23:14 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/styles/index.css, /src/app/pages/Checkout.tsx[22m
+[2m12:23:22 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/styles/index.css, /src/app/pages/Checkout.tsx[22m

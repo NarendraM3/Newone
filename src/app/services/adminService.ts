@@ -37,6 +37,17 @@ export const adminService = {
   },
 
   deleteProduct: (id: string) => api.delete(`/admin/products/${id}`),
+  bulkCreateProducts: (products: any[]) => api.post('/admin/products/bulk', { products }),
+  excelUploadProducts: (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return api.post('/admin/products/excel-upload', formData);
+  },
+  excelPreview: (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return api.post('/admin/products/excel-upload?preview=true', formData);
+  },
   toggleProductPopular: (id: string) => api.put(`/admin/products/${id}/popular`),
   reorderPopularProducts: (items: { id: string; order: number }[]) => api.put('/admin/products/popular/reorder', { items }),
   getPopularSettings: () => api.get('/admin/popular/settings'),

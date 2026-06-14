@@ -1,146 +1,130 @@
+DATABASE_URL loaded: true
+Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
+Starting server...
+PostgreSQL connected successfully
+Database tables created successfully
+🚀 Server running on 0.0.0.0:5000
+Health Check: http://0.0.0.0:5000/api/health
 
-> retail-shop-backend@1.0.0 dev
-> node --watch src/index.js
+--- SMTP Email Attempt ---
+To: test@example.com
+Host: smtp.gmail.com:587
+User: somasekhar.tammana2004@gmail.com
+Verifying SMTP connection...
 
+--- SMTP Email Attempt ---
+To: newuser@example.com
+Host: smtp.gmail.com:587
+User: somasekhar.tammana2004@gmail.com
+Verifying SMTP connection...
+Restarting 'src/index.js'
 DATABASE_URL loaded: true
 Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
+Starting server...
+PostgreSQL connected successfully
+Database tables created successfully
+🚀 Server running on 0.0.0.0:5000
+Health Check: http://0.0.0.0:5000/api/health
+Restarting 'src/index.js'
+DATABASE_URL loaded: true
+Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
+Starting server...
+PostgreSQL connected successfully
+Database tables created successfully
+🚀 Server running on 0.0.0.0:5000
+Health Check: http://0.0.0.0:5000/api/health
+CORS origins: ["http://192.168.1.40:5174","http://localhost:5173","http://localhost:5174","http://localhost:5175","https://localhost","capacitor://localhost","http://localhost"]
+Restarting 'src/index.js'
+Restarting 'src/index.js'
+DATABASE_URL loaded: true
+Connecting to PostgreSQL...
+Restarting 'src/index.js'
+DATABASE_URL loaded: true
+Connecting to PostgreSQL...
+Restarting 'src/index.js'
+DATABASE_URL loaded: true
+Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
 Starting server...
 PostgreSQL connected successfully
 Restarting 'src/index.js'
 DATABASE_URL loaded: true
 Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
 Starting server...
 PostgreSQL connected successfully
+Database tables created successfully
+🚀 Server running on 0.0.0.0:5000
+Health Check: http://0.0.0.0:5000/api/health
+CORS origins: ["http://localhost:5173","http://localhost:5174","http://localhost:5175","https://localhost","capacitor://localhost","http://localhost"]
 Failed running 'src/index.js'. Waiting for file changes before restarting...
 Restarting 'src/index.js'
 DATABASE_URL loaded: true
 Connecting to PostgreSQL...
-Restarting 'src/index.js'
-DATABASE_URL loaded: true
-Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
 Starting server...
 PostgreSQL connected successfully
 Database tables created successfully
-🚀 Server running on port 5000
-Health Check: http://localhost:5000/api/health
-Restarting 'src/index.js'
-DATABASE_URL loaded: true
-Connecting to PostgreSQL...
-Starting server...
-PostgreSQL connected successfully
-Database tables created successfully
-🚀 Server running on port 5000
-Health Check: http://localhost:5000/api/health
-Restarting 'src/index.js'
-DATABASE_URL loaded: true
-Connecting to PostgreSQL...
-Starting server...
-PostgreSQL connected successfully
-Database tables created successfully
-🚀 Server running on port 5000
-Health Check: http://localhost:5000/api/health
-Order request: user=4, items=1, subtotal=500, tax=25, shipping=79, total=604
-Order request: user=4, items=1, subtotal=555, tax=27.75, shipping=79, total=661.75
-Restarting 'src/index.js'
-Restarting 'src/index.js'
-DATABASE_URL loaded: true
-Connecting to PostgreSQL...
-Starting server...
-PostgreSQL connected successfully
-Database tables created successfully
-🚀 Server running on port 5000
-Health Check: http://localhost:5000/api/health
-Restarting 'src/index.js'
-DATABASE_URL loaded: true
-Connecting to PostgreSQL...
-Starting server...
-PostgreSQL connected successfully
-Database tables created successfully
-🚀 Server running on port 5000
-Health Check: http://localhost:5000/api/health
-Restarting 'src/index.js'
-DATABASE_URL loaded: true
-Connecting to PostgreSQL...
-Starting server...
-PostgreSQL connected successfully
-Database tables created successfully
-🚀 Server running on port 5000
-Health Check: http://localhost:5000/api/health
-Restarting 'src/index.js'
-DATABASE_URL loaded: true
-Connecting to PostgreSQL...
-Starting server...
-PostgreSQL connected successfully
-Database tables created successfully
-🚀 Server running on port 5000
-Health Check: http://localhost:5000/api/health
-Restarting 'src/index.js'
-DATABASE_URL loaded: true
-Connecting to PostgreSQL...
-Starting server...
-PostgreSQL connected successfully
-Database tables created successfully
-🚀 Server running on port 5000
-Health Check: http://localhost:5000/api/health
-Restarting 'src/index.js'
-DATABASE_URL loaded: true
-Connecting to PostgreSQL...
-Starting server...
-PostgreSQL connected successfully
-Database tables created successfully
-🚀 Server running on port 5000
-Health Check: http://localhost:5000/api/health
-Restarting 'src/index.js'
-DATABASE_URL loaded: true
-Connecting to PostgreSQL...
-Starting server...
-PostgreSQL connected successfully
-Database tables created successfully
-🚀 Server running on port 5000
-Health Check: http://localhost:5000/api/health
+🚀 Server running on 0.0.0.0:5000
+Health Check: http://0.0.0.0:5000/api/health
+CORS origins: ["http://localhost:5173","http://localhost:5174","http://localhost:5175","https://localhost","capacitor://localhost","http://localhost"]
 Failed running 'src/index.js'. Waiting for file changes before restarting...
 Restarting 'src/index.js'
 DATABASE_URL loaded: true
 Connecting to PostgreSQL...
-Starting server...
-PostgreSQL connected successfully
-Database tables created successfully
-Failed running 'src/index.js'. Waiting for file changes before restarting...
-Restarting 'src/index.js'
-DATABASE_URL loaded: true
-Connecting to PostgreSQL...
-Starting server...
-PostgreSQL connected successfully
-Database tables created successfully
-🚀 Server running on port 5000
-Health Check: http://localhost:5000/api/health
-Restarting 'src/index.js'
-DATABASE_URL loaded: true
-Connecting to PostgreSQL...
-Starting server...
-PostgreSQL connected successfully
-Database tables created successfully
-🚀 Server running on port 5000
-Health Check: http://localhost:5000/api/health
-COD Order Request Body: {
-  shippingAddress: {
-    fullName: 'hararam ramram',
-    phone: '6305767182',
-    addressLine1: '4646',
-    addressLine2: 'lll',
-    city: '646',
-    state: 'Maharashtra',
-    pincode: '464655'
-  },
-  paymentMethod: 'cod'
-}
-Order request: user=4, items=1, subtotal=500, tax=25, shipping=79, total=604, paymentMethod=cod, isCod=true
-Processing COD order - skipping Razorpay order creation
-Order created: id=5, status=placed, paymentMethod=cod, paymentStatus=pending
-COD Order Response: status=201, orderId=5, paymentMethod=cod
-Restarting 'src/index.js'
-DATABASE_URL loaded: true
-Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
 Starting server...
 PostgreSQL connected successfully
 Database tables created successfully
@@ -148,18 +132,14 @@ Failed running 'src/index.js'. Waiting for file changes before restarting...
 Restarting 'src/index.js'
 DATABASE_URL loaded: true
 Connecting to PostgreSQL...
-Starting server...
-PostgreSQL connected successfully
-Restarting 'src/index.js'
-DATABASE_URL loaded: true
-Connecting to PostgreSQL...
-Starting server...
-PostgreSQL connected successfully
-Database tables created successfully
-Failed running 'src/index.js'. Waiting for file changes before restarting...
-Restarting 'src/index.js'
-DATABASE_URL loaded: true
-Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
 Starting server...
 PostgreSQL connected successfully
 Database tables created successfully
@@ -167,84 +147,359 @@ Failed running 'src/index.js'. Waiting for file changes before restarting...
 Restarting 'src/index.js'
 DATABASE_URL loaded: true
 Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
 Starting server...
 PostgreSQL connected successfully
 Database tables created successfully
-🚀 Server running on port 5000
-Health Check: http://localhost:5000/api/health
+Failed running 'src/index.js'. Waiting for file changes before restarting...
 Restarting 'src/index.js'
 DATABASE_URL loaded: true
 Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
 Starting server...
 PostgreSQL connected successfully
 Database tables created successfully
-🚀 Server running on port 5000
-Health Check: http://localhost:5000/api/health
+Failed running 'src/index.js'. Waiting for file changes before restarting...
 Restarting 'src/index.js'
 DATABASE_URL loaded: true
 Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
 Starting server...
 PostgreSQL connected successfully
 Database tables created successfully
-🚀 Server running on port 5000
-Health Check: http://localhost:5000/api/health
-Restarting 'src/index.js'
+Failed running 'src/index.js'. Waiting for file changes before restarting...
 Restarting 'src/index.js'
 DATABASE_URL loaded: true
 Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
 Starting server...
 PostgreSQL connected successfully
 Database tables created successfully
-🚀 Server running on port 5000
-Health Check: http://localhost:5000/api/health
-Restarting 'src/index.js'
+Failed running 'src/index.js'. Waiting for file changes before restarting...
 Restarting 'src/index.js'
 DATABASE_URL loaded: true
 Connecting to PostgreSQL...
-Restarting 'src/index.js'
-DATABASE_URL loaded: true
-Connecting to PostgreSQL...
-Starting server...
-PostgreSQL connected successfully
-Restarting 'src/index.js'
-DATABASE_URL loaded: true
-Connecting to PostgreSQL...
-Starting server...
-Restarting 'src/index.js'
-DATABASE_URL loaded: true
-Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
 Starting server...
 PostgreSQL connected successfully
 Database tables created successfully
-🚀 Server running on port 5000
-Health Check: http://localhost:5000/api/health
+Failed running 'src/index.js'. Waiting for file changes before restarting...
 Restarting 'src/index.js'
 DATABASE_URL loaded: true
 Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
 Starting server...
 PostgreSQL connected successfully
 Database tables created successfully
-🚀 Server running on port 5000
-Health Check: http://localhost:5000/api/health
+Failed running 'src/index.js'. Waiting for file changes before restarting...
 Restarting 'src/index.js'
 DATABASE_URL loaded: true
 Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
 Starting server...
 PostgreSQL connected successfully
 Database tables created successfully
-🚀 Server running on port 5000
-Health Check: http://localhost:5000/api/health
+Failed running 'src/index.js'. Waiting for file changes before restarting...
+Restarting 'src/index.js'
+DATABASE_URL loaded: true
+Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
+Starting server...
+PostgreSQL connected successfully
+Database tables created successfully
+Failed running 'src/index.js'. Waiting for file changes before restarting...
+Restarting 'src/index.js'
+DATABASE_URL loaded: true
+Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
+Starting server...
+PostgreSQL connected successfully
+Database tables created successfully
+Failed running 'src/index.js'. Waiting for file changes before restarting...
+Restarting 'src/index.js'
+DATABASE_URL loaded: true
+Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
+Starting server...
+PostgreSQL connected successfully
+Database tables created successfully
 Failed running 'src/index.js'. Waiting for file changes before restarting...
 Restarting 'src/index.js'
 Restarting 'src/index.js'
 DATABASE_URL loaded: true
 Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
+Starting server...
 Restarting 'src/index.js'
 DATABASE_URL loaded: true
 Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
 Starting server...
 PostgreSQL connected successfully
 Database tables created successfully
-🚀 Server running on port 5000
-Health Check: http://localhost:5000/api/health
+Failed running 'src/index.js'. Waiting for file changes before restarting...
+Restarting 'src/index.js'
+DATABASE_URL loaded: true
+Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
+Starting server...
+PostgreSQL connected successfully
+Database tables created successfully
+Failed running 'src/index.js'. Waiting for file changes before restarting...
+Restarting 'src/index.js'
+DATABASE_URL loaded: true
+Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
+Starting server...
+PostgreSQL connected successfully
+Database tables created successfully
+Failed running 'src/index.js'. Waiting for file changes before restarting...
+Restarting 'src/index.js'
+DATABASE_URL loaded: true
+Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
+Starting server...
+PostgreSQL connected successfully
+Database tables created successfully
+Failed running 'src/index.js'. Waiting for file changes before restarting...
+Restarting 'src/index.js'
+DATABASE_URL loaded: true
+Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
+Starting server...
+PostgreSQL connected successfully
+Database tables created successfully
+Failed running 'src/index.js'. Waiting for file changes before restarting...
+Restarting 'src/index.js'
+Restarting 'src/index.js'
+DATABASE_URL loaded: true
+Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
+Starting server...
+PostgreSQL connected successfully
+Database tables created successfully
+Failed running 'src/index.js'. Waiting for file changes before restarting...
+Restarting 'src/index.js'
+DATABASE_URL loaded: true
+Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
+Starting server...
+PostgreSQL connected successfully
+Database tables created successfully
+Failed running 'src/index.js'. Waiting for file changes before restarting...
+Restarting 'src/index.js'
+DATABASE_URL loaded: true
+Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
+Starting server...
+PostgreSQL connected successfully
+Database tables created successfully
+Failed running 'src/index.js'. Waiting for file changes before restarting...
+Restarting 'src/index.js'
+DATABASE_URL loaded: true
+Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
+Starting server...
+PostgreSQL connected successfully
+Database tables created successfully
+Failed running 'src/index.js'. Waiting for file changes before restarting...
+Restarting 'src/index.js'
+DATABASE_URL loaded: true
+Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
+Starting server...
+PostgreSQL connected successfully
+Database tables created successfully
+Failed running 'src/index.js'. Waiting for file changes before restarting...
+Restarting 'src/index.js'
+DATABASE_URL loaded: true
+Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
+Starting server...
+PostgreSQL connected successfully
+Database tables created successfully
+Failed running 'src/index.js'. Waiting for file changes before restarting...
+Restarting 'src/index.js'
+DATABASE_URL loaded: true
+Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
+Starting server...
+PostgreSQL connected successfully
+Database tables created successfully
+Failed running 'src/index.js'. Waiting for file changes before restarting...
+Restarting 'src/index.js'
+DATABASE_URL loaded: true
+Connecting to PostgreSQL...
+--- Email Service Status ---
+  EMAIL_HOST:        smtp.gmail.com
+  EMAIL_PORT:        587
+  EMAIL_USER:        somasekhar.tammana2004@gmail.com
+  EMAIL_PASSWORD:    (set)
+  EMAIL_FROM:        Nut Delight <somasekhar.tammana2004@gmail.com>
+  SMTP ready:        YES
+---------------------------
+Starting server...
+PostgreSQL connected successfully
+Database tables created successfully
 Failed running 'src/index.js'. Waiting for file changes before restarting...

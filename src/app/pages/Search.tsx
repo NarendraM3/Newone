@@ -5,7 +5,7 @@ import { ProductCard } from '../components/ProductCard';
 import { cn } from '../lib/utils';
 import { useCatalog } from '../hooks/useCatalog';
 
-const weights = ['250g', '500g', '1kg', '2kg'];
+const defaultWeights = ['250g', '500g', '1kg', '2kg'];
 
 export function Search() {
   const navigate = useNavigate();
@@ -23,12 +23,31 @@ export function Search() {
     [products]
   );
 
+  const dynamicWeights = useMemo(() => {
+    const weightSet = new Set<string>();
+    products.forEach(p => {
+      if (p.weight) weightSet.add(p.weight);
+      if (p.weights && Array.isArray(p.weights)) {
+        p.weights.forEach((w: any) => {
+          if (typeof w === 'string') weightSet.add(w);
+          else if (w?.weight) weightSet.add(w.weight);
+        });
+      }
+    });
+    const sorted = Array.from(weightSet).sort((a, b) => {
+      const numA = parseFloat(a);
+      const numB = parseFloat(b);
+      return numA - numB;
+    });
+    return sorted.length > 0 ? sorted : defaultWeights;
+  }, [products]);
+
   const results = useMemo(() => {
     return products.filter((product) => {
       const matchesQuery = !query.trim() || product.name.toLowerCase().includes(query.toLowerCase()) || product.category.toLowerCase().includes(query.toLowerCase());
       const matchesCategory = category === 'all' || String(product.categoryId) === category;
       const matchesPrice = product.price <= maxPrice;
-      const matchesWeight = !weight || product.weight === weight;
+      const matchesWeight = !weight || product.weight === weight || (product.weights && Array.isArray(product.weights) && product.weights.some((w: any) => (typeof w === 'string' ? w : w.weight) === weight));
       const matchesRating = !rating || product.rating >= rating;
       return matchesQuery && matchesCategory && matchesPrice && matchesWeight && matchesRating;
     });
@@ -90,7 +109,6 @@ export function Search() {
                         <span className="w-5 h-5 sm:w-7 sm:h-7 rounded-lg shrink-0 bg-[#f8f0df] flex items-center justify-center text-[8px] sm:text-[10px] font-black text-[#8B4513]">{cat.name.charAt(0)}</span>
                       )}
                       <span className="flex-1">{cat.name}</span>
-                      <span className={cn('text-[9px] sm:text-xs font-bold px-1.5 sm:px-2 py-0.5 rounded-full', category === cat.id ? 'bg-white/20 text-white' : 'bg-[#f0e8d8] text-[#6f5a48]')}>{cat.count || cat.productCount || 0}</span>
                     </button>
                   ))}
                 </div>
@@ -105,7 +123,7 @@ export function Search() {
               <div>
                 <h3 className="font-black text-xs sm:text-sm mb-2 sm:mb-3">Weight Filter</h3>
                 <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
-                  {weights.map((item) => (
+                  {dynamicWeights.map((item) => (
                     <button key={item} onClick={() => setWeight(weight === item ? '' : item)} className={cn('rounded-xl sm:rounded-2xl px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-bold border', weight === item ? 'bg-[#D4A017] text-[#24160c] border-[#D4A017]' : 'bg-[#FFFDF7] border-[#8B4513]/10')}>
                       {item}
                     </button>

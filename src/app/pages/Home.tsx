@@ -34,7 +34,7 @@ function HeroBannerSlider() {
     bannerService.getBanners().then(res => {
       const data = res.data || [];
       if (data.length > 0) setBanners(data);
-    }).catch(() => {});
+    }).catch((err) => console.error('Home: Failed to fetch banners', err));
   }, []);
 
   useEffect(() => {
@@ -128,21 +128,21 @@ function QuickCategories({ categories }: { categories: any[] }) {
   if (!categories.length) return null;
 
   return (
-    <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5">
+    <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 sm:py-5">
       <div className="flex items-center justify-between gap-3 mb-2 sm:mb-3">
         <h2 className="text-sm sm:text-xl font-extrabold text-[#24160c]">Shop by Category</h2>
         <button onClick={() => navigate('/search')} className="text-[10px] sm:text-xs font-bold text-[#8B4513] flex items-center gap-0.5">
           View All <ChevronRight size={12} />
         </button>
       </div>
-      <div className="flex gap-2 sm:gap-3 overflow-x-auto pb-1 sm:pb-2 no-scrollbar snap-x snap-mandatory lg:grid lg:grid-cols-6 lg:overflow-visible">
+      <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2 sm:gap-3">
         {categories.map((category) => (
           <button
             key={category.id}
             onClick={() => navigate(`/search?category=${category.id}`)}
-            className="snap-start shrink-0 w-[90px] sm:w-[130px] lg:w-auto bg-white border border-[#8B4513]/10 rounded-xl sm:rounded-2xl p-2 sm:p-3 text-center shadow-sm hover:border-[#D4A017]/40 hover:shadow-md transition-all group"
+            className="bg-white border border-[#EBE4DC] rounded-lg sm:rounded-xl p-1.5 sm:p-2 text-center shadow-sm hover:shadow-[0_6px_20px_-6px_rgba(139,69,19,0.12)] hover:-translate-y-0.5 transition-all duration-200 group"
           >
-            <div className="w-12 h-12 sm:w-16 sm:h-16 mx-auto rounded-xl sm:rounded-2xl bg-[#f8f0df] overflow-hidden flex items-center justify-center group-hover:scale-105 transition-transform">
+            <div className="w-14 h-14 sm:w-20 sm:h-20 lg:w-24 lg:h-24 mx-auto rounded-lg sm:rounded-xl bg-[#faf6f0] overflow-hidden flex items-center justify-center group-hover:scale-105 transition-transform duration-200">
               {category.image ? (
                 <img
                   src={category.image}
@@ -154,20 +154,17 @@ function QuickCategories({ categories }: { categories: any[] }) {
                     const parent = img.parentElement;
                     if (parent) {
                       const fallback = document.createElement('span');
-                      fallback.className = 'text-base sm:text-xl font-black text-[#8B4513]';
+                      fallback.className = 'text-base sm:text-2xl font-black text-[#8B4513]';
                       fallback.textContent = category.name.charAt(0);
                       parent.appendChild(fallback);
                     }
                   }}
                 />
               ) : (
-                <span className="text-base sm:text-xl font-black text-[#8B4513]">{category.name.charAt(0)}</span>
+                <span className="text-base sm:text-2xl font-black text-[#8B4513]">{category.name.charAt(0)}</span>
               )}
             </div>
-            <span className="block text-[10px] sm:text-xs font-bold text-[#24160c] mt-1 sm:mt-2 truncate">{category.name}</span>
-            <span className="text-[8px] sm:text-[10px] font-semibold text-[#9a8c7f]">
-              {category.count || category.productCount || 0} items
-            </span>
+            <span className="block text-[10px] sm:text-xs font-semibold text-[#24160c] mt-2 truncate">{category.name}</span>
           </button>
         ))}
       </div>
@@ -177,7 +174,7 @@ function QuickCategories({ categories }: { categories: any[] }) {
 
 function FeatureCards() {
   return (
-    <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pb-3 sm:pb-5">
+    <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pb-2 sm:pb-5">
       <div className="flex sm:grid sm:grid-cols-3 gap-2 sm:gap-3 overflow-x-auto sm:overflow-visible pb-1 no-scrollbar">
         {[
           [Truck, 'Pan India Delivery', 'Fresh packs delivered across India'],
@@ -204,17 +201,17 @@ function ProductShelf({ title, items, tone = 'light' }: { title: string; items: 
   if (!items.length) return null;
 
   return (
-    <section className={cn('py-3 sm:py-5', tone === 'warm' && 'bg-[#f8f0df] border-y border-[#8B4513]/8')}>
+    <section className={cn('py-2 sm:py-5', tone === 'warm' && 'bg-[#f8f0df] border-y border-[#8B4513]/8')}>
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-3 mb-2 sm:mb-3">
+        <div className="flex items-center justify-between gap-3 mb-1.5 sm:mb-3">
           <h2 className="text-sm sm:text-2xl font-extrabold text-[#24160c]">{title}</h2>
           <button onClick={() => navigate('/search')} className="flex items-center gap-1 text-[10px] sm:text-xs font-bold text-[#8B4513]">
             View All <ChevronRight size={12} />
           </button>
         </div>
-        <div className="flex gap-2 sm:gap-3 overflow-x-auto snap-x snap-mandatory pb-1 sm:pb-2 no-scrollbar">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:gap-3 sm:overflow-x-auto sm:snap-x sm:snap-mandatory sm:pb-1 sm:no-scrollbar">
           {items.map((product) => (
-            <div key={product.id || product._id} className="snap-start shrink-0 w-[75%] sm:w-[180px] md:w-[190px] lg:w-[180px] xl:w-[190px]">
+            <div key={product.id || product._id} className="sm:snap-start sm:shrink-0 sm:w-[180px] md:w-[190px] lg:w-[180px] xl:w-[190px]">
               <ProductCard product={product} />
             </div>
           ))}
@@ -226,7 +223,7 @@ function ProductShelf({ title, items, tone = 'light' }: { title: string; items: 
 
 function AppFooter({ categories }: { categories: any[] }) {
   return (
-    <footer className="bg-[#24160c] text-[#FFFDF7] mt-4 sm:mt-6 pb-24 sm:pb-0">
+    <footer className="bg-[#24160c] text-[#FFFDF7] mt-2 sm:mt-6 pb-24 sm:pb-0">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 grid gap-4 sm:gap-5 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <div className="flex items-center gap-2 mb-2 sm:mb-3">
@@ -267,9 +264,9 @@ export function Home() {
 
   const fetchPopular = () => {
     setPopularLoading(true);
-    productService.getPopularProducts(8)
+      productService.getPopularProducts(12)
       .then(res => setPopularProducts((res.data.products || []).map(normalizeProduct)))
-      .catch(() => setPopularProducts([]))
+      .catch((err) => { console.error('Home: Failed to fetch popular products', err); setPopularProducts([]); })
       .finally(() => setPopularLoading(false));
   };
 
@@ -281,7 +278,7 @@ export function Home() {
     return () => window.removeEventListener('catalog:refresh', handler);
   }, []);
 
-  const bestSellers = useMemo(() => products.filter(p => p.featured).slice(0, 8), [products]);
+  const bestSellers = useMemo(() => products.filter(p => p.featured).slice(0, 12), [products]);
 
   if (loading && products.length === 0) {
     return (
@@ -295,12 +292,11 @@ export function Home() {
     <div className="bg-[#FFFDF7]">
       <HeroBannerSlider />
       {categories.length > 0 && <QuickCategories categories={categories} />}
+      {!popularLoading && popularProducts.length > 0 && <ProductShelf title="Popular Products" items={popularProducts} />}
+      {bestSellers.length > 0 && <ProductShelf title="Best Sellers" items={bestSellers} tone="warm" />}
       <FeatureCards />
 
-      {bestSellers.length > 0 && <ProductShelf title="Best Sellers" items={bestSellers} tone="warm" />}
-      {!popularLoading && popularProducts.length > 0 && <ProductShelf title="Popular Products" items={popularProducts} />}
-
-      <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+      <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-6 grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
         {[
           [BadgeCheck, 'Grade-A sourcing'],
           [PackageCheck, 'Airtight freshness packs'],

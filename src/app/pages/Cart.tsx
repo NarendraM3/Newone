@@ -125,7 +125,7 @@ export function Cart() {
                         <div className="flex justify-between gap-1 sm:gap-2">
                           <div className="min-w-0">
                             <h3 className="font-black text-[#24160c] text-xs sm:text-base leading-tight line-clamp-2">{item.product.name}</h3>
-                            <p className="text-[10px] sm:text-xs text-[#6f5a48] mt-0.5 sm:mt-1">{item.product.weight || '500g'} pack</p>
+                            <p className="text-[10px] sm:text-xs text-[#6f5a48] mt-0.5 sm:mt-1">{(item as any).selectedWeight || item.product.weight || '500g'} pack</p>
                           </div>
                           <button
                             onClick={() => removeItem(item._id)}

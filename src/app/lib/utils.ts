@@ -5,10 +5,8 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-const IS_BROWSER = typeof window !== 'undefined';
-const IS_CAPACITOR = IS_BROWSER && !!(window as any).Capacitor;
 const VITE_API_URL = import.meta.env.VITE_API_URL || '';
-const API_BASE = VITE_API_URL ? VITE_API_URL.replace(/\/api\/?$/, '') : (IS_CAPACITOR ? 'http://10.0.2.2:5000' : '');
+const API_BASE = VITE_API_URL ? VITE_API_URL.replace(/\/api\/?$/, '') : '';
 
 export function resolveImageUrl(url?: string | null): string {
   if (!url || typeof url !== 'string') return '';
@@ -65,7 +63,7 @@ export function normalizeProduct(p: any) {
     nutrition: p.nutrition || [],
     benefits: p.benefits || [],
     storage: p.storage || '',
-    weights: p.weights || [],
+    weights: (p.weights && Array.isArray(p.weights) && p.weights.length > 0) ? p.weights : [],
   };
 }
 

@@ -1,11 +1,15 @@
 export function errorHandler(err, req, res, next) {
+  const timestamp = new Date().toISOString();
   console.error('========================================');
-  console.error('ERROR:', err.message);
+  console.error(`[${timestamp}] ERROR:`, err.message);
   console.error('URL:', req.method, req.originalUrl);
   console.error('BODY:', JSON.stringify(req.body, null, 2));
   if (err.stack) console.error('STACK:', err.stack);
   if (err.statusCode) console.error('STATUS:', err.statusCode);
   if (err.code) console.error('CODE:', err.code);
+  if (err.response) console.error('SMTP RESPONSE:', err.response);
+  if (err.responseCode) console.error('SMTP RESPONSE CODE:', err.responseCode);
+  if (err.command) console.error('SMTP COMMAND:', err.command);
   console.error('========================================');
 
   if (err.code === '23505') {

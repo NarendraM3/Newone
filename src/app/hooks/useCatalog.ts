@@ -36,8 +36,9 @@ export function useCatalog() {
           icon: resolveImageUrl(category.icon || ''),
         })));
       })
-      .catch(() => {
+      .catch((err) => {
         if (!cancelled) {
+          console.error('useCatalog: Failed to fetch products/categories', err);
           setProducts([]);
           setCategories([]);
         }

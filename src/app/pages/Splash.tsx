@@ -8,21 +8,17 @@ import { useMobileFeatures } from '../hooks/useMobileFeatures';
 export function Splash() {
   useMobileFeatures();
   const navigate = useNavigate();
-  const { user, isLoading } = useAuth();
+  const { isLoading } = useAuth();
 
   useEffect(() => {
     if (isLoading) return;
 
     const timer = setTimeout(() => {
-      if (user) {
-        navigate('/home', { replace: true });
-      } else {
-        navigate('/onboarding', { replace: true });
-      }
+      navigate('/home', { replace: true });
     }, 2000);
 
     return () => clearTimeout(timer);
-  }, [navigate, user, isLoading]);
+  }, [navigate, isLoading]);
 
   return (
     <div className="flex flex-col items-center justify-center h-full min-h-screen bg-[#8B4513] relative overflow-hidden">

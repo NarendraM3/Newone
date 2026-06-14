@@ -18,11 +18,16 @@ function getRazorpay() {
 
 export async function createOrder(req, res, next) {
   try {
-    const { shippingAddress, paymentMethod, notes, deliveryInstructions, promoCode, discountAmount } = req.body;
+    const { shippingAddress, paymentMethod, notes, deliveryInstructions, promoCode, discountAmount, items: bodyItems } = req.body;
 
     console.log("COD Order Request Body:", req.body);
 
-    const cart = await Cart.findByUser(req.user.id);
+    let cart;
+    if (bodyItems && bodyItems.length > 0) {
+      cart = { items: bodyItems };
+    } else {
+      cart = await Cart.findByUser(req.user.id);
+    }
     if (!cart || cart.items.length === 0) {
       return res.status(400).json({ message: 'Cart is empty' });
     }
@@ -40,6 +45,8 @@ export async function createOrder(req, res, next) {
       price: item.product.price,
       quantity: item.quantity,
       image: item.product.images?.[0] || '',
+      selectedWeight: item.selectedWeight || '',
+      weightLabel: item.selectedWeight || item.product.weight || '',
     }));
 
     const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
