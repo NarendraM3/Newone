@@ -11,6 +11,14 @@ function rowToCartItem(row) {
   };
 }
 
+function getWeightPrice(product, selectedWeight) {
+  if (selectedWeight && product.weights && Array.isArray(product.weights) && product.weights.length > 0) {
+    const match = product.weights.find(w => String(w.weight) === String(selectedWeight));
+    if (match && match.price != null) return parseFloat(match.price);
+  }
+  return product.price;
+}
+
 export async function findByUser(userId) {
   const { rows } = await pool.query(
     'SELECT * FROM cart_items WHERE user_id = $1 ORDER BY created_at ASC',
@@ -24,12 +32,14 @@ export async function findByUser(userId) {
       await pool.query('DELETE FROM cart_items WHERE id = $1', [row.id]);
       continue;
     }
+    const productData = product || { _id: row.product_id, price: 0, weights: [] };
     items.push({
       _id: row.id,
       id: row.id,
-      product: product || { _id: row.product_id },
+      product: productData,
       quantity: row.quantity,
       selectedWeight: row.selected_weight || '',
+      weightPrice: getWeightPrice(productData, row.selected_weight || ''),
     });
   }
 

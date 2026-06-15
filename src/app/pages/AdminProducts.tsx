@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Edit3, FileSpreadsheet, Grid3X3, ImagePlus, List, Plus, Search, Table2, Trash2, X, Upload } from 'lucide-react';
+import { Database, Edit3, FileSpreadsheet, ImagePlus, Plus, Search, Table2, Trash2, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminService } from '../services/adminService';
 import { cn } from '../lib/utils';
@@ -37,13 +37,13 @@ export function AdminProducts() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const [showOptionPicker, setShowOptionPicker] = useState(false);
+  const [showBulkEntry, setShowBulkEntry] = useState(false);
+  const [showExcelUpload, setShowExcelUpload] = useState(false);
   const [editing, setEditing] = useState<any>(null);
   const [form, setForm] = useState(emptyForm);
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
-  const [showAddOptions, setShowAddOptions] = useState(false);
-  const [addMode, setAddMode] = useState<'single' | 'bulk' | 'excel' | null>(null);
-
   const notifyCatalogRefresh = () => {
     window.dispatchEvent(new Event('catalog:refresh'));
   };
@@ -79,19 +79,6 @@ export function AdminProducts() {
       return { ...prev, weights };
     });
   };
-
-  // Close add options dropdown when clicking outside
-  useEffect(() => {
-    if (!showAddOptions) return;
-    const handler = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      if (!target.closest('.add-product-dropdown') && !target.closest('.add-product-btn')) {
-        setShowAddOptions(false);
-      }
-    };
-    document.addEventListener('click', handler);
-    return () => document.removeEventListener('click', handler);
-  }, [showAddOptions]);
 
   useEffect(() => {
     adminService.getCategories()
@@ -242,26 +229,10 @@ export function AdminProducts() {
           <p className="text-xs text-white/70">Changes update the same products shown on the user website</p>
         </div>
         <div className="relative">
-          <button onClick={() => setShowAddOptions(!showAddOptions)} className="min-h-9 px-3 rounded-full bg-[#D4A017] text-[#24160c] text-sm font-black flex items-center justify-center gap-1.5 shadow-lg shadow-black/20">
+          <button onClick={() => setShowOptionPicker(true)} className="min-h-9 px-3 rounded-full bg-[#D4A017] text-[#24160c] text-sm font-black flex items-center justify-center gap-1.5 shadow-lg shadow-black/20">
             <Plus size={16} />
             Add Product
           </button>
-          {showAddOptions && (
-            <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl shadow-xl border border-[#8B4513]/10 z-50 overflow-hidden">
-              <button onClick={() => { setShowAddOptions(false); setAddMode('single'); openCreate(); }} className="w-full flex items-center gap-3 px-4 py-3 hover:bg-[#f8f0df] text-left text-sm font-semibold text-[#24160c] border-b border-[#8B4513]/5">
-                <List size={18} className="text-[#D4A017]" />
-                <div><p className="font-bold">Single Product Entry</p><p className="text-[10px] text-[#6f5a48] font-normal">Add one product at a time</p></div>
-              </button>
-              <button onClick={() => { setShowAddOptions(false); setAddMode('bulk'); }} className="w-full flex items-center gap-3 px-4 py-3 hover:bg-[#f8f0df] text-left text-sm font-semibold text-[#24160c] border-b border-[#8B4513]/5">
-                <Table2 size={18} className="text-[#D4A017]" />
-                <div><p className="font-bold">Bulk Product Entry</p><p className="text-[10px] text-[#6f5a48] font-normal">Add multiple products at once</p></div>
-              </button>
-              <button onClick={() => { setShowAddOptions(false); setAddMode('excel'); }} className="w-full flex items-center gap-3 px-4 py-3 hover:bg-[#f8f0df] text-left text-sm font-semibold text-[#24160c]">
-                <Upload size={18} className="text-[#D4A017]" />
-                <div><p className="font-bold">Excel Upload</p><p className="text-[10px] text-[#6f5a48] font-normal">Import from .xlsx, .xls, or .csv</p></div>
-              </button>
-            </div>
-          )}
         </div>
       </div>
 
@@ -321,6 +292,56 @@ export function AdminProducts() {
           </div>
         )}
       </div>
+
+      {showOptionPicker && (
+        <div className="fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center">
+          <div className="w-full sm:max-w-lg max-h-[92vh] bg-white rounded-t-2xl sm:rounded-2xl p-5">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-black text-[#24160c]">Add Product</h2>
+              <button onClick={() => setShowOptionPicker(false)} className="w-10 h-10 rounded-full bg-[#f8f0df] flex items-center justify-center"><X size={18} /></button>
+            </div>
+            <p className="text-xs text-[#7b6a58] mb-4">Choose how you want to add products</p>
+            <div className="grid gap-3">
+              <button onClick={() => { setShowOptionPicker(false); openCreate(); }} className="flex items-start gap-4 p-4 rounded-xl bg-[#FFFDF7] border border-[#8B4513]/10 hover:border-[#D4A017] hover:shadow-md transition-all text-left">
+                <div className="w-10 h-10 rounded-xl bg-[#D4A017]/10 flex items-center justify-center shrink-0"><Database size={20} className="text-[#D4A017]" /></div>
+                <div>
+                  <p className="font-black text-sm text-[#24160c]">Single Product Entry</p>
+                  <p className="text-xs text-[#7b6a58] mt-0.5">Add one product with full details, weights, and images</p>
+                </div>
+              </button>
+              <button onClick={() => { setShowOptionPicker(false); setShowBulkEntry(true); }} className="flex items-start gap-4 p-4 rounded-xl bg-[#FFFDF7] border border-[#8B4513]/10 hover:border-[#D4A017] hover:shadow-md transition-all text-left">
+                <div className="w-10 h-10 rounded-xl bg-[#D4A017]/10 flex items-center justify-center shrink-0"><Table2 size={20} className="text-[#D4A017]" /></div>
+                <div>
+                  <p className="font-black text-sm text-[#24160c]">Bulk Product Entry</p>
+                  <p className="text-xs text-[#7b6a58] mt-0.5">Add multiple products at once in a table grid</p>
+                </div>
+              </button>
+              <button onClick={() => { setShowOptionPicker(false); setShowExcelUpload(true); }} className="flex items-start gap-4 p-4 rounded-xl bg-[#FFFDF7] border border-[#8B4513]/10 hover:border-[#D4A017] hover:shadow-md transition-all text-left">
+                <div className="w-10 h-10 rounded-xl bg-[#D4A017]/10 flex items-center justify-center shrink-0"><Upload size={20} className="text-[#D4A017]" /></div>
+                <div>
+                  <p className="font-black text-sm text-[#24160c]">Excel Upload</p>
+                  <p className="text-xs text-[#7b6a58] mt-0.5">Upload .xlsx/.xls/.csv file to import products in bulk</p>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showBulkEntry && (
+        <BulkProductEntry
+          categories={categories}
+          onClose={() => { setShowBulkEntry(false); fetchProducts(); notifyCatalogRefresh(); }}
+          onSave={() => { setShowBulkEntry(false); fetchProducts(); notifyCatalogRefresh(); }}
+        />
+      )}
+
+      {showExcelUpload && (
+        <ExcelUpload
+          onClose={() => { setShowExcelUpload(false); }}
+          onSave={() => { setShowExcelUpload(false); fetchProducts(); notifyCatalogRefresh(); }}
+        />
+      )}
 
       {showForm && (
         <div className="fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center">
@@ -419,20 +440,6 @@ export function AdminProducts() {
         </div>
       )}
 
-      {addMode === 'bulk' && (
-        <BulkProductEntry
-          categories={categories}
-          onClose={() => setAddMode(null)}
-          onSave={() => { setAddMode(null); fetchProducts(); notifyCatalogRefresh(); }}
-        />
-      )}
-
-      {addMode === 'excel' && (
-        <ExcelUpload
-          onClose={() => setAddMode(null)}
-          onSave={() => { setAddMode(null); fetchProducts(); notifyCatalogRefresh(); }}
-        />
-      )}
     </div>
   );
 }

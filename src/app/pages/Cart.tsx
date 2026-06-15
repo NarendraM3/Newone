@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   ArrowLeft, ArrowRight, Minus, Plus, ShoppingCart, Trash2, Truck,
@@ -8,7 +8,8 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { getProductImage } from '../lib/utils';
 import { useCart } from '../contexts/CartContext';
-import { cn } from '../lib/utils';
+import { useAuth } from '../contexts/AuthContext';
+import { cn, getWeightSpecificPrice } from '../lib/utils';
 
 const formatINR = (value: number) => `₹${Math.round(value).toLocaleString('en-IN')}`;
 
@@ -30,7 +31,15 @@ function CartItemImage({ product }: { product: any }) {
 
 export function Cart() {
   const navigate = useNavigate();
-  const { items, itemCount, loading, updateQuantity, removeItem, subtotal } = useCart();
+  const { user } = useAuth();
+  const { items, itemCount, loading, updateQuantity, removeItem, subtotal, refreshCart } = useCart();
+
+  // Refresh cart from backend on mount when logged in
+  useEffect(() => {
+    if (user) {
+      refreshCart();
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [appliedCoupon, setAppliedCoupon] = useState('');
   const [giftPackage, setGiftPackage] = useState(false);
   const [gstInvoice, setGstInvoice] = useState(false);
@@ -100,9 +109,11 @@ export function Cart() {
 
               <AnimatePresence>
                 {items.map((item) => {
-                  const hasDiscount = item.product?.originalPrice > item.product?.price;
+                  const itemPrice = getWeightSpecificPrice(item.product, item.selectedWeight);
+                  const itemOriginalPrice = item.product?.originalPrice || itemPrice;
+                  const hasDiscount = itemOriginalPrice > itemPrice;
                   const discountPct = hasDiscount
-                    ? Math.round(((item.product.originalPrice - item.product.price) / item.product.originalPrice) * 100)
+                    ? Math.round(((itemOriginalPrice - itemPrice) / itemOriginalPrice) * 100)
                     : 0;
                   return (
                     <motion.div
@@ -139,9 +150,9 @@ export function Cart() {
                         <div className="flex flex-row items-center justify-between gap-2 mt-auto pt-2 sm:pt-3">
                           <div>
                             <div className="flex items-center gap-1 sm:gap-2">
-                              <p className="font-black text-[#8B4513] text-sm sm:text-lg">{formatINR(item.product.price || 0)}</p>
+                              <p className="font-black text-[#8B4513] text-sm sm:text-lg">{formatINR(itemPrice)}</p>
                               {hasDiscount && (
-                                <p className="text-[9px] sm:text-xs text-[#9a8c7f] line-through">{formatINR(item.product.originalPrice)}</p>
+                                <p className="text-[9px] sm:text-xs text-[#9a8c7f] line-through">{formatINR(itemOriginalPrice)}</p>
                               )}
                             </div>
                           </div>

@@ -77,3 +77,11 @@ export function getProductImage(product: any): string | null {
 export function formatINR(value: number) {
   return `₹${Math.round(value).toLocaleString('en-IN')}`;
 }
+
+export function getWeightSpecificPrice(product: any, selectedWeight?: string): number {
+  if (selectedWeight && product?.weights && Array.isArray(product.weights) && product.weights.length > 0) {
+    const match = product.weights.find((w: any) => String(w.weight) === String(selectedWeight));
+    if (match && match.price) return Number(match.price);
+  }
+  return Number(product?.price || 0);
+}

@@ -7,9 +7,10 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'motion/react';
-import { getProductImage } from '../lib/utils';
+import { getProductImage, getWeightSpecificPrice, normalizeProduct } from '../lib/utils';
 import { useCart } from '../contexts/CartContext';
 import { useAuth } from '../contexts/AuthContext';
+import { cartService } from '../services/cartService';
 import { orderService } from '../services/orderService';
 import { shippingService } from '../services/shippingService';
 import { AddressModal } from '../components/AddressModal';
@@ -54,7 +55,10 @@ const upiApps = [
 export function Checkout() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { items, subtotal, clearCart } = useCart();
+  const { clearCart, refreshCart } = useCart();
+  const [backendCartItems, setBackendCartItems] = useState<any[]>([]);
+  const [cartLoading, setCartLoading] = useState(true);
+  const [cartError, setCartError] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState('upi');
   const [placing, setPlacing] = useState(false);
   const [addressModalOpen, setAddressModalOpen] = useState(false);
@@ -74,21 +78,60 @@ export function Checkout() {
   const [razorpayKey, setRazorpayKey] = useState('');
   const [configLoading, setConfigLoading] = useState(true);
 
+  // Fetch cart from backend on mount - single source of truth
   useEffect(() => {
     if (!user) {
       toast.error('Please login to checkout');
       navigate('/login');
       return;
     }
-    if (items.length === 0) {
-      toast.error('Your cart is empty');
-      navigate('/cart');
-      return;
-    }
-    if (!selectedAddress) {
+
+    const fetchCart = async () => {
+      try {
+        console.log('[CHECKOUT] Fetching cart from backend');
+        const res = await cartService.getCart();
+        const items = res.data.items || [];
+        console.log(`[CHECKOUT] Cart fetched: ${items.length} items`);
+        if (items.length === 0) {
+          console.error('[CHECKOUT] Cart is empty on backend');
+          toast.error('Your cart is empty. Please add items before checkout.');
+          navigate('/cart');
+          return;
+        }
+        // Filter out items with missing product data
+        const validItems = items.filter((i: any) => i.product && i.product._id);
+        if (validItems.length === 0) {
+          console.error('[CHECKOUT] No valid items in cart');
+          toast.error('Your cart contains invalid items. Please refresh and try again.');
+          navigate('/cart');
+          return;
+        }
+        setBackendCartItems(validItems);
+        setCartError(null);
+      } catch (err: any) {
+        const msg = err.response?.data?.message || 'Failed to load cart';
+        console.error('[CHECKOUT] Cart fetch error:', msg);
+        setCartError(msg);
+        toast.error(msg);
+      } finally {
+        setCartLoading(false);
+      }
+    };
+
+    fetchCart();
+  }, [user, navigate]);
+
+  useEffect(() => {
+    if (!selectedAddress && !cartLoading && backendCartItems.length > 0) {
       setAddressModalOpen(true);
     }
-  }, [user, items, navigate]);
+  }, [selectedAddress, cartLoading, backendCartItems]);
+
+  // Compute subtotal from backend cart items
+  const subtotal = useMemo(
+    () => backendCartItems.reduce((sum: number, item: any) => sum + getWeightSpecificPrice(item.product, item.selectedWeight) * item.quantity, 0),
+    [backendCartItems]
+  );
 
   useEffect(() => {
     orderService.getPaymentConfig()
@@ -97,7 +140,7 @@ export function Checkout() {
       .finally(() => setConfigLoading(false));
   }, []);
 
-  const shipping = items.length > 0 ? (subtotal >= 500 ? 0 : 40) : 0;
+  const shipping = backendCartItems.length > 0 ? (subtotal >= 500 ? 0 : 40) : 0;
   const discountAmount = appliedPromo?.discount || 0;
   const taxableAmount = Math.max(0, subtotal - discountAmount);
   const tax = Math.round(taxableAmount * 0.08);
@@ -187,8 +230,9 @@ export function Checkout() {
       toast.error('Please select a shipping address');
       return;
     }
-    if (items.length === 0) {
-      toast.error('Your cart is empty');
+    if (backendCartItems.length === 0) {
+      console.error('[CHECKOUT] Cart is empty at order placement');
+      toast.error('Your cart is empty. Please add items before placing order.');
       return;
     }
     if (!pincodeServiceable && pincodeChecked) {
@@ -197,20 +241,9 @@ export function Checkout() {
     }
 
     setPlacing(true);
+    console.log(`[CHECKOUT] Placing order: paymentMethod=${paymentMethod}, items=${backendCartItems.length}, total=${total}`);
 
-    const cartItems = items.map(item => ({
-      product: {
-        _id: item.product._id,
-        id: item.product.id,
-        name: item.product.name,
-        price: item.product.price,
-        images: item.product.images || [],
-        weight: item.product.weight || '',
-      },
-      quantity: item.quantity,
-      selectedWeight: item.selectedWeight || '',
-    }));
-
+    // Backend will fetch cart from database - do NOT send items in payload
     const orderPayload = {
       shippingAddress: {
         fullName: selectedAddress.fullName,
@@ -225,7 +258,6 @@ export function Checkout() {
       deliveryInstructions: '',
       promoCode: appliedPromo?.code || undefined,
       discountAmount: discountAmount || 0,
-      items: cartItems,
     };
 
     if (codPayment) {
@@ -265,7 +297,6 @@ export function Checkout() {
         cartTotal: total,
         promoCode: appliedPromo?.code || undefined,
         discountAmount: discountAmount || 0,
-        items: cartItems,
       });
       const order = orderRes.data;
       const key = order.key || order.razorpayKeyId || razorpayKey;
@@ -302,7 +333,6 @@ export function Checkout() {
               deliveryInstructions: '',
               promoCode: appliedPromo?.code,
               discountAmount: discountAmount || 0,
-              items: cartItems,
             });
             toast.success('Payment received');
             toast.success('Order placed');
@@ -354,10 +384,30 @@ export function Checkout() {
     }
   };
 
-  if (configLoading) {
+  if (configLoading || cartLoading) {
     return (
-      <div className="bg-[#FFFDF7] min-h-full flex items-center justify-center">
+      <div className="bg-[#FFFDF7] min-h-full flex items-center justify-center py-20">
         <div className="w-9 h-9 border-4 border-[#8B4513] border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (cartError) {
+    return (
+      <div className="bg-[#FFFDF7] min-h-full flex items-center justify-center px-4 py-20">
+        <div className="max-w-md w-full bg-white rounded-2xl border border-[#8B4513]/10 p-6 text-center shadow-sm">
+          <div className="w-14 h-14 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-4">
+            <X size={24} className="text-red-500" />
+          </div>
+          <h2 className="text-lg font-black text-[#24160c]">Failed to load cart</h2>
+          <p className="text-sm text-[#6f5a48] mt-2">{cartError}</p>
+          <button
+            onClick={() => { setCartLoading(true); setCartError(null); navigate('/cart'); }}
+            className="mt-4 bg-[#8B4513] text-white rounded-full px-6 py-3 font-black hover:bg-[#6f3610] transition-colors"
+          >
+            Go to Cart
+          </button>
+        </div>
       </div>
     );
   }
@@ -645,7 +695,7 @@ export function Checkout() {
               <h2 className="text-sm sm:text-lg font-black text-[#24160c] mb-3 sm:mb-4">Order Summary</h2>
 
               <div className="space-y-2.5 sm:space-y-3 max-h-40 sm:max-h-48 overflow-y-auto pr-1 -mr-1">
-                {items.map((item) => (
+                {backendCartItems.map((item) => (
                   <div key={item._id} className="flex gap-2 sm:gap-3">
                     <img
                       src={getProductImage(item.product) || ''}
@@ -658,7 +708,7 @@ export function Checkout() {
                       <p className="text-[9px] sm:text-xs text-[#6f5a48]">Qty {item.quantity} {(item as any).selectedWeight ? `· ${(item as any).selectedWeight}` : ''}</p>
                     </div>
                     <p className="text-[11px] sm:text-sm font-black text-[#24160c] shrink-0">
-                      {formatINR((item.product.price || 0) * item.quantity)}
+                      {formatINR(getWeightSpecificPrice(item.product, (item as any).selectedWeight) * item.quantity)}
                     </p>
                   </div>
                 ))}

@@ -278,7 +278,7 @@ export async function bulkCreateProducts(req, res, next) {
       const data = products[i];
       try {
         const normalized = await normalizeProductInput(data, []);
-        const validationMessage = validateProductInput(normalized);
+        const validationMessage = validateProductInput(normalized, true);
         if (validationMessage) {
           errors.push({ row: i + 1, error: validationMessage, data });
           continue;
@@ -384,7 +384,7 @@ export async function excelUploadProducts(req, res, next) {
       const data = mapped[i];
       try {
         const normalized = await normalizeProductInput(data, []);
-        const validationMessage = validateProductInput(normalized);
+        const validationMessage = validateProductInput(normalized, true);
         if (validationMessage) {
           errors.push({ row: i + 1, error: validationMessage, name: data.name });
           continue;

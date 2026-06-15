@@ -5,6 +5,7 @@ import * as Product from '../models/Product.js';
 import * as DeliveryPincode from '../models/DeliveryPincode.js';
 import { createShipment } from '../services/shippingPartner.js';
 import crypto from 'crypto';
+import pool from '../config/db.js';
 
 function getRazorpay() {
   if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
@@ -18,36 +19,70 @@ function getRazorpay() {
 
 export async function createOrder(req, res, next) {
   try {
-    const { shippingAddress, paymentMethod, notes, deliveryInstructions, promoCode, discountAmount, items: bodyItems } = req.body;
+    const { shippingAddress, paymentMethod, notes, deliveryInstructions, promoCode, discountAmount } = req.body;
 
-    console.log("COD Order Request Body:", req.body);
+    console.log(`[ORDER] createOrder started for user ${req.user.id}, paymentMethod=${paymentMethod}`);
 
-    let cart;
-    if (bodyItems && bodyItems.length > 0) {
-      cart = { items: bodyItems };
-    } else {
-      cart = await Cart.findByUser(req.user.id);
-    }
-    if (!cart || cart.items.length === 0) {
-      return res.status(400).json({ message: 'Cart is empty' });
+    // Validate user
+    if (!req.user || !req.user.id) {
+      console.error('[ORDER] User not found in request');
+      return res.status(401).json({ message: 'User not authenticated' });
     }
 
-    if (shippingAddress?.pincode) {
-      const pincodeRecord = await DeliveryPincode.checkPincode(shippingAddress.pincode);
-      if (!pincodeRecord) {
-        return res.status(400).json({ message: 'Delivery not available to this pincode' });
+    // Always fetch cart from database
+    const cart = await Cart.findByUser(req.user.id);
+    if (!cart || !cart.items || cart.items.length === 0) {
+      console.error(`[ORDER] Cart is empty for user ${req.user.id}. Cart response:`, JSON.stringify(cart));
+      return res.status(400).json({ message: 'Cart is empty. Please add items to your cart before placing an order.' });
+    }
+
+    console.log(`[ORDER] Cart found: ${cart.items.length} items for user ${req.user.id}`);
+
+    // Validate each cart item
+    for (const item of cart.items) {
+      if (!item.product || !item.product._id) {
+        console.error(`[ORDER] Cart item missing product:`, JSON.stringify(item));
+        return res.status(400).json({ message: `Cart item missing product information. Please remove and re-add the item.` });
+      }
+      if (!item.product.isActive) {
+        console.error(`[ORDER] Product ${item.product._id} is inactive`);
+        return res.status(400).json({ message: `Product "${item.product.name}" is no longer available.` });
+      }
+      if (item.product.stock < item.quantity) {
+        console.error(`[ORDER] Insufficient stock for product ${item.product._id}: requested ${item.quantity}, available ${item.product.stock}`);
+        return res.status(400).json({ message: `Insufficient stock for "${item.product.name}". Only ${item.product.stock} available.` });
       }
     }
 
-    const items = cart.items.map(item => ({
-      product: item.product.id || item.product._id,
-      name: item.product.name,
-      price: item.product.price,
-      quantity: item.quantity,
-      image: item.product.images?.[0] || '',
-      selectedWeight: item.selectedWeight || '',
-      weightLabel: item.selectedWeight || item.product.weight || '',
-    }));
+    console.log(`[ORDER] All cart items validated successfully`);
+
+    // Validate pincode
+    if (shippingAddress?.pincode) {
+      const pincodeRecord = await DeliveryPincode.checkPincode(shippingAddress.pincode);
+      if (!pincodeRecord) {
+        console.error(`[ORDER] Delivery not available for pincode: ${shippingAddress.pincode}`);
+        return res.status(400).json({ message: 'Delivery not available to this pincode' });
+      }
+      console.log(`[ORDER] Pincode ${shippingAddress.pincode} is serviceable`);
+    }
+
+    // Map cart items to order items
+    const items = cart.items.map(item => {
+      let price = item.product.price;
+      if (item.selectedWeight && item.product.weights && Array.isArray(item.product.weights) && item.product.weights.length > 0) {
+        const match = item.product.weights.find(w => String(w.weight) === String(item.selectedWeight));
+        if (match && match.price != null) price = parseFloat(match.price);
+      }
+      return {
+        product: item.product.id || item.product._id,
+        name: item.product.name,
+        price,
+        quantity: item.quantity,
+        image: item.product.images?.[0] || '',
+        selectedWeight: item.selectedWeight || '',
+        weightLabel: item.selectedWeight || item.product.weight || '',
+      };
+    });
 
     const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
     const tax = Math.round(subtotal * 0.08 * 100) / 100;
@@ -55,13 +90,28 @@ export async function createOrder(req, res, next) {
     const total = Math.round((subtotal + tax + shippingCost) * 100) / 100;
 
     const isCod = paymentMethod === 'cod';
-    console.log(`Order request: user=${req.user.id}, items=${items.length}, subtotal=${subtotal}, tax=${tax}, shipping=${shippingCost}, total=${total}, paymentMethod=${paymentMethod}, isCod=${isCod}`);
+    console.log(`[ORDER] Order calculation: items=${items.length}, subtotal=${subtotal}, tax=${tax}, shipping=${shippingCost}, total=${total}, paymentMethod=${paymentMethod}, isCod=${isCod}`);
+
+    // Validate total matches cart total
+    const cartTotal = cart.items.reduce((sum, item) => {
+      let p = item.product.price || 0;
+      if (item.selectedWeight && item.product.weights && Array.isArray(item.product.weights) && item.product.weights.length > 0) {
+        const match = item.product.weights.find(w => String(w.weight) === String(item.selectedWeight));
+        if (match && match.price != null) p = parseFloat(match.price);
+      }
+      return sum + p * item.quantity;
+    }, 0);
+    if (Math.abs(cartTotal - subtotal) > 1) {
+      console.error(`[ORDER] Total mismatch: cartTotal=${cartTotal}, computedSubtotal=${subtotal}`);
+      return res.status(400).json({ message: 'Order total mismatch. Please refresh your cart and try again.' });
+    }
+    console.log(`[ORDER] Cart total validated: ${cartTotal}`);
 
     let razorpayOrder = null;
     if (!isCod) {
       const rzp = getRazorpay();
       if (!rzp) {
-        console.error('Razorpay not configured - missing RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET');
+        console.error('[ORDER] Razorpay not configured - missing RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET');
         return res.status(400).json({ message: 'Payment gateway not configured. Please use Cash on Delivery or contact support.' });
       }
       try {
@@ -70,14 +120,14 @@ export async function createOrder(req, res, next) {
           currency: 'INR',
           receipt: `receipt_${Date.now()}`,
         });
-        console.log(`Razorpay order created: ${razorpayOrder.id}`);
+        console.log(`[ORDER] Razorpay order created: ${razorpayOrder.id} for amount ${total}`);
       } catch (rzpErr) {
-        console.error('Razorpay API error:', rzpErr.message);
-        if (rzpErr.error) console.error('Razorpay error details:', JSON.stringify(rzpErr.error));
+        console.error('[ORDER] Razorpay API error:', rzpErr.message);
+        if (rzpErr.error) console.error('[ORDER] Razorpay error details:', JSON.stringify(rzpErr.error));
         return res.status(502).json({ message: `Payment gateway error: ${rzpErr.message}. Check your RAZORPAY_KEY_SECRET in .env` });
       }
     } else {
-      console.log("Processing COD order - skipping Razorpay order creation");
+      console.log('[ORDER] Processing COD order - skipping Razorpay order creation');
     }
 
     const order = await Order.create({
@@ -106,14 +156,32 @@ export async function createOrder(req, res, next) {
       notes,
     });
 
-    console.log(`Order created: id=${order.id}, status=${order.status}, paymentMethod=${order.paymentMethod}, paymentStatus=${order.paymentDetails?.status}`);
+    console.log(`[ORDER] Order created: id=${order.id}, status=${order.status}, paymentMethod=${order.paymentMethod}, paymentStatus=${order.paymentDetails?.status}`);
 
+    // Clear cart after successful order creation
     await Cart.clearByUser(req.user.id);
+    console.log(`[ORDER] Cart cleared for user ${req.user.id}`);
 
+    // Update stock
     for (const item of cart.items) {
       await Product.updateStock(item.product.id || item.product._id, -item.quantity);
+      console.log(`[ORDER] Stock updated for product ${item.product.id}: -${item.quantity}`);
+    }
+    // Update weight-specific stock if product has weights and selectedWeight
+    for (const item of cart.items) {
+      if (item.selectedWeight && item.product.weights) {
+        try {
+          await pool.query(
+            'UPDATE product_weights SET stock = stock - $1 WHERE product_id = $2 AND weight = $3 AND stock >= $1',
+            [item.quantity, item.product.id || item.product._id, item.selectedWeight]
+          );
+        } catch (e) {
+          console.error(`[ORDER] Failed to update weight stock for product ${item.product.id}, weight ${item.selectedWeight}:`, e.message);
+        }
+      }
     }
 
+    // Create shipment
     if (order.status !== 'cancelled') {
       try {
         const shipment = await createShipment(order, shippingAddress);
@@ -123,13 +191,14 @@ export async function createOrder(req, res, next) {
             trackingId: shipment.trackingId,
             estimatedDelivery: shipment.estimatedDelivery,
           });
+          console.log(`[ORDER] Shipment created: courier=${shipment.courierName}, trackingId=${shipment.trackingId}`);
         }
       } catch (err) {
-        console.error('Shipping partner error:', err.message);
+        console.error('[ORDER] Shipping partner error:', err.message);
       }
     }
 
-    console.log(`COD Order Response: status=201, orderId=${order.id}, paymentMethod=${order.paymentMethod}`);
+    console.log(`[ORDER] Order completed successfully: id=${order.id}, paymentMethod=${order.paymentMethod}`);
 
     const response = {
       order,
@@ -137,7 +206,7 @@ export async function createOrder(req, res, next) {
     };
     res.status(201).json(response);
   } catch (error) {
-    console.error("COD Order Creation Error:", error.message, error.stack);
+    console.error('[ORDER] Order creation error:', error.message, error.stack);
     next(error);
   }
 }
@@ -158,14 +227,14 @@ export async function verifyPayment(req, res, next) {
       .digest('hex');
 
     if (expectedSignature !== razorpaySignature) {
-      console.error('Payment signature verification failed', { orderId, expected: expectedSignature, received: razorpaySignature });
+      console.error('[ORDER] Payment signature verification failed', { orderId, expected: expectedSignature, received: razorpaySignature });
       await Order.updateById(orderId, {
         paymentDetails: { status: 'failed' },
       });
       return res.status(400).json({ message: 'Payment verification failed' });
     }
 
-    console.log(`Payment verified successfully: ${razorpayPaymentId} for order ${orderId}`);
+    console.log(`[ORDER] Payment verified successfully: ${razorpayPaymentId} for order ${orderId}`);
 
     await Order.updateById(orderId, {
       paymentDetails: {
