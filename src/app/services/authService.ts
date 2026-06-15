@@ -1,11 +1,14 @@
 import api from './api';
 
 export const authService = {
-  register: (data: { name: string; email: string; password: string; phone?: string }) =>
+  register: (data: { name: string; email: string; password: string; phone?: string; firebaseIdToken?: string }) =>
     api.post('/auth/register', data),
 
   login: (data: { email: string; password: string }) =>
     api.post('/auth/login', data),
+
+  firebaseLogin: (data: { idToken: string; name?: string | null; email?: string | null; avatar?: string | null }) =>
+    api.post('/auth/firebase-login', data),
 
   getProfile: () =>
     api.get('/profile'),
@@ -19,18 +22,6 @@ export const authService = {
     newPassword?: string;
   }) =>
     api.put('/profile', data),
-
-  sendOtp: (data: { phone: string }) =>
-    api.post('/auth/send-otp', data),
-
-  sendEmailOtp: (data: { email: string }) =>
-    api.post('/auth/send-email-otp', data),
-
-  verifyPhoneOtp: (data: { phone: string; otp: string }) =>
-    api.post('/auth/verify-otp', data),
-
-  verifyEmailOtp: (data: { email: string; otp: string }) =>
-    api.post('/auth/verify-email-otp', data),
 
   logout: () =>
     api.post('/auth/logout', { refreshToken: localStorage.getItem('refreshToken') }),

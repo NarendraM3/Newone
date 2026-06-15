@@ -70,6 +70,23 @@ export async function create(data) {
   return rowToUser(rows[0]);
 }
 
+export async function createFederated(data) {
+  const { name, email, phone, avatar = '', role = 'customer' } = data;
+  const randomPassword = cryptoRandomPassword();
+  const hashedPassword = await bcrypt.hash(randomPassword, 12);
+  const { rows } = await pool.query(
+    `INSERT INTO users (name, email, password, phone, avatar, role, is_verified, mobile_verified)
+     VALUES ($1, LOWER($2), $3, $4, $5, $6, true, $7)
+     RETURNING id, name, email, phone, avatar, role, is_verified, mobile_verified, created_at, updated_at`,
+    [name, email, hashedPassword, phone || null, avatar, role, Boolean(phone)]
+  );
+  return rowToUser(rows[0]);
+}
+
+function cryptoRandomPassword() {
+  return `firebase:${Date.now()}:${Math.random().toString(36).slice(2)}`;
+}
+
 export async function createRefreshToken(userId, tokenHash, expiresAt) {
   const { rows } = await pool.query(
     `INSERT INTO refresh_tokens (user_id, token_hash, expires_at)

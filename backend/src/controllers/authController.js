@@ -4,8 +4,8 @@ import crypto from 'crypto';
 import * as User from '../models/User.js';
 import { rowToUser } from '../models/User.js';
 import * as Otp from '../models/Otp.js';
-import { sendSmsOtp } from '../services/smsService.js';
-import { sendEmailOtp } from '../services/emailService.js';
+
+const FIREBASE_API_KEY = process.env.FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY || 'AIzaSyBxQSl5liIwMd452_a38gqDn7CuuGyp2fE';
 
 function generateToken(userId) {
   return jwt.sign({ id: userId }, process.env.JWT_SECRET, {
@@ -43,6 +43,10 @@ function normalizePhone(value) {
   return String(value || '').replace(/\D/g, '').slice(-10);
 }
 
+function normalizeFirebasePhone(value) {
+  return String(value || '').replace(/\D/g, '').slice(-10);
+}
+
 function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
 }
@@ -51,9 +55,36 @@ function sanitizeText(value) {
   return String(value || '').replace(/[<>]/g, '').trim();
 }
 
+async function verifyFirebaseIdToken(idToken) {
+  if (!idToken) {
+    throw Object.assign(new Error('Firebase ID token is required'), { statusCode: 400 });
+  }
+
+  console.log('[AUTH] Verifying Firebase ID token');
+  const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FIREBASE_API_KEY}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idToken }),
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.users?.[0]) {
+    console.error('[AUTH] Firebase token verification failed:', data.error?.message || response.statusText);
+    throw Object.assign(new Error('Firebase authentication failed. Please try again.'), { statusCode: 401 });
+  }
+
+  const firebaseUser = data.users[0];
+  console.log('[AUTH] Firebase token verified:', {
+    localId: firebaseUser.localId,
+    email: firebaseUser.email || null,
+    phoneNumber: firebaseUser.phoneNumber || null,
+  });
+  return firebaseUser;
+}
+
 export async function register(req, res, next) {
   try {
-    const { name, fullName, email, password, phone, mobileNumber, mobile_number } = req.body;
+    const { name, fullName, email, password, phone, mobileNumber, mobile_number, firebaseIdToken } = req.body;
     const displayName = sanitizeText(name || fullName);
     const normalizedEmail = String(email || '').trim().toLowerCase();
     const normalizedPhone = normalizePhone(phone || mobileNumber || mobile_number);
@@ -85,9 +116,17 @@ export async function register(req, res, next) {
       return res.status(409).json({ message: 'Phone number already registered' });
     }
 
-    const emailVerified = await Otp.hasVerifiedEmail(normalizedEmail);
-    if (!emailVerified) {
-      return res.status(400).json({ message: 'Please verify your email before registering' });
+    let firebaseUser;
+    try {
+      firebaseUser = await verifyFirebaseIdToken(firebaseIdToken);
+    } catch (error) {
+      return res.status(error.statusCode || 401).json({ message: error.message });
+    }
+
+    const firebasePhone = normalizeFirebasePhone(firebaseUser.phoneNumber);
+    if (!firebasePhone || firebasePhone !== normalizedPhone) {
+      console.error('[AUTH] Signup blocked - Firebase phone mismatch', { firebasePhone, normalizedPhone });
+      return res.status(400).json({ message: 'Please verify this mobile number before registering' });
     }
 
     const user = await User.create({
@@ -105,127 +144,54 @@ export async function register(req, res, next) {
   }
 }
 
-export async function sendOtp(req, res, next) {
+export async function firebaseLogin(req, res, next) {
   try {
-    const phone = normalizePhone(req.body.phone || req.body.mobileNumber || req.body.mobile_number);
+    const { idToken, name, email, avatar } = req.body;
+    const firebaseUser = await verifyFirebaseIdToken(idToken);
+    const normalizedEmail = String(firebaseUser.email || email || '').trim().toLowerCase();
+    const firebasePhone = normalizeFirebasePhone(firebaseUser.phoneNumber);
+    const displayName = sanitizeText(firebaseUser.displayName || name || normalizedEmail.split('@')[0] || 'Customer');
+    const photoUrl = String(firebaseUser.photoUrl || avatar || '');
 
-    if (!phone || !/^\d{10}$/.test(phone)) {
-      return res.status(400).json({ message: 'Valid 10-digit mobile number is required' });
+    if (!normalizedEmail || !isValidEmail(normalizedEmail)) {
+      return res.status(400).json({ message: 'Google account email is required' });
     }
 
-    const recentCount = await Otp.countRecentRequests(phone, new Date(Date.now() - 15 * 60 * 1000));
-    if (recentCount >= 3) {
-      return res.status(429).json({ message: 'Too many OTP requests. Please try again after 15 minutes.' });
+    console.log('[AUTH] Firebase Google login profile:', { email: normalizedEmail, firebasePhone });
+
+    let user = await User.findByEmail(normalizedEmail);
+    if (user) {
+      const update = {
+        name: displayName || user.name,
+        avatar: photoUrl || user.avatar,
+      };
+      if (firebasePhone && !user.phone) {
+        const phoneOwner = await User.findByPhone(firebasePhone);
+        if (!phoneOwner || phoneOwner.id === user.id) {
+          update.phone = firebasePhone;
+        }
+      }
+      user = await User.updateById(user.id, update);
+      console.log('[AUTH] Updated Firebase user profile:', user.id);
+    } else {
+      if (firebasePhone) {
+        const phoneOwner = await User.findByPhone(firebasePhone);
+        if (phoneOwner) {
+          return res.status(409).json({ message: 'Mobile number is already registered with another account' });
+        }
+      }
+      user = await User.createFederated({
+        name: displayName,
+        email: normalizedEmail,
+        phone: firebasePhone || undefined,
+        avatar: photoUrl,
+        role: 'customer',
+      });
+      console.log('[AUTH] Created Firebase user profile:', user.id);
     }
 
-    const phoneExists = await User.findByPhone(phone);
-    if (phoneExists) {
-      return res.status(409).json({ message: 'Phone number already registered' });
-    }
-
-    const otp = generateOtp();
-    const expiry = new Date(Date.now() + 5 * 60 * 1000);
-
-    await Otp.createMobileOtp(phone, otp, expiry);
-    await sendSmsOtp(phone, otp);
-
-    res.json({
-      message: 'OTP sent successfully',
-      expiresAt: expiry,
-      ...(process.env.NODE_ENV !== 'production' ? { otp } : {}),
-    });
-  } catch (error) {
-    next(error);
-  }
-}
-
-export async function sendEmailVerificationOtp(req, res, next) {
-  try {
-    const email = String(req.body.email || '').trim().toLowerCase();
-
-    if (!email || !isValidEmail(email)) {
-      return res.status(400).json({ message: 'Valid email is required' });
-    }
-
-    const recentCount = await Otp.countRecentEmailRequests(email, new Date(Date.now() - 15 * 60 * 1000));
-    if (recentCount >= 3) {
-      return res.status(429).json({ message: 'Too many OTP requests. Please try again after 15 minutes.' });
-    }
-
-    const emailExists = await User.findByEmail(email);
-    if (emailExists) {
-      return res.status(409).json({ message: 'Email already registered' });
-    }
-
-    const otp = generateOtp();
-    const expiry = new Date(Date.now() + 5 * 60 * 1000);
-
-    await Otp.createEmailOtp(email, otp, expiry);
-    await sendEmailOtp(email, otp);
-
-    res.json({
-      message: 'Email OTP sent successfully',
-      expiresAt: expiry,
-      ...(process.env.NODE_ENV !== 'production' ? { otp } : {}),
-    });
-  } catch (error) {
-    next(error);
-  }
-}
-
-export async function verifyEmailOtp(req, res, next) {
-  try {
-    const email = String(req.body.email || '').trim().toLowerCase();
-    const { otp } = req.body;
-
-    if (!email || !otp) {
-      return res.status(400).json({ message: 'Email and OTP are required' });
-    }
-
-    const otpRecord = await Otp.findLatestPendingEmail(email);
-    if (!otpRecord) {
-      return res.status(400).json({ message: 'Invalid or expired OTP' });
-    }
-    if (otpRecord.attempts >= 5) {
-      return res.status(429).json({ message: 'Too many OTP attempts. Please request a new OTP.' });
-    }
-    if (otpRecord.otp !== String(otp).trim()) {
-      await Otp.incrementAttempts(otpRecord.id);
-      return res.status(400).json({ message: 'Invalid or expired OTP' });
-    }
-
-    await Otp.markVerified(otpRecord.id);
-
-    res.json({ message: 'Email verified successfully', verified: true });
-  } catch (error) {
-    next(error);
-  }
-}
-
-export async function verifyPhoneOtp(req, res, next) {
-  try {
-    const phone = normalizePhone(req.body.phone || req.body.mobileNumber || req.body.mobile_number);
-    const { otp } = req.body;
-
-    if (!phone || !otp) {
-      return res.status(400).json({ message: 'Phone and OTP are required' });
-    }
-
-    const otpRecord = await Otp.findLatestPending(phone);
-    if (!otpRecord) {
-      return res.status(400).json({ message: 'Invalid or expired OTP' });
-    }
-    if (otpRecord.attempts >= 5) {
-      return res.status(429).json({ message: 'Too many OTP attempts. Please request a new OTP.' });
-    }
-    if (otpRecord.otp !== String(otp).trim()) {
-      await Otp.incrementAttempts(otpRecord.id);
-      return res.status(400).json({ message: 'Invalid or expired OTP' });
-    }
-
-    await Otp.markVerified(otpRecord.id);
-
-    res.json({ message: 'OTP verified successfully', verified: true });
+    const { token, refreshToken } = await issueTokens(user.id);
+    res.json({ token, refreshToken, user });
   } catch (error) {
     next(error);
   }
@@ -397,24 +363,7 @@ export async function forgotPassword(req, res, next) {
 
 export async function verifyOtp(req, res, next) {
   try {
-    const phone = normalizePhone(req.body.phone || req.body.mobileNumber || req.body.mobile_number);
     const { email, otp } = req.body;
-
-    if (phone) {
-      const otpRecord = await Otp.findLatestPending(phone);
-      if (!otpRecord) {
-        return res.status(400).json({ message: 'Invalid or expired OTP' });
-      }
-      if (otpRecord.attempts >= 5) {
-        return res.status(429).json({ message: 'Too many OTP attempts. Please request a new OTP.' });
-      }
-      if (otpRecord.otp !== String(otp || '').trim()) {
-        await Otp.incrementAttempts(otpRecord.id);
-        return res.status(400).json({ message: 'Invalid or expired OTP' });
-      }
-      await Otp.markVerified(otpRecord.id);
-      return res.json({ message: 'OTP verified successfully', verified: true });
-    }
 
     if (!email || !otp) {
       return res.status(400).json({ message: 'Email and OTP are required' });

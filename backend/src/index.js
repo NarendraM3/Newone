@@ -87,16 +87,8 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-app.post('/api/test-email', async (req, res) => {
-  try {
-    const { sendEmailOtp } = await import('./services/emailService.js');
-    const testEmail = req.body.email || process.env.EMAIL_USER;
-    const testOtp = '000000';
-    const result = await sendEmailOtp(testEmail, testOtp);
-    res.json({ success: true, provider: result.provider, message: `Test email sent to ${testEmail} via ${result.provider}` });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
+app.post('/api/test-email', (_req, res) => {
+  res.status(410).json({ success: false, message: 'Email OTP has been removed. Use Firebase Phone Auth.' });
 });
 
 /* ===========================
@@ -109,7 +101,7 @@ app.post('/api/test-email', async (req, res) => {
   const isPlaceholder = process.env.EMAIL_PASSWORD === 'replace_with_your_gmail_app_password';
   const smtpReady = hasEmailHost && hasEmailUser && hasEmailPass && !isPlaceholder;
 
-  console.log('--- Email Service Status ---');
+  console.log('--- Email Service Status (password reset only) ---');
   console.log(`  EMAIL_HOST:        ${process.env.EMAIL_HOST || '(not set)'}`);
   console.log(`  EMAIL_PORT:        ${process.env.EMAIL_PORT || '587'}`);
   console.log(`  EMAIL_USER:        ${process.env.EMAIL_USER || '(not set)'}`);
@@ -117,7 +109,7 @@ app.post('/api/test-email', async (req, res) => {
   console.log(`  EMAIL_FROM:        ${process.env.EMAIL_FROM || '(not set)'}`);
   console.log(`  SMTP ready:        ${smtpReady ? 'YES' : 'NO'}`);
   if (!smtpReady) {
-    console.log('  ⚠ Email OTP will fall back to console logging (no real emails sent)');
+    console.log('  Email OTP signup is disabled; mobile verification uses Firebase Phone Auth');
   }
   console.log('---------------------------');
 })();

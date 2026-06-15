@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "644601888732",
+    "project_id": "nut-delight",
+    "storage_bucket": "nut-delight.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:644601888732:android:8bae3840ce7a93d68e9919",
+        "android_client_info": {
+          "package_name": "com.narendra.dryfruitsshop"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBxQSl5liIwMd452_a38gqDn7CuuGyp2fE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

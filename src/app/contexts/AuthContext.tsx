@@ -20,7 +20,8 @@ interface AuthContextType {
   token: string | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<any>;
-  register: (name: string, email: string, password: string, phone?: string) => Promise<void>;
+  register: (name: string, email: string, password: string, phone?: string, firebaseIdToken?: string) => Promise<void>;
+  firebaseLogin: (idToken: string, profile?: { name?: string | null; email?: string | null; avatar?: string | null }) => Promise<any>;
   logout: () => void;
   updateUser: (data: Partial<User>) => void;
 }
@@ -118,8 +119,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return res.data;
   }, [syncWishlistFromServer]);
 
-  const register = useCallback(async (name: string, email: string, password: string, phone?: string) => {
-    const res = await authService.register({ name, email, password, phone });
+  const register = useCallback(async (name: string, email: string, password: string, phone?: string, firebaseIdToken?: string) => {
+    const res = await authService.register({ name, email, password, phone, firebaseIdToken });
     const { token: newToken, refreshToken, user: userData } = res.data;
     localStorage.setItem('token', newToken);
     if (refreshToken) {
@@ -129,6 +130,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(userData);
     setToken(newToken);
     syncWishlistFromServer();
+  }, [syncWishlistFromServer]);
+
+  const firebaseLogin = useCallback(async (
+    idToken: string,
+    profile: { name?: string | null; email?: string | null; avatar?: string | null } = {},
+  ) => {
+    const res = await authService.firebaseLogin({ idToken, ...profile });
+    const { token: newToken, refreshToken, user: userData } = res.data;
+    localStorage.setItem('token', newToken);
+    if (refreshToken) {
+      localStorage.setItem('refreshToken', refreshToken);
+    }
+    localStorage.setItem('user', JSON.stringify(userData));
+    setUser(userData);
+    setToken(newToken);
+    syncWishlistFromServer();
+    return res.data;
   }, [syncWishlistFromServer]);
 
   const logout = useCallback(() => {
@@ -153,7 +171,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, token, isLoading, login, register, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, token, isLoading, login, register, firebaseLogin, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );
