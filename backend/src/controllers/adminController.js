@@ -204,10 +204,10 @@ export async function updateAdminProduct(req, res, next) {
 
 export async function deleteAdminProduct(req, res, next) {
   try {
-    const product = await Product.updateById(req.params.id, { isActive: false });
-    if (!product) return res.status(404).json({ message: 'Product not found' });
-    await pool.query('DELETE FROM cart_items WHERE product_id = $1', [req.params.id]);
-    res.json({ message: 'Product removed from storefront', product });
+    const product = await Product.findById(req.params.id);
+    if (!product) return res.status(404).json({ success: false, message: 'Product not found' });
+    await Product.hardDeleteById(req.params.id);
+    res.json({ success: true, message: 'Product deleted successfully' });
   } catch (error) {
     next(error);
   }
@@ -264,6 +264,19 @@ export async function getPopularSettings(req, res, next) {
   }
 }
 
+export async function bulkDeleteProducts(req, res, next) {
+  try {
+    const { ids } = req.body;
+    if (!ids || !Array.isArray(ids) || ids.length === 0) {
+      return res.status(400).json({ success: false, error: 'ids array is required' });
+    }
+    await Product.deleteMany(ids);
+    res.json({ success: true, message: `${ids.length} product(s) deleted` });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function bulkCreateProducts(req, res, next) {
   try {
     const { products } = req.body;
@@ -309,7 +322,7 @@ export async function excelUploadProducts(req, res, next) {
 
     const workbook = XLSX.readFile(req.file.path);
     const sheetName = workbook.SheetNames[0];
-    const rows = XLSX.utils.sheet_to_json(workbook.SheetNames[sheetName]);
+    const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
 
     if (!rows || rows.length === 0) {
       return res.status(400).json({ success: false, error: 'Excel file is empty' });

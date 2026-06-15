@@ -337,3 +337,36 @@ export async function createBulk(productsData) {
   }
   return created;
 }
+
+export async function hardDeleteById(id) {
+  await pool.query('DELETE FROM product_weights WHERE product_id = $1', [id]);
+  await pool.query('DELETE FROM cart_items WHERE product_id = $1', [id]);
+  await pool.query('UPDATE products SET is_popular = false WHERE id = $1 AND is_popular = true', [id]);
+  const { rows } = await pool.query(
+    'DELETE FROM products WHERE id = $1 RETURNING *',
+    [id]
+  );
+  return rowToProduct(rows[0]);
+}
+
+export async function deleteMany(ids) {
+  if (!ids || !Array.isArray(ids) || ids.length === 0) return [];
+  const placeholders = ids.map((_, i) => `$${i + 1}`).join(', ');
+  await pool.query(
+    `DELETE FROM product_weights WHERE product_id IN (${placeholders})`,
+    ids
+  );
+  await pool.query(
+    `DELETE FROM cart_items WHERE product_id IN (${placeholders})`,
+    ids
+  );
+  await pool.query(
+    `UPDATE products SET is_popular = false WHERE id IN (${placeholders}) AND is_popular = true`,
+    ids
+  );
+  const { rows } = await pool.query(
+    `DELETE FROM products WHERE id IN (${placeholders}) RETURNING *`,
+    ids
+  );
+  return rows.map(rowToProduct);
+}

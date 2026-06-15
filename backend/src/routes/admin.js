@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import {
+  bulkCreateProducts,
+  bulkDeleteProducts,
   createAdminProduct,
   deleteAdminProduct,
   getAdminOrders,
@@ -16,7 +18,6 @@ import {
   getPopularSettings,
   updateAdminOrderStatus,
   updateAdminProduct,
-  bulkCreateProducts,
   excelUploadProducts,
 } from '../controllers/adminController.js';
 import {
@@ -41,6 +42,7 @@ router.get('/stats', protectAdmin, getDashboardStats);
 router.get('/products', protectAdmin, getAdminProducts);
 router.post('/products', protectAdmin, uploadProductImages, createAdminProduct);
 router.post('/products/bulk', protectAdmin, bulkCreateProducts);
+router.post('/products/bulk-delete', protectAdmin, bulkDeleteProducts);
 router.post('/products/excel-upload', protectAdmin, excelUpload, excelUploadProducts);
 router.put('/products/:id', protectAdmin, uploadProductImages, updateAdminProduct);
 router.delete('/products/:id', protectAdmin, deleteAdminProduct);

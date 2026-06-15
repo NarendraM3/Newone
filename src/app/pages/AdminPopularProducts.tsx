@@ -21,7 +21,7 @@ export function AdminPopularProducts() {
     setLoading(true);
     try {
       const [prodRes, settingsRes] = await Promise.all([
-        adminService.getProducts({ limit: 200 }),
+        adminService.getProducts({ limit: 200, status: 'active' }),
         adminService.getPopularSettings().catch(() => ({ data: { enabled: true } })),
       ]);
       const allProducts = (prodRes.data.products || []).map(normalizeProduct);
@@ -40,6 +40,12 @@ export function AdminPopularProducts() {
   };
 
   useEffect(() => { fetchData(); }, []);
+
+  useEffect(() => {
+    const handleRefresh = () => fetchData();
+    window.addEventListener('catalog:refresh', handleRefresh);
+    return () => window.removeEventListener('catalog:refresh', handleRefresh);
+  }, []);
 
   const togglePopular = async (product: any) => {
     try {

@@ -123,6 +123,19 @@ app.post('/api/test-email', async (req, res) => {
 })();
 
 /* ===========================
+   RAZORPAY STATUS
+=========================== */
+(() => {
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  console.log('--- Razorpay Status ---');
+  console.log(`  RAZORPAY_KEY_ID:     ${keyId ? `${keyId.substring(0, 12)}...` : '(not set)'}`);
+  console.log(`  RAZORPAY_KEY_SECRET: ${keySecret ? '(set)' : '(not set)'}`);
+  console.log(`  Razorpay ready:      ${keyId && keySecret ? 'YES' : 'NO'}`);
+  console.log('-----------------------');
+})();
+
+/* ===========================
    ROUTES
 =========================== */
 app.use(

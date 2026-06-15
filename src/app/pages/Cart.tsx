@@ -9,7 +9,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { getProductImage } from '../lib/utils';
 import { useCart } from '../contexts/CartContext';
 import { useAuth } from '../contexts/AuthContext';
-import { cn, getWeightSpecificPrice } from '../lib/utils';
+import { cn, getWeightSpecificPrice, getWeightSpecificOriginalPrice } from '../lib/utils';
 
 const formatINR = (value: number) => `₹${Math.round(value).toLocaleString('en-IN')}`;
 
@@ -48,7 +48,11 @@ export function Cart() {
   const giftFee = giftPackage ? 29 : 0;
   const tax = Math.round((subtotal - discount + giftFee) * 0.05);
   const total = subtotal - discount + shipping + tax + giftFee;
-  const savings = items.reduce((s, i) => s + ((i.product?.originalPrice || i.product?.price || 0) - (i.product?.price || 0)) * i.quantity, 0) + discount;
+  const savings = items.reduce((s, i) => {
+    const ip = getWeightSpecificPrice(i.product, i.selectedWeight);
+    const op = getWeightSpecificOriginalPrice(i.product, i.selectedWeight) || ip;
+    return s + (op > ip ? (op - ip) * i.quantity : 0);
+  }, 0) + discount;
 
   const handlePlaceOrder = useCallback(() => {
     navigate('/checkout');
@@ -110,7 +114,7 @@ export function Cart() {
               <AnimatePresence>
                 {items.map((item) => {
                   const itemPrice = getWeightSpecificPrice(item.product, item.selectedWeight);
-                  const itemOriginalPrice = item.product?.originalPrice || itemPrice;
+                  const itemOriginalPrice = getWeightSpecificOriginalPrice(item.product, item.selectedWeight) || itemPrice;
                   const hasDiscount = itemOriginalPrice > itemPrice;
                   const discountPct = hasDiscount
                     ? Math.round(((itemOriginalPrice - itemPrice) / itemOriginalPrice) * 100)

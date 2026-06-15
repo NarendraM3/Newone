@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ArrowLeft, CheckCircle2, Heart, Minus, Plus, ShieldCheck, ShoppingBag, Star, Truck } from 'lucide-react';
 import { toast } from 'sonner';
-import { cn, normalizeProduct } from '../lib/utils';
+import { cn, normalizeProduct, getWeightSpecificPrice, getWeightSpecificOriginalPrice, getWeightOptions } from '../lib/utils';
 import { ProductCard } from '../components/ProductCard';
 import { useCart } from '../contexts/CartContext';
+import { reviewService } from '../services/reviewService';
 import { recentlyViewedService } from '../services/recentlyViewedService';
 import { useProduct, useCatalog } from '../hooks/useCatalog';
 
@@ -24,11 +25,17 @@ export function ProductDetails() {
   const [selectedWeight, setSelectedWeight] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [isWishlist, setIsWishlist] = useState(false);
+  const [reviews, setReviews] = useState<any[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
 
   useEffect(() => {
     if (product) {
       setActiveImage(product.image || '');
-      setSelectedWeight(product.weight || '500g');
+      const weightOptions = getWeightOptions(product);
+      const firstWeight = weightOptions.length > 0
+        ? (typeof weightOptions[0] === 'string' ? weightOptions[0] : weightOptions[0].weight || '')
+        : '';
+      if (firstWeight) setSelectedWeight(firstWeight);
       try {
         const saved = localStorage.getItem('user_wishlist');
         const wishlist = saved ? JSON.parse(saved) : [];
@@ -48,6 +55,16 @@ export function ProductDetails() {
     [allProducts, product]
   );
 
+  useEffect(() => {
+    if (product?.id) {
+      setReviewsLoading(true);
+      reviewService.getProductReviews(product.id, 1, 10)
+        .then(res => setReviews(res.data.reviews || []))
+        .catch(() => setReviews([]))
+        .finally(() => setReviewsLoading(false));
+    }
+  }, [product?.id]);
+
   const toggleWishlist = () => {
     let wishlist: any[] = [];
     try {
@@ -65,6 +82,10 @@ export function ProductDetails() {
   };
 
   const addProductToCart = async () => {
+    if (!selectedWeight) {
+      toast.error('Please select a weight.');
+      return;
+    }
     try {
       await addToCart(product.id, { ...product, weight: selectedWeight, selectedWeight }, quantity);
       recentlyViewedService.add(product);
@@ -98,7 +119,7 @@ export function ProductDetails() {
     );
   }
 
-  const totalBoughtTogether = boughtTogether.reduce((sum, item) => sum + item.price, product.price);
+  const totalBoughtTogether = boughtTogether.reduce((sum, item) => sum + getWeightSpecificPrice(item, selectedWeight), getWeightSpecificPrice(product, selectedWeight) || product.price);
 
   return (
     <div className="bg-[#FFFDF7]">
@@ -153,15 +174,31 @@ export function ProductDetails() {
 
             <div className="flex flex-wrap items-center gap-2.5 mt-3">
               <span className="inline-flex items-center gap-1 rounded-full bg-[#D4A017]/12 text-[#8B4513] px-2.5 py-1 text-xs font-black">
-                <Star size={12} className="fill-[#D4A017] text-[#D4A017]" /> {product.rating}
+                <Star size={12} className="fill-[#D4A017] text-[#D4A017]" /> {product.rating || '0'}
               </span>
-              <span className="text-xs text-[#6f5a48]">{product.reviews} verified reviews</span>
-              <span className="rounded-full bg-[#4CAF50]/10 text-[#2e7d32] px-2.5 py-1 text-xs font-black">{product.discount} OFF</span>
+              {product.rating ? null : (
+                <span className="text-xs text-[#6f5a48]">No Reviews Yet</span>
+              )}
+              {(() => {
+                const curPrice = getWeightSpecificPrice(product, selectedWeight) || product.price;
+                const origPrice = getWeightSpecificOriginalPrice(product, selectedWeight) || product.originalPrice;
+                const hasDiscount = origPrice > curPrice;
+                const discountPct = hasDiscount ? `${Math.round(((origPrice - curPrice) / origPrice) * 100)}%` : null;
+                return discountPct ? (
+                  <span className="rounded-full bg-[#4CAF50]/10 text-[#2e7d32] px-2.5 py-1 text-xs font-black">{discountPct} OFF</span>
+                ) : null;
+              })()}
             </div>
 
             <div className="flex items-end gap-2.5 mt-4">
-              <span className="text-2xl font-extrabold text-[#8B4513]">{formatINR(product.price)}</span>
-              <span className="text-sm text-[#9a8c7f] line-through mb-0.5">{formatINR(product.originalPrice)}</span>
+              <span className="text-2xl font-extrabold text-[#8B4513]">{formatINR(getWeightSpecificPrice(product, selectedWeight) || product.price)}</span>
+              {(() => {
+                const origPrice = getWeightSpecificOriginalPrice(product, selectedWeight) || product.originalPrice;
+                const curPrice = getWeightSpecificPrice(product, selectedWeight) || product.price;
+                return origPrice > curPrice ? (
+                  <span className="text-sm text-[#9a8c7f] line-through mb-0.5">{formatINR(origPrice)}</span>
+                ) : null;
+              })()}
             </div>
             <p className="text-xs text-[#6f5a48] mt-0.5">Inclusive of all taxes. Freshly packed in India.</p>
 
@@ -169,21 +206,19 @@ export function ProductDetails() {
 
             <div className="mt-5">
               <h3 className="font-bold text-xs mb-2">Select Weight</h3>
-              <div className="grid grid-cols-4 gap-2">
-                {(() => {
-                  const weightOptions = product.weights && product.weights.length > 0
-                    ? product.weights.map((w: any) => w.weight || w)
-                    : (product.weight ? [product.weight] : ['250g', '500g', '1kg', '2kg']);
-                  return weightOptions.map((weight: any) => (
+              <div className="flex flex-wrap gap-2">
+                {getWeightOptions(product).map((option: any) => {
+                  const weight = typeof option === 'string' ? option : option.weight || '';
+                  return (
                     <button
-                      key={typeof weight === 'string' ? weight : weight.weight || weight}
-                      onClick={() => setSelectedWeight(typeof weight === 'string' ? weight : weight.weight || weight)}
-                      className={cn('rounded-xl border px-3 py-2 text-xs font-bold transition-colors', selectedWeight === (typeof weight === 'string' ? weight : weight.weight || weight) ? 'bg-[#8B4513] border-[#8B4513] text-white' : 'bg-white border-[#8B4513]/12 text-[#5c3a22]')}
+                      key={weight}
+                      onClick={() => setSelectedWeight(weight)}
+                      className={cn('rounded-xl border px-4 py-2 text-xs font-bold transition-colors', selectedWeight === weight ? 'bg-[#8B4513] border-[#8B4513] text-white' : 'bg-white border-[#8B4513]/12 text-[#5c3a22] hover:border-[#D4A017]')}
                     >
-                      {typeof weight === 'string' ? weight : weight.weight || weight}
+                      {weight}
                     </button>
-                  ));
-                })()}
+                  );
+                })}
               </div>
             </div>
 
@@ -246,17 +281,35 @@ export function ProductDetails() {
         </section>
 
         <section className="py-10">
-          <h2 className="text-xl font-extrabold mb-4">Customer Reviews</h2>
-          <div className="grid md:grid-cols-3 gap-3">
-            {['Fresh and crunchy', 'Premium packaging', 'Worth the price'].map((title, index) => (
-              <div key={title} className="bg-white rounded-2xl border border-[#8B4513]/8 p-4 shadow-sm">
-                <div className="flex gap-1 mb-2">{Array.from({ length: 5 }).map((_, i) => <Star key={i} size={12} className="fill-[#D4A017] text-[#D4A017]" />)}</div>
-                <h3 className="font-bold text-sm">{title}</h3>
-                <p className="text-xs text-[#6f5a48] mt-1.5">Verified buyer review for freshness, flavour, and delivery experience.</p>
-                <p className="text-[10px] font-bold text-[#8B4513] mt-3">Verified Buyer {index + 1}</p>
-              </div>
-            ))}
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-extrabold">Customer Reviews</h2>
           </div>
+          {reviewsLoading ? (
+            <div className="flex justify-center py-8">
+              <div className="w-6 h-6 border-3 border-[#8B4513] border-t-transparent rounded-full animate-spin" />
+            </div>
+          ) : reviews.length > 0 ? (
+            <div className="grid md:grid-cols-3 gap-3">
+              {reviews.map((review: any) => (
+                <div key={review._id || review.id} className="bg-white rounded-2xl border border-[#8B4513]/8 p-4 shadow-sm">
+                  <div className="flex gap-1 mb-2">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star key={star} size={12} className={star <= review.rating ? 'fill-[#D4A017] text-[#D4A017]' : 'text-[#e0d5c8]'} />
+                    ))}
+                  </div>
+                  {review.title && <h3 className="font-bold text-sm">{review.title}</h3>}
+                  {review.comment && <p className="text-xs text-[#6f5a48] mt-1.5">{review.comment}</p>}
+                  <p className="text-[10px] font-bold text-[#8B4513] mt-3">{review.user?.name || 'Verified Buyer'}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="bg-white rounded-2xl border border-[#8B4513]/8 p-6 text-center shadow-sm">
+              <Star size={24} className="mx-auto text-[#D4A017] mb-2" />
+              <p className="text-sm font-bold text-[#24160c]">No reviews yet</p>
+              <p className="text-xs text-[#6f5a48] mt-1">Be the first to review this product.</p>
+            </div>
+          )}
         </section>
 
         {related.length > 0 && (

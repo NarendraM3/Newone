@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { ArrowLeft, Search as SearchIcon, SlidersHorizontal, Star, X } from 'lucide-react';
 import { ProductCard } from '../components/ProductCard';
-import { cn } from '../lib/utils';
+import { cn, getWeightOptions } from '../lib/utils';
 import { useCatalog } from '../hooks/useCatalog';
 
 const defaultWeights = ['250g', '500g', '1kg', '2kg'];
@@ -26,13 +26,10 @@ export function Search() {
   const dynamicWeights = useMemo(() => {
     const weightSet = new Set<string>();
     products.forEach(p => {
-      if (p.weight) weightSet.add(p.weight);
-      if (p.weights && Array.isArray(p.weights)) {
-        p.weights.forEach((w: any) => {
-          if (typeof w === 'string') weightSet.add(w);
-          else if (w?.weight) weightSet.add(w.weight);
-        });
-      }
+      getWeightOptions(p).forEach((option: any) => {
+        const w = typeof option === 'string' ? option : option.weight || '';
+        if (w) weightSet.add(w);
+      });
     });
     const sorted = Array.from(weightSet).sort((a, b) => {
       const numA = parseFloat(a);
@@ -47,7 +44,7 @@ export function Search() {
       const matchesQuery = !query.trim() || product.name.toLowerCase().includes(query.toLowerCase()) || product.category.toLowerCase().includes(query.toLowerCase());
       const matchesCategory = category === 'all' || String(product.categoryId) === category;
       const matchesPrice = product.price <= maxPrice;
-      const matchesWeight = !weight || product.weight === weight || (product.weights && Array.isArray(product.weights) && product.weights.some((w: any) => (typeof w === 'string' ? w : w.weight) === weight));
+      const matchesWeight = !weight || getWeightOptions(product).some((option: any) => (typeof option === 'string' ? option : option.weight || '') === weight);
       const matchesRating = !rating || product.rating >= rating;
       return matchesQuery && matchesCategory && matchesPrice && matchesWeight && matchesRating;
     });

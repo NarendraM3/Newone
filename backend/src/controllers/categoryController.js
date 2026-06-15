@@ -106,7 +106,7 @@ export async function updateCategory(req, res, next) {
 
 export async function deleteCategory(req, res, next) {
   try {
-    await pool.query('UPDATE products SET category_id = NULL, is_active = false WHERE category_id = $1', [req.params.id]);
+    await pool.query('UPDATE products SET category_id = NULL, is_active = false, is_popular = false WHERE category_id = $1', [req.params.id]);
     const category = await Category.deleteById(req.params.id);
     if (!category) {
       return res.status(404).json({ message: 'Category not found' });

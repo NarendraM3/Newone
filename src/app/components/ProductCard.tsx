@@ -3,7 +3,7 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { motion } from 'motion/react';
 import { toast } from 'sonner';
-import { normalizeProduct, getProductImage, formatINR } from '../lib/utils';
+import { normalizeProduct, getProductImage, formatINR, getWeightSpecificPrice } from '../lib/utils';
 import { useCart } from '../contexts/CartContext';
 
 interface ProductCardProps {
@@ -56,10 +56,12 @@ export const ProductCard = memo(function ProductCard({ product: raw, layout = 'g
     }
   }, [product.id, product._id]);
 
+  const defaultWeight = product.weights?.[0]?.weight || product.weight || '';
+
   const handleAddToCart = async (event: React.MouseEvent) => {
     event.stopPropagation();
     try {
-      await addToCart(product.id, { ...product }, 1);
+      await addToCart(product.id, { ...product, selectedWeight: defaultWeight }, 1);
       toast.success(`${product.name} added to cart`);
     } catch (err: any) {
       if (err?.message === 'LOGIN_REQUIRED') {
@@ -93,8 +95,9 @@ export const ProductCard = memo(function ProductCard({ product: raw, layout = 'g
     toast.success(exists ? 'Removed from wishlist' : 'Added to wishlist');
   };
 
-  const price = Number(product.price || 0);
-  const originalPrice = Number(product.originalPrice || price);
+  const price = getWeightSpecificPrice(product, defaultWeight) || Number(product.price || 0);
+  const defaultOrigPrice = product.weights?.[0]?.originalPrice || product.originalPrice;
+  const originalPrice = defaultOrigPrice && Number(defaultOrigPrice) > price ? Number(defaultOrigPrice) : (Number(product.originalPrice || price) > price ? Number(product.originalPrice || price) : price);
   const off = product.discount || (originalPrice > price ? `${Math.round(((originalPrice - price) / originalPrice) * 100)}%` : null);
 
   if (layout === 'list') {
@@ -122,12 +125,19 @@ export const ProductCard = memo(function ProductCard({ product: raw, layout = 'g
             </button>
           </div>
           <div className="flex items-center gap-1 mt-0.5">
-            <Star size={10} className="fill-[#D4A017] text-[#D4A017]" />
-            <span className="text-[10px] font-semibold">{product.rating}</span>
-            <span className="text-[10px] text-[#7b6a58]">({product.reviews})</span>
+            <div className="flex">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <Star key={star} size={10} className={star <= Math.round(product.rating) ? 'fill-[#D4A017] text-[#D4A017]' : 'text-[#e0d5c8]'} />
+              ))}
+            </div>
+            {product.rating ? (
+              <span className="text-[10px] font-semibold">{product.rating}</span>
+            ) : (
+              <span className="text-[10px] text-[#7b6a58]">No Reviews Yet</span>
+            )}
           </div>
-          {product.weight && (
-            <span className="text-[9px] sm:text-[11px] text-[#7b6a58]">{product.weight}</span>
+          {defaultWeight && (
+            <span className="text-[9px] sm:text-[11px] text-[#7b6a58]">{defaultWeight}</span>
           )}
           <div className="flex items-end justify-between gap-2 mt-auto pt-2">
             <div className="flex items-baseline gap-1.5">
@@ -182,24 +192,25 @@ export const ProductCard = memo(function ProductCard({ product: raw, layout = 'g
         <div className="p-2 flex flex-col gap-0.5 flex-1 bg-white min-w-0">
           <h3 className="font-bold text-[#24160c] text-[11px] sm:text-[13px] leading-tight line-clamp-2">{product.name}</h3>
 
-          {product.rating && (
-            <div className="flex items-center gap-0.5">
-              <div className="flex">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <Star
-                    key={star}
-                    size={6}
-                    className={star <= Math.round(product.rating) ? 'fill-[#D4A017] text-[#D4A017]' : 'text-[#e0d5c8]'}
-                  />
-                ))}
-              </div>
-              <span className="text-[8px] sm:text-[10px] font-semibold text-[#24160c]">{product.rating}</span>
-              <span className="text-[7px] sm:text-[9px] text-[#7b6a58]">({product.reviews || 0})</span>
+          <div className="flex items-center gap-0.5">
+            <div className="flex">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <Star
+                  key={star}
+                  size={6}
+                  className={star <= Math.round(product.rating) ? 'fill-[#D4A017] text-[#D4A017]' : 'text-[#e0d5c8]'}
+                />
+              ))}
             </div>
-          )}
+            {product.rating ? (
+              <span className="text-[8px] sm:text-[10px] font-semibold text-[#24160c]">{product.rating}</span>
+            ) : (
+              <span className="text-[7px] sm:text-[9px] text-[#7b6a58]">No Reviews Yet</span>
+            )}
+          </div>
 
-          {product.weight && (
-            <span className="text-[9px] sm:text-[11px] text-[#7b6a58]">{product.weight}</span>
+          {defaultWeight && (
+            <span className="text-[9px] sm:text-[11px] text-[#7b6a58]">{defaultWeight}</span>
           )}
 
           <div className="flex items-end justify-between gap-0.5 mt-auto pt-0.5">

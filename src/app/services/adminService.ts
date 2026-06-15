@@ -37,6 +37,7 @@ export const adminService = {
   },
 
   deleteProduct: (id: string) => api.delete(`/admin/products/${id}`),
+  bulkDeleteProducts: (ids: string[]) => api.post('/admin/products/bulk-delete', { ids }),
   bulkCreateProducts: (products: any[]) => api.post('/admin/products/bulk', { products }),
   excelUploadProducts: (file: File) => {
     const formData = new FormData();

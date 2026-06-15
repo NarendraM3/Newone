@@ -9,6 +9,11 @@ import pool from '../config/db.js';
 
 export async function validatePromoCode(req, res, next) {
   try {
+    const userId = req.user?.id || req.body.userId;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'Authentication required' });
+    }
+
     const { code, subtotal } = req.body;
     if (!code) {
       return res.status(400).json({ message: 'Promo code is required' });
@@ -81,24 +86,39 @@ export async function getPaymentConfig(req, res, next) {
 
 export async function createRazorpayOrder(req, res, next) {
   try {
+    const timestamp = new Date().toISOString();
     const rzp = getRazorpay();
     if (!rzp) {
-      return res.status(400).json({ message: 'Razorpay not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in .env' });
+      console.error(`[PAYMENT ${timestamp}] Razorpay not configured: RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET missing`);
+      return res.status(400).json({ success: false, message: 'Razorpay not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in .env' });
     }
+
+    console.log(`[PAYMENT ${timestamp}] createRazorpayOrder - req.user:`, req.user ? `id=${req.user.id}, email=${req.user.email || 'N/A'}` : 'UNDEFINED');
+    console.log(`[PAYMENT ${timestamp}] createRazorpayOrder - req.body.userId:`, req.body?.userId || 'not provided');
+
+    const userId = req.user?.id || req.body.userId;
+    if (!userId) {
+      console.error(`[PAYMENT ${timestamp}] FAILED - No user ID available`);
+      console.error(`[PAYMENT ${timestamp}] req.user:`, JSON.stringify(req.user || 'null'));
+      console.error(`[PAYMENT ${timestamp}] req.body keys:`, Object.keys(req.body || {}));
+      return res.status(401).json({ success: false, message: 'Authentication required. Please log in to continue.' });
+    }
+
+    console.log(`[PAYMENT ${timestamp}] User resolved: ${userId}`);
 
     const { promoCode, discountAmount: reqDiscount } = req.body;
     const discountAmount = Number(reqDiscount || 0);
 
-    console.log(`[PAYMENT] createRazorpayOrder started for user ${req.user.id}`);
+    console.log(`[PAYMENT ${timestamp}] createRazorpayOrder started for user ${userId}`);
 
     // Always fetch cart from database
-    const cart = await Cart.findByUser(req.user.id);
+    const cart = await Cart.findByUser(userId);
     if (!cart || !cart.items || cart.items.length === 0) {
-      console.error(`[PAYMENT] Cart is empty for user ${req.user.id}. Cart response:`, JSON.stringify(cart));
-      return res.status(400).json({ message: 'Cart is empty. Please add items to your cart before proceeding to payment.' });
+      console.error(`[PAYMENT] Cart is empty for user ${userId}. Cart response:`, JSON.stringify(cart));
+      return res.status(400).json({ success: false, message: 'Cart is empty. Please add items to your cart before proceeding to payment.' });
     }
 
-    console.log(`[PAYMENT] Cart found: ${cart.items.length} items for user ${req.user.id}`);
+    console.log(`[PAYMENT] Cart found: ${cart.items.length} items for user ${userId}`);
 
     // Validate each cart item
     for (const item of cart.items) {
@@ -137,10 +157,10 @@ export async function createRazorpayOrder(req, res, next) {
     await pool.query(
       `INSERT INTO payment_attempts (user_id, razorpay_order_id, status, amount)
        VALUES ($1, $2, $3, $4)`,
-      [req.user.id, razorpayOrder.id, 'created', total]
+      [userId, razorpayOrder.id, 'created', total]
     );
 
-    console.log(`[PAYMENT] Payment attempt recorded for user ${req.user.id}`);
+    console.log(`[PAYMENT] Payment attempt recorded for user ${userId}`);
 
     res.json({
       orderId: razorpayOrder.id,
@@ -155,7 +175,14 @@ export async function createRazorpayOrder(req, res, next) {
     console.error('[PAYMENT] Razorpay order creation failed:', error.message);
     if (error.statusCode) console.error('[PAYMENT] Razorpay status:', error.statusCode);
     if (error.error) console.error('[PAYMENT] Razorpay error:', JSON.stringify(error.error));
-    next(error);
+    if (error.stack) console.error('[PAYMENT] Stack:', error.stack);
+
+    // Extract meaningful message from Razorpay SDK error structure
+    const razorpayMsg = error?.error?.description || error?.error?.message || '';
+    const statusCode = error.statusCode || 500;
+    const err = new Error(razorpayMsg || error.message || 'Razorpay order creation failed');
+    err.statusCode = statusCode;
+    next(err);
   }
 }
 
@@ -166,17 +193,22 @@ export async function recordPaymentStatus(req, res, next) {
       return res.status(400).json({ message: 'Invalid payment status payload' });
     }
 
+    const userId = req.user?.id || req.body.userId;
+    if (!userId) {
+      return res.status(401).json({ message: 'Authentication required' });
+    }
+
     await pool.query(
       `INSERT INTO payment_attempts (user_id, razorpay_order_id, razorpay_payment_id, status, amount, reason)
        VALUES ($1, $2, $3, $4, $5, $6)`,
-      [req.user.id, razorpayOrderId, razorpayPaymentId || null, status, Number(amount || 0), reason || '']
+      [userId, razorpayOrderId, razorpayPaymentId || null, status, Number(amount || 0), reason || '']
     );
 
     await pool.query(
       `UPDATE orders
        SET payment_status = $1, updated_at = CURRENT_TIMESTAMP
        WHERE user_id = $2 AND razorpay_order_id = $3 AND payment_status = 'pending'`,
-      [status === 'failed' ? 'failed' : 'pending', req.user.id, razorpayOrderId]
+      [status === 'failed' ? 'failed' : 'pending', userId, razorpayOrderId]
     );
 
     console.log(`[PAYMENT] Payment status recorded: ${status} for order ${razorpayOrderId}`);
@@ -207,7 +239,7 @@ export async function verifyAndCreateOrder(req, res, next) {
     const verifiedPaymentId = razorpayPaymentId || razorpay_payment_id;
     const verifiedSignature = razorpaySignature || razorpay_signature;
 
-    console.log(`[PAYMENT] verifyAndCreateOrder started for user ${req.user.id}, orderId=${verifiedOrderId}, paymentId=${verifiedPaymentId}`);
+    console.log(`[PAYMENT] verifyAndCreateOrder started for user ${req.user?.id || req.body.userId}, orderId=${verifiedOrderId}, paymentId=${verifiedPaymentId}`);
 
     if (!process.env.RAZORPAY_KEY_SECRET) {
       console.error('[PAYMENT] Razorpay KEY_SECRET not configured');
@@ -233,20 +265,20 @@ export async function verifyAndCreateOrder(req, res, next) {
 
     console.log(`[PAYMENT] Signature verified successfully for payment ${verifiedPaymentId}`);
 
-    // Validate user
-    if (!req.user || !req.user.id) {
+    const userId = req.user?.id || req.body.userId;
+    if (!userId) {
       console.error('[PAYMENT] User not found in request');
       return res.status(401).json({ message: 'User not authenticated' });
     }
 
     // Always fetch cart from database
-    const cart = await Cart.findByUser(req.user.id);
+    const cart = await Cart.findByUser(userId);
     if (!cart || !cart.items || cart.items.length === 0) {
-      console.error(`[PAYMENT] Cart is empty during verification for user ${req.user.id}. Cart response:`, JSON.stringify(cart));
+      console.error(`[PAYMENT] Cart is empty during verification for user ${userId}. Cart response:`, JSON.stringify(cart));
       return res.status(400).json({ message: 'Cart is empty. Please add items to your cart and try again.' });
     }
 
-    console.log(`[PAYMENT] Cart found: ${cart.items.length} items for user ${req.user.id}`);
+    console.log(`[PAYMENT] Cart found: ${cart.items.length} items for user ${userId}`);
 
     // Validate each cart item
     for (const item of cart.items) {
@@ -298,7 +330,7 @@ export async function verifyAndCreateOrder(req, res, next) {
 
     const actualMethod = paymentMethod || 'razorpay';
     const order = await Order.create({
-      user: req.user.id,
+      user: userId,
       items,
       shippingAddress,
       paymentMethod: actualMethod,
@@ -334,8 +366,8 @@ export async function verifyAndCreateOrder(req, res, next) {
     });
 
     // Clear cart after successful order creation
-    await Cart.clearByUser(req.user.id);
-    console.log(`[PAYMENT] Cart cleared for user ${req.user.id}`);
+    await Cart.clearByUser(userId);
+    console.log(`[PAYMENT] Cart cleared for user ${userId}`);
 
     // Update stock
     for (const item of cart.items) {
@@ -364,6 +396,8 @@ export async function verifyAndCreateOrder(req, res, next) {
   } catch (error) {
     console.error('[PAYMENT] Order creation failed:', error.message);
     if (error.stack) console.error('[PAYMENT] Stack:', error.stack);
-    next(error);
+    const err = new Error(error.message || 'Order creation failed after payment verification');
+    err.statusCode = error.statusCode || 500;
+    next(err);
   }
 }

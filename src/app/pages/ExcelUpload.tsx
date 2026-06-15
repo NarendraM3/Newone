@@ -55,7 +55,13 @@ export function ExcelUpload({ onClose, onSave }: Props) {
 
   const downloadTemplate = () => {
     const headers = ['Product Name', 'Price', 'Original Price', 'Discount', 'Stock', 'Category', 'Weights', 'Description', 'Image URL', 'Status', 'Featured Product'];
-    const csv = headers.join(',') + '\n' + ['Almonds', '899', '999', '10%', '100', 'Dry Fruits', '250g,500g,1kg', 'Premium almonds', '', 'active', 'true'].join(',');
+    const toCsvRow = (values: string[]) => values.map(v => {
+      if (typeof v === 'string' && (v.includes(',') || v.includes('"') || v.includes('\n'))) {
+        return `"${v.replace(/"/g, '""')}"`;
+      }
+      return v;
+    }).join(',');
+    const csv = headers.join(',') + '\n' + toCsvRow(['California Raw Almonds', '899', '1099', '18', '150', 'Almonds', '250g,500g,1kg', 'Premium California raw almonds, rich in Vitamin E and healthy fats.', 'https://images.unsplash.com/photo-cgLsjE9kP8o?w=400&q=80', 'Active', 'Yes']);
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

@@ -47,7 +47,7 @@ function HeroBannerSlider() {
   return (
     <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-2 sm:pt-4">
       <div
-        className="relative overflow-hidden rounded-[16px] sm:rounded-[28px] min-h-[260px] sm:min-h-[280px] lg:min-h-[360px] bg-[#24160c]"
+        className="relative overflow-hidden rounded-[16px] sm:rounded-[28px] min-h-[190px] sm:min-h-[280px] lg:min-h-[360px] bg-[#24160c]"
         onTouchStart={(event) => { touchStart.current = event.touches[0].clientX; }}
         onTouchEnd={(event) => {
           if (touchStart.current === null) return;
@@ -71,22 +71,22 @@ function HeroBannerSlider() {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35, delay: 0.15 }}
-              className="relative z-10 h-full flex flex-col justify-center px-4 sm:px-8 lg:px-12 max-w-[65%] sm:max-w-xl text-white py-4 sm:py-0 overflow-hidden"
+              className="relative z-10 h-full flex flex-col justify-center px-4 sm:px-8 lg:px-12 max-w-[72%] sm:max-w-xl text-white py-4 sm:py-0 overflow-hidden"
             >
-              <div className="inline-flex w-fit items-center gap-1 rounded-full bg-white/10 border border-white/20 px-2 py-0.5 sm:px-3 sm:py-1 text-[10px] sm:text-[11px] font-bold mb-3 sm:mb-3">
+              <div className="inline-flex w-fit items-center gap-1 rounded-full bg-white/10 border border-white/20 px-2 py-0.5 sm:px-3 sm:py-1 text-[10px] sm:text-[11px] font-bold mb-2 sm:mb-3">
                 <Leaf size={9} className="text-[#D4A017]" />
                 {slides[active].subtitle || 'Luxury natural snacking'}
               </div>
-              <h1 className="text-[26px] sm:text-3xl lg:text-[40px] font-extrabold leading-tight line-clamp-2">{slides[active].title}</h1>
+              <h1 className="text-[20px] sm:text-3xl lg:text-[40px] font-extrabold leading-tight line-clamp-2">{slides[active].title}</h1>
               {slides[active].description || slides[active].text ? (
-                <p className="mt-2 sm:mt-3 text-xs sm:text-sm lg:text-base text-white/80 max-w-md line-clamp-2 sm:line-clamp-none">
+                <p className="mt-1.5 sm:mt-3 text-[11px] sm:text-sm lg:text-base text-white/80 max-w-md line-clamp-2 sm:line-clamp-none">
                   {slides[active].description || slides[active].text}
                 </p>
               ) : null}
-              <div className="flex flex-row gap-2 mt-3 sm:mt-5">
+              <div className="flex flex-row gap-2 mt-2 sm:mt-4">
                 <button
                   onClick={() => navigate(slides[active].buttonLink || '/search')}
-                  className="bg-[#D4A017] text-[#24160c] font-bold rounded-full px-4 py-1.5 sm:px-4 sm:py-2 text-sm sm:text-sm shadow-md w-auto text-center whitespace-nowrap"
+                  className="bg-[#D4A017] text-[#24160c] font-bold rounded-full px-3 py-1 sm:px-4 sm:py-2 text-[11px] sm:text-sm shadow-md w-auto text-center whitespace-nowrap cursor-pointer hover:bg-[#c49116] hover:shadow-lg active:scale-95 transition-all"
                 >
                   {slides[active].buttonText || 'Shop Now'}
                 </button>

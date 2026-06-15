@@ -85,3 +85,24 @@ export function getWeightSpecificPrice(product: any, selectedWeight?: string): n
   }
   return Number(product?.price || 0);
 }
+
+export function getWeightSpecificOriginalPrice(product: any, selectedWeight?: string): number {
+  if (selectedWeight && product?.weights && Array.isArray(product.weights) && product.weights.length > 0) {
+    const match = product.weights.find((w: any) => String(w.weight) === String(selectedWeight));
+    if (match && match.originalPrice) return Number(match.originalPrice);
+  }
+  return Number(product?.originalPrice || product?.price || 0);
+}
+
+export function getWeightOptions(product: any): any[] {
+  if (product?.weights && Array.isArray(product.weights) && product.weights.length > 0) {
+    return product.weights;
+  }
+  if (product?.weight) {
+    if (typeof product.weight === 'string' && product.weight.includes(',')) {
+      return product.weight.split(',').map((w: string) => w.trim()).filter(Boolean).map((weight: string) => ({ weight }));
+    }
+    return [{ weight: product.weight, price: product.price, originalPrice: product.originalPrice }];
+  }
+  return [];
+}

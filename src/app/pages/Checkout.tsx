@@ -54,7 +54,7 @@ const upiApps = [
 
 export function Checkout() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const { clearCart, refreshCart } = useCart();
   const [backendCartItems, setBackendCartItems] = useState<any[]>([]);
   const [cartLoading, setCartLoading] = useState(true);
@@ -193,7 +193,7 @@ export function Checkout() {
     if (!code) return;
     setPromoApplying(true);
     try {
-      const res = await orderService.validatePromoCode(code, subtotal);
+      const res = await orderService.validatePromoCode(code, subtotal, user?._id || user?.id);
       const data = res.data;
       setAppliedPromo({
         code: data.code,
@@ -290,14 +290,25 @@ export function Checkout() {
       return;
     }
 
+    const storedToken = localStorage.getItem('token');
+    console.log('[CHECKOUT] Token present in localStorage:', !!storedToken);
+    console.log('[CHECKOUT] Token from context:', !!token);
+    if (!storedToken && !token) {
+      console.error('[CHECKOUT] No token found - redirecting to login');
+      toast.error('Session expired. Please login again.');
+      navigate('/login');
+      return;
+    }
+
     try {
+      console.log('[CHECKOUT] Creating Razorpay order, total=' + total + ', userId=' + (user?._id || user?.id));
       const orderRes = await orderService.createRazorpayOrder({
         amount: total,
-        userId: user?._id,
-        cartTotal: total,
+        userId: user?._id || user?.id,
         promoCode: appliedPromo?.code || undefined,
         discountAmount: discountAmount || 0,
       });
+      console.log('[CHECKOUT] Razorpay order response:', JSON.stringify(orderRes.data));
       const order = orderRes.data;
       const key = order.key || order.razorpayKeyId || razorpayKey;
 
@@ -333,6 +344,7 @@ export function Checkout() {
               deliveryInstructions: '',
               promoCode: appliedPromo?.code,
               discountAmount: discountAmount || 0,
+              userId: user?._id || user?.id,
             });
             toast.success('Payment received');
             toast.success('Order placed');
@@ -350,6 +362,7 @@ export function Checkout() {
             navigate(`/success?orderId=${response.razorpay_order_id}`);
           } catch (err: any) {
             const msg = err.response?.data?.message || 'Payment verification failed';
+            console.error('[CHECKOUT] Payment verification error:', err.response?.status, err.response?.data, err.message);
             toast.error(msg);
           } finally {
             setPlacing(false);
@@ -371,6 +384,7 @@ export function Checkout() {
         },
       };
 
+      console.log('[CHECKOUT] Opening Razorpay popup with order_id:', order.id, 'key:', key, 'amount:', order.amount);
       const razor = new (window as any).Razorpay(options);
       razor.on('payment.failed', function () {
         toast.error('Payment verification failed');
@@ -379,6 +393,7 @@ export function Checkout() {
       razor.open();
     } catch (err: any) {
       const msg = err.response?.data?.message || 'Failed to initiate payment';
+      console.error('[CHECKOUT] Payment initiation error:', err.response?.status, err.response?.data, err.message);
       toast.error(msg);
       setPlacing(false);
     }

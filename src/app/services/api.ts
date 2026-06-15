@@ -11,6 +11,7 @@ const api = axios.create({
 
 api.interceptors.request.use((config) => {
   const token = IS_BROWSER ? localStorage.getItem('token') : null;
+  console.log(`[API] ${config.method?.toUpperCase()} ${config.url} - Token ${token ? 'present' : 'MISSING'}${token ? ` (${token.substring(0, 15)}...)` : ''}`);
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }

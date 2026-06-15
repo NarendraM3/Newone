@@ -30,6 +30,7 @@ export const orderService = {
     deliveryInstructions?: string;
     promoCode?: string;
     discountAmount?: number;
+    userId?: string;
     items?: any[];
   }) => api.post('/payment/verify', data),
 
@@ -43,8 +44,8 @@ export const orderService = {
 
   getPaymentConfig: () => api.get('/payment/config'),
 
-  validatePromoCode: (code: string, subtotal: number) =>
-    api.post('/payment/validate-promo', { code, subtotal }),
+  validatePromoCode: (code: string, subtotal: number, userId?: string) =>
+    api.post('/payment/validate-promo', { code, subtotal, userId }),
 
   getUserOrders: (params?: { page?: number; limit?: number; status?: string }) =>
     api.get('/orders', { params }),

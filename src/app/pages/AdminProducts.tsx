@@ -42,6 +42,7 @@ export function AdminProducts() {
   const [showExcelUpload, setShowExcelUpload] = useState(false);
   const [editing, setEditing] = useState<any>(null);
   const [form, setForm] = useState(emptyForm);
+  const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const notifyCatalogRefresh = () => {
@@ -212,12 +213,41 @@ export function AdminProducts() {
   const remove = async (product: any) => {
     if (!confirm(`Delete ${product.name}?`)) return;
     try {
-      await adminService.deleteProduct(product.id || product._id);
-      toast.success('Product removed');
+      const res = await adminService.deleteProduct(product.id || product._id);
+      toast.success(res.data.message || 'Product deleted');
+      setSelectedProducts(prev => prev.filter(pid => pid !== (product.id || product._id)));
       fetchProducts();
       notifyCatalogRefresh();
     } catch {
       toast.error('Failed to delete product');
+    }
+  };
+
+  const toggleSelect = (id: string) => {
+    setSelectedProducts(prev =>
+      prev.includes(id) ? prev.filter(pid => pid !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedProducts.length === products.length) {
+      setSelectedProducts([]);
+    } else {
+      setSelectedProducts(products.map(p => p.id || p._id));
+    }
+  };
+
+  const bulkDelete = async () => {
+    if (selectedProducts.length === 0) return;
+    if (!confirm(`Delete ${selectedProducts.length} selected product(s)?`)) return;
+    try {
+      const res = await adminService.bulkDeleteProducts(selectedProducts);
+      toast.success(res.data.message || `${selectedProducts.length} product(s) deleted`);
+      setSelectedProducts([]);
+      fetchProducts();
+      notifyCatalogRefresh();
+    } catch {
+      toast.error('Failed to delete products');
     }
   };
 
@@ -248,6 +278,22 @@ export function AdminProducts() {
         </select>
       </div>
 
+      <div className="flex items-center justify-between min-h-10">
+        <button
+          onClick={bulkDelete}
+          disabled={selectedProducts.length === 0}
+          className={cn(
+            'min-h-9 px-4 rounded-full text-xs font-black flex items-center gap-1.5 transition-colors',
+            selectedProducts.length > 0
+              ? 'bg-red-600 text-white shadow-sm hover:bg-red-700'
+              : 'bg-[#f8f0df] text-[#b8a798] cursor-not-allowed'
+          )}
+        >
+          <Trash2 size={14} />
+          Delete Selected {selectedProducts.length > 0 && `(${selectedProducts.length})`}
+        </button>
+      </div>
+
       <div className="bg-white/95 border border-white/40 rounded-xl shadow-sm overflow-hidden">
         {loading ? (
           <div className="py-12 flex justify-center"><div className="w-6 h-6 border-3 border-[#8B4513] border-t-transparent rounded-full animate-spin" /></div>
@@ -255,8 +301,31 @@ export function AdminProducts() {
           <p className="p-6 text-center text-xs text-[#7b6a58]">No products found</p>
         ) : (
           <div className="divide-y divide-[#8B4513]/10">
-            {products.map(product => (
-              <div key={product.id || product._id} className="p-2.5 grid gap-2 md:grid-cols-[56px_1fr_auto] md:items-center">
+            <div className="p-2.5 grid gap-2 md:grid-cols-[auto_56px_1fr_auto] md:items-center">
+              <div className="flex items-center">
+                <input
+                  type="checkbox"
+                  checked={products.length > 0 && selectedProducts.length === products.length}
+                  onChange={toggleSelectAll}
+                  className="accent-[#8B4513] w-4 h-4"
+                />
+              </div>
+              <div />
+              <div className="text-[10px] font-bold text-[#7b6a58] uppercase tracking-wide">Select All</div>
+              <div />
+            </div>
+            {products.map(product => {
+              const pid = product.id || product._id;
+              return (
+              <div key={pid} className="p-2.5 grid gap-2 md:grid-cols-[auto_56px_1fr_auto] md:items-center">
+                <div className="flex items-center">
+                  <input
+                    type="checkbox"
+                    checked={selectedProducts.includes(pid)}
+                    onChange={() => toggleSelect(pid)}
+                    className="accent-[#8B4513] w-4 h-4"
+                  />
+                </div>
                 <div className="w-11 h-11 rounded-xl bg-[#f8f0df] overflow-hidden shrink-0">
                   {product.images?.[0] ? <img src={product.images[0]} alt="" className="w-full h-full object-cover" /> : null}
                 </div>
@@ -288,7 +357,8 @@ export function AdminProducts() {
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

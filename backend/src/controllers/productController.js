@@ -91,12 +91,12 @@ export async function updateProduct(req, res, next) {
 
 export async function deleteProduct(req, res, next) {
   try {
-    const product = await Product.updateById(req.params.id, { isActive: false });
+    const product = await Product.findById(req.params.id);
     if (!product) {
-      return res.status(404).json({ message: 'Product not found' });
+      return res.status(404).json({ success: false, message: 'Product not found' });
     }
-    await pool.query('DELETE FROM cart_items WHERE product_id = $1', [req.params.id]);
-    res.json({ message: 'Product deleted' });
+    await Product.hardDeleteById(req.params.id);
+    res.json({ success: true, message: 'Product deleted successfully' });
   } catch (error) {
     next(error);
   }

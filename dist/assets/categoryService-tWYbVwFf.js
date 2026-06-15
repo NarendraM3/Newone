@@ -1,1 +1,0 @@
-import{J as t}from"./index-BgqYFxZU.js";const r={getCategories:()=>t.get("/categories"),createCategory:e=>t.post("/categories",e),updateCategory:(e,a)=>t.put(`/categories/${e}`,a),deleteCategory:e=>t.delete(`/categories/${e}`)};export{r as c};
