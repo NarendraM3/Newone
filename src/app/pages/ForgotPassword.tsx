@@ -122,10 +122,10 @@ export function ForgotPassword() {
   };
 
   return (
-    <div className="flex items-start justify-center min-h-[calc(100vh-9.5rem)] px-4 py-8 sm:py-12 lg:py-16">
+    <div className="flex items-start justify-center min-h-dvh px-4 pt-8 pb-24 sm:py-12 lg:py-16 overflow-y-auto">
       <div className="w-full max-w-[380px]">
         <div className="bg-white rounded-2xl shadow-[0_2px_20px_rgba(139,69,19,0.08),0_8px_32px_rgba(139,69,19,0.04)] border border-[#8B4513]/5 overflow-hidden">
-          <div className="p-6 sm:p-7">
+          <div className="p-5 sm:p-7">
             <button
               onClick={() => step === 'email' ? navigate('/login') : setStep('email')}
               className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#8B4513] hover:underline mb-4"

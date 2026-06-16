@@ -20,7 +20,7 @@ interface AuthContextType {
   token: string | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<any>;
-  register: (name: string, email: string, password: string, phone?: string, firebaseIdToken?: string) => Promise<void>;
+  register: (name: string, email: string, password: string, phone?: string) => Promise<void>;
   firebaseLogin: (idToken: string, profile?: { name?: string | null; email?: string | null; avatar?: string | null }) => Promise<any>;
   logout: () => void;
   updateUser: (data: Partial<User>) => void;
@@ -119,8 +119,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return res.data;
   }, [syncWishlistFromServer]);
 
-  const register = useCallback(async (name: string, email: string, password: string, phone?: string, firebaseIdToken?: string) => {
-    const res = await authService.register({ name, email, password, phone, firebaseIdToken });
+  const register = useCallback(async (name: string, email: string, password: string, phone?: string) => {
+    const res = await authService.register({ name, email, password, phone });
     const { token: newToken, refreshToken, user: userData } = res.data;
     localStorage.setItem('token', newToken);
     if (refreshToken) {

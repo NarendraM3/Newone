@@ -7,12 +7,10 @@ import { toast } from 'sonner';
 import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import {
   getRedirectResult,
-  RecaptchaVerifier,
-  signInWithPhoneNumber,
   signInWithPopup,
   signInWithRedirect,
-  type ConfirmationResult,
 } from 'firebase/auth';
+import api from '../services/api';
 
 function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: React.ReactNode }) {
   return (
@@ -50,7 +48,7 @@ function InputField({ label, value, onChange, placeholder, type = 'text', prefix
           value={value}
           onChange={e => onChange(e.target.value)}
           placeholder={placeholder}
-          className="flex-1 text-sm text-[#24160c] px-3 py-3 outline-none bg-transparent placeholder:text-[#b5a89a] font-medium tracking-wide"
+          className="flex-1 text-sm text-[#24160c] px-3 py-3 outline-none bg-transparent placeholder:text-[#b5a89a] font-medium tracking-wide min-w-0"
         />
       </div>
       {error && <p className="text-[10px] text-red-500 mt-1">{error}</p>}
@@ -71,7 +69,7 @@ function PasswordField({ label, value, onChange, placeholder, error }: {
           value={value}
           onChange={e => onChange(e.target.value)}
           placeholder={placeholder}
-          className="flex-1 text-sm text-[#24160c] px-3 py-3 outline-none bg-transparent placeholder:text-[#b5a89a] font-medium tracking-wide"
+          className="flex-1 text-sm text-[#24160c] px-3 py-3 outline-none bg-transparent placeholder:text-[#b5a89a] font-medium tracking-wide min-w-0"
         />
         <button
           onClick={() => setShow(!show)}
@@ -111,8 +109,6 @@ export function Login() {
   const [phoneOtpLoading, setPhoneOtpLoading] = useState(false);
   const [phoneOtpError, setPhoneOtpError] = useState('');
   const [phoneResendCooldown, setPhoneResendCooldown] = useState(0);
-  const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
-  const [firebaseIdToken, setFirebaseIdToken] = useState('');
 
   const [loginError, setLoginError] = useState('');
   const [signupErrors, setSignupErrors] = useState<Record<string, string>>({});
@@ -154,7 +150,7 @@ export function Login() {
     if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(signupPassword)) {
       errs.password = 'Use 8+ chars with uppercase, lowercase and number';
     }
-    if (!phoneOtpVerified || !firebaseIdToken) errs.phoneOtp = 'Please verify your mobile number first';
+    if (!phoneOtpVerified) errs.phoneOtp = 'Please verify your mobile number first';
     return errs;
   };
 
@@ -198,19 +194,13 @@ export function Login() {
     }
     setPhoneOtpLoading(true);
     setPhoneOtpError('');
+    setPhoneOtpSent(false);
     try {
-      console.log('[Auth] Sending Firebase phone OTP to:', `+91${phone}`);
-      const verifier = new RecaptchaVerifier(firebaseAuth, 'firebase-recaptcha-container', {
-        size: 'invisible',
-        callback: () => console.log('[Auth] Firebase reCAPTCHA solved'),
-        'expired-callback': () => console.warn('[Auth] Firebase reCAPTCHA expired'),
-      });
-      const result = await signInWithPhoneNumber(firebaseAuth, `+91${phone}`, verifier);
-      setConfirmationResult(result);
+      console.log('[Auth] Sending backend phone OTP to:', `+91${phone}`);
+      const res = await api.post('/auth/send-mobile-otp', { phone });
       setPhoneOtpSent(true);
       setPhoneOtpVerified(false);
-      setFirebaseIdToken('');
-      toast.success('OTP sent to your mobile number');
+      setPhoneOtpValue('');
       setPhoneResendCooldown(30);
       const timer = setInterval(() => {
         setPhoneResendCooldown(prev => {
@@ -218,10 +208,16 @@ export function Login() {
           return prev - 1;
         });
       }, 1000);
-      console.log('[Auth] Firebase phone OTP sent successfully');
+      const devOtp = res.data?.devOtp;
+      if (devOtp) {
+        toast.success(`OTP: ${devOtp} (dev mode)`);
+      } else {
+        toast.success('OTP sent to your mobile number');
+      }
+      console.log('[Auth] Backend phone OTP sent successfully');
     } catch (err: any) {
-      console.error('[Auth] Firebase phone OTP send failed:', err);
-      const msg = err?.message || 'Failed to send mobile OTP';
+      console.error('[Auth] Backend phone OTP send failed:', err);
+      const msg = err?.response?.data?.message || 'Failed to send mobile OTP. Please try again.';
       setPhoneOtpError(msg);
       toast.error(msg);
     } finally {
@@ -230,10 +226,6 @@ export function Login() {
   };
 
   const handleVerifyPhoneOtp = async () => {
-    if (!confirmationResult) {
-      setPhoneOtpError('Please request a new OTP');
-      return;
-    }
     if (!phoneOtpValue.trim() || phoneOtpValue.length !== 6) {
       setPhoneOtpError('Please enter the 6-digit OTP');
       return;
@@ -241,16 +233,15 @@ export function Login() {
     setPhoneOtpLoading(true);
     setPhoneOtpError('');
     try {
-      console.log('[Auth] Verifying Firebase phone OTP');
-      const credential = await confirmationResult.confirm(phoneOtpValue.trim());
-      const idToken = await credential.user.getIdToken();
-      setFirebaseIdToken(idToken);
+      console.log('[Auth] Verifying backend phone OTP');
+      const phone = signupPhone.replace(/\D/g, '');
+      await api.post('/auth/verify-mobile-otp', { phone, otp: phoneOtpValue.trim() });
       setPhoneOtpVerified(true);
       toast.success('Mobile number verified successfully');
-      console.log('[Auth] Firebase phone OTP verified:', credential.user.phoneNumber);
+      console.log('[Auth] Backend phone OTP verified');
     } catch (err: any) {
-      console.error('[Auth] Firebase phone OTP verification failed:', err);
-      const msg = err?.message || 'Invalid or expired OTP';
+      console.error('[Auth] Backend phone OTP verification failed:', err);
+      const msg = err?.response?.data?.message || 'Invalid or expired OTP';
       setPhoneOtpError(msg);
       toast.error(msg);
     } finally {
@@ -296,7 +287,7 @@ export function Login() {
     if (Object.keys(errs).length > 0 || !signupAgreed) return;
     setLoading(true);
     try {
-      await register(signupName.trim(), signupEmail.trim(), signupPassword, signupPhone.replace(/\D/g, ''), firebaseIdToken);
+      await register(signupName.trim(), signupEmail.trim(), signupPassword, signupPhone.replace(/\D/g, ''));
       toast.success('Account created! Welcome to Nut Delight!');
       navigate('/');
     } catch (err: any) {
@@ -323,15 +314,13 @@ export function Login() {
     setPhoneOtpVerified(false);
     setPhoneOtpError('');
     setPhoneResendCooldown(0);
-    setConfirmationResult(null);
-    setFirebaseIdToken('');
   };
 
   return (
-    <div className="flex items-start justify-center min-h-[calc(100vh-9.5rem)] px-4 py-8 sm:py-12 lg:py-16">
+    <div className="flex items-start justify-center min-h-dvh px-4 pt-8 pb-24 sm:py-12 lg:py-16 overflow-y-auto">
       <div className="w-full max-w-[380px]">
         <div className="bg-white rounded-2xl shadow-[0_2px_20px_rgba(139,69,19,0.08),0_8px_32px_rgba(139,69,19,0.04)] border border-[#8B4513]/5 overflow-hidden">
-          <div className="p-6 sm:p-7">
+          <div className="p-5 sm:p-7">
             <div className="flex items-center justify-center mb-6">
               <svg viewBox="0 0 40 40" fill="none" className="w-9 h-9">
                 <ellipse cx="20" cy="22" rx="13" ry="10" fill="#D4A017" opacity={0.3} />
@@ -466,7 +455,7 @@ export function Login() {
                   <div className="mt-3">
                     <label className="block text-[11px] font-semibold text-[#5a4a3a] uppercase tracking-wider mb-1.5">Mobile Number</label>
                     <div className="flex gap-2">
-                      <div className="flex-1">
+                      <div className="flex-1 min-w-0">
                         <div className={`flex items-stretch border rounded-xl overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[#D4A017]/30 focus-within:border-[#D4A017]/50 transition-all ${signupErrors.phone ? 'border-red-400' : 'border-[#8B4513]/12'}`}>
                           <div className="flex items-center gap-1 bg-[#8B4513]/5 px-3 border-r border-[#8B4513]/10 shrink-0">
                             <span className="text-[11px] font-semibold text-[#5a4a3a]">+91</span>
@@ -480,11 +469,9 @@ export function Login() {
                               setPhoneOtpVerified(false);
                               setPhoneOtpSent(false);
                               setPhoneOtpValue('');
-                              setFirebaseIdToken('');
-                              setConfirmationResult(null);
                             }}
                             placeholder="98765 43210"
-                            className="flex-1 text-sm text-[#24160c] px-3 py-3 outline-none bg-transparent placeholder:text-[#b5a89a] font-medium tracking-wide"
+                            className="flex-1 text-sm text-[#24160c] px-3 py-3 outline-none bg-transparent placeholder:text-[#b5a89a] font-medium tracking-wide min-w-0"
                           />
                         </div>
                         {signupErrors.phone && <p className="text-[10px] text-red-500 mt-1">{signupErrors.phone}</p>}
@@ -492,14 +479,14 @@ export function Login() {
                       <button
                         onClick={handleSendPhoneOtp}
                         disabled={phoneOtpLoading || phoneOtpVerified || signupPhone.length !== 10 || phoneResendCooldown > 0}
-                        className={`px-3 py-3 rounded-xl font-bold text-xs transition-all shrink-0 ${
+                        className={`px-3 py-3 rounded-xl font-bold text-xs transition-all shrink-0 min-w-[72px] ${
                           phoneOtpVerified
                             ? 'bg-green-50 text-green-600 border border-green-200'
                             : 'bg-[#8B4513] text-white hover:bg-[#6f3610] shadow-lg shadow-[#8B4513]/20 disabled:opacity-40 disabled:cursor-not-allowed'
                         }`}
                       >
                         {phoneOtpLoading ? (
-                          <span className="flex items-center gap-1">
+                          <span className="flex items-center justify-center">
                             <div className="w-3 h-3 border-[2px] border-white/30 border-t-white rounded-full animate-spin" />
                           </span>
                         ) : phoneOtpVerified ? (
@@ -519,7 +506,7 @@ export function Login() {
                     <div className="mt-3 animate-[fadeIn_0.2s_ease-out]">
                       <label className="block text-[11px] font-semibold text-[#5a4a3a] uppercase tracking-wider mb-1.5">Mobile OTP</label>
                       <div className="flex gap-2">
-                        <div className="flex-1">
+                        <div className="flex-1 min-w-0">
                           <div className={`flex items-stretch border rounded-xl overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[#D4A017]/30 focus-within:border-[#D4A017]/50 transition-all ${phoneOtpError || signupErrors.phoneOtp ? 'border-red-400' : 'border-[#8B4513]/12'}`}>
                             <input
                               type="text"
@@ -527,7 +514,7 @@ export function Login() {
                               onChange={e => { setPhoneOtpValue(e.target.value.replace(/\D/g, '').slice(0, 6)); setPhoneOtpError(''); }}
                               placeholder="000000"
                               maxLength={6}
-                              className="flex-1 text-lg text-[#24160c] py-3 px-3 outline-none bg-transparent placeholder:text-[#b5a89a] font-bold tracking-[0.3em] text-center"
+                              className="flex-1 text-lg text-[#24160c] py-3 px-3 outline-none bg-transparent placeholder:text-[#b5a89a] font-bold tracking-[0.3em] text-center min-w-0"
                             />
                           </div>
                         </div>
@@ -537,7 +524,7 @@ export function Login() {
                           className="px-4 py-3 rounded-xl font-bold text-xs bg-[#D4A017] text-white hover:bg-[#b8910f] shadow-lg shadow-[#D4A017]/20 transition-all disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
                         >
                           {phoneOtpLoading ? (
-                            <span className="flex items-center gap-1">
+                            <span className="flex items-center justify-center">
                               <div className="w-3 h-3 border-[2px] border-white/30 border-t-white rounded-full animate-spin" />
                             </span>
                           ) : (
@@ -566,7 +553,6 @@ export function Login() {
                       error={signupErrors.email}
                     />
                   </div>
-                  <div id="firebase-recaptcha-container" />
 
                   <div className="mt-3">
                     <PasswordField
@@ -592,7 +578,7 @@ export function Login() {
 
                   <button
                     onClick={handleSignup}
-                    disabled={!signupAgreed || !phoneOtpVerified || !firebaseIdToken || loading}
+                    disabled={!signupAgreed || !phoneOtpVerified || loading}
                     className="w-full bg-[#8B4513] text-white font-bold text-sm py-3 rounded-xl mt-5 shadow-lg shadow-[#8B4513]/20 hover:bg-[#6f3610] active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
                   >
                     {loading ? (

@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import * as User from '../models/User.js';
 import { rowToUser } from '../models/User.js';
 import * as Otp from '../models/Otp.js';
+import * as smsService from '../services/smsService.js';
 
 const FIREBASE_API_KEY = process.env.FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY || 'AIzaSyBxQSl5liIwMd452_a38gqDn7CuuGyp2fE';
 
@@ -28,6 +29,10 @@ async function issueTokens(userId) {
 
 function generateOtp() {
   return Math.floor(100000 + Math.random() * 900000).toString();
+}
+
+function generateOtpExpiry() {
+  return new Date(Date.now() + 5 * 60 * 1000);
 }
 
 function validatePassword(password) {
@@ -82,9 +87,60 @@ async function verifyFirebaseIdToken(idToken) {
   return firebaseUser;
 }
 
+export async function sendMobileOtp(req, res, next) {
+  try {
+    const { phone, mobileNumber, mobile_number } = req.body;
+    const normalizedPhone = normalizePhone(phone || mobileNumber || mobile_number);
+
+    if (!normalizedPhone || !/^\d{10}$/.test(normalizedPhone)) {
+      return res.status(400).json({ message: 'Valid 10-digit mobile number is required' });
+    }
+
+    const otp = generateOtp();
+    const expiresAt = generateOtpExpiry();
+    await Otp.createMobileOtp(normalizedPhone, otp, expiresAt);
+    await smsService.sendSmsOtp(normalizedPhone, otp);
+
+    const isDev = !process.env.SMS_API_URL;
+    res.json({
+      message: 'OTP sent to your mobile number',
+      phone: normalizedPhone,
+      ...(isDev ? { devOtp: otp } : {}),
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function verifyMobileOtp(req, res, next) {
+  try {
+    const { phone, mobileNumber, mobile_number, otp } = req.body;
+    const normalizedPhone = normalizePhone(phone || mobileNumber || mobile_number);
+
+    if (!normalizedPhone || !otp) {
+      return res.status(400).json({ message: 'Phone number and OTP are required' });
+    }
+
+    const pending = await Otp.findLatestPending(normalizedPhone);
+    if (!pending) {
+      return res.status(400).json({ message: 'No OTP request found. Please request a new OTP.' });
+    }
+
+    if (pending.otp !== otp) {
+      await Otp.incrementAttempts(pending.id);
+      return res.status(400).json({ message: 'Invalid OTP. Please try again.' });
+    }
+
+    await Otp.markVerified(pending.id);
+    res.json({ message: 'Mobile number verified successfully', verified: true });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function register(req, res, next) {
   try {
-    const { name, fullName, email, password, phone, mobileNumber, mobile_number, firebaseIdToken } = req.body;
+    const { name, fullName, email, password, phone, mobileNumber, mobile_number } = req.body;
     const displayName = sanitizeText(name || fullName);
     const normalizedEmail = String(email || '').trim().toLowerCase();
     const normalizedPhone = normalizePhone(phone || mobileNumber || mobile_number);
@@ -116,17 +172,9 @@ export async function register(req, res, next) {
       return res.status(409).json({ message: 'Phone number already registered' });
     }
 
-    let firebaseUser;
-    try {
-      firebaseUser = await verifyFirebaseIdToken(firebaseIdToken);
-    } catch (error) {
-      return res.status(error.statusCode || 401).json({ message: error.message });
-    }
-
-    const firebasePhone = normalizeFirebasePhone(firebaseUser.phoneNumber);
-    if (!firebasePhone || firebasePhone !== normalizedPhone) {
-      console.error('[AUTH] Signup blocked - Firebase phone mismatch', { firebasePhone, normalizedPhone });
-      return res.status(400).json({ message: 'Please verify this mobile number before registering' });
+    const phoneVerified = await Otp.hasVerifiedMobile(normalizedPhone);
+    if (!phoneVerified) {
+      return res.status(400).json({ message: 'Please verify your mobile number via OTP before registering' });
     }
 
     const user = await User.create({

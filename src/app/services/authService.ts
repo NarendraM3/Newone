@@ -1,7 +1,7 @@
 import api from './api';
 
 export const authService = {
-  register: (data: { name: string; email: string; password: string; phone?: string; firebaseIdToken?: string }) =>
+  register: (data: { name: string; email: string; password: string; phone?: string }) =>
     api.post('/auth/register', data),
 
   login: (data: { email: string; password: string }) =>
